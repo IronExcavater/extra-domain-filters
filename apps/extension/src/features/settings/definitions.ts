@@ -18,7 +18,7 @@ export interface ChoiceSettingDefinition {
     write(value: string): DeepPartial<Settings>;
 }
 
-export interface ChoiceOption {
+interface ChoiceOption {
     label: string;
     value: string;
 }

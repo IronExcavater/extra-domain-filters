@@ -199,7 +199,7 @@ async function enrichEntry(
     }
 }
 
-export async function drainListingEnrichmentQueue(): Promise<void> {
+async function drainListingEnrichmentQueue(): Promise<void> {
     if (draining) return;
     draining = true;
     try {

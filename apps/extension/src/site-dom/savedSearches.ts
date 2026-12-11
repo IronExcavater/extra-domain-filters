@@ -33,7 +33,7 @@ function readNewListingCount(entry: HTMLElement): number | undefined {
     return Number.isSafeInteger(count) && count >= 0 ? count : undefined;
 }
 
-export function readDomainSavedSearches(stored: readonly SavedSearch[]): SavedSearch[] {
+function readDomainSavedSearches(stored: readonly SavedSearch[]): SavedSearch[] {
     return [...document.querySelectorAll<HTMLElement>(NATIVE_ENTRY_SELECTOR)]
         .map((entry): SavedSearch | undefined => {
             const domainId = entry.dataset.savedsearchId;
@@ -79,7 +79,7 @@ export function findDomainSavedSearchEntry(domainId: string): HTMLElement | unde
     ) ?? undefined;
 }
 
-export function concealDomainSavedSearches(): void {
+function concealDomainSavedSearches(): void {
     document.querySelectorAll<HTMLElement>(NATIVE_ENTRY_SELECTOR).forEach(entry => {
         entry.dataset.edfNativeSearchHidden = "true";
     });

@@ -62,7 +62,7 @@ export function isProfileEntry(entry: BlacklistEntry): boolean {
 
 const activeProfiles = new WeakMap<readonly BlacklistEntry[], BlacklistProfile[]>();
 
-export function getBlacklistedProfiles(entries: readonly BlacklistEntry[]): BlacklistProfile[] {
+function getBlacklistedProfiles(entries: readonly BlacklistEntry[]): BlacklistProfile[] {
     let profiles = activeProfiles.get(entries);
     if (!profiles) {
         profiles = entries.flatMap(entry => {

@@ -1,6 +1,6 @@
 import { isOneOf, isPlainObject } from "../../utils/types";
 
-export type TelemetryArea = "authentication" | "blacklist" | "filters" | "lifecycle" | "settings" | "sync";
+type TelemetryArea = "authentication" | "blacklist" | "filters" | "lifecycle" | "settings" | "sync";
 
 const TELEMETRY_AREAS = ["authentication", "blacklist", "filters", "lifecycle", "settings", "sync"] as const;
 const FEATURE_NAMES = [

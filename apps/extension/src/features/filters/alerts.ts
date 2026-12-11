@@ -25,15 +25,9 @@ const PAGE_NUMBER_PARAMS = ["page", "pageNumber"];
 const boundButtons = new WeakMap<HTMLButtonElement, AbortSignal>();
 const boundSignals = new WeakSet<AbortSignal>();
 
-export interface PropertyAlertSearchContext {
+interface PropertyAlertSearchContext {
     title: string;
     url: string;
-}
-
-let propertyAlertSearchContext: PropertyAlertSearchContext | undefined;
-
-export function setPropertyAlertSearchContext(context: PropertyAlertSearchContext): void {
-    propertyAlertSearchContext = context;
 }
 
 function normalizeSearchUrl(value: string): string {
@@ -60,12 +54,10 @@ function getButtonContext(button: HTMLButtonElement): PropertyAlertSearchContext
     return {
         title: button.dataset.edfAlertSearchTitle
             ?? cardTitle
-            ?? propertyAlertSearchContext?.title
             ?? document.title.replace(/\s*\|\s*Domain$/, "")
             ?? "Saved search",
         url: button.dataset.edfAlertSearchUrl
             ?? cardLink?.href
-            ?? propertyAlertSearchContext?.url
             ?? window.location.href,
     };
 }

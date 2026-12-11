@@ -35,7 +35,7 @@ export function findDomainFilterHosts(root: ParentNode = document): DomainFilter
     };
 }
 
-export function findDomainPropertyAlertButton(root: ParentNode = document): HTMLButtonElement | undefined {
+function findDomainPropertyAlertButton(root: ParentNode = document): HTMLButtonElement | undefined {
     return root.querySelector<HTMLButtonElement>('button[name="property-alert"]') ??
         [...root.querySelectorAll<HTMLButtonElement>("button")]
             .find(button => /^(?:create|edit) alert$/i.test(button.textContent?.trim() ?? ""));

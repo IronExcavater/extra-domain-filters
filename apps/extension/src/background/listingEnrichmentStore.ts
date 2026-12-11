@@ -101,11 +101,6 @@ async function ensureMigration(): Promise<void> {
     await legacyMigration;
 }
 
-export async function getEnrichmentStore(): Promise<EnrichmentStore> {
-    await ensureMigration();
-    return repository.get();
-}
-
 export async function updateEnrichmentStore(
     update: (store: EnrichmentStore) => EnrichmentStore,
 ): Promise<EnrichmentStore> {

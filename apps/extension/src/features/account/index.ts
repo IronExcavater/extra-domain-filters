@@ -105,7 +105,7 @@ function disposeDetachedItems(): void {
     }
 }
 
-export function injectAccountMenu(logger: Logger, signal?: AbortSignal): void {
+function injectAccountMenu(logger: Logger, signal?: AbortSignal): void {
     disposeDetachedItems();
     const active = new URL(window.location.href).searchParams.get("blacklist") === "1";
 

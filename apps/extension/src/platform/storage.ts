@@ -2,7 +2,6 @@ import { browser } from "wxt/browser";
 import { storage, type StorageArea, type StorageItemKey } from "wxt/utils/storage";
 
 const CONTEXT_ERROR_PATTERN = /extension context invalidated|context invalidated|receiving end does not exist/i;
-const CONTEXT_UNAVAILABLE_MESSAGE = "Extension context is no longer available. Reload the page after reloading the extension.";
 
 function isContextError(error: unknown): boolean {
     return error instanceof Error && CONTEXT_ERROR_PATTERN.test(error.message);
@@ -58,25 +57,11 @@ export async function getFromStorage<T>(key: string): Promise<T | undefined> {
     return (await readLocalStorage(key))[key] as T | undefined;
 }
 
-export async function mustGetFromStorage<T>(key: string): Promise<T> {
-    const result = await readLocalStorage(key);
-
-    if (!(key in result)) {
-        if (isExtensionContextUnavailable()) throw new Error(CONTEXT_UNAVAILABLE_MESSAGE);
-        throw new Error(`Required storage key ${key} not found`);
-    }
-    return result[key] as T;
-}
-
 export async function setInStorage<T>(
     key: string,
     value: T | undefined,
 ): Promise<void> {
     await writeLocalStorage({ [key]: value });
-}
-
-export async function removeInStorage(key: string): Promise<void> {
-    await removeLocalStorage(key);
 }
 
 type StorageChangeHandler<T> = (

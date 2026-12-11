@@ -2,7 +2,7 @@ import { getFromStorage, setInStorage } from "../platform/storage";
 import { createSvgIcon } from "./elements";
 import { replaceWithGripCornerIcon, replaceWithGripHorizontalIcon, replaceWithGripVerticalIcon } from "./icons";
 
-export interface PopupSize {
+interface PopupSize {
     height: number;
     width: number;
 }

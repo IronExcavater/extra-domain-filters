@@ -1,4 +1,4 @@
-export type DomainPageFailure = "cancelled" | "changed-markup" | "rejected" | "timed-out" | "unavailable";
+type DomainPageFailure = "cancelled" | "changed-markup" | "rejected" | "timed-out" | "unavailable";
 
 export type DomainPageResult<T extends object = object> =
     | ({ ok: true } & T)

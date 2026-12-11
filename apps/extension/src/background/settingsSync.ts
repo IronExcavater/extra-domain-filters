@@ -122,7 +122,7 @@ async function synchronize(): Promise<void> {
     await syncRepository.set({ fields: merged, lastSyncedAt: Date.now() });
 }
 
-export function requestSettingsSync(): Promise<void> {
+function requestSettingsSync(): Promise<void> {
     return syncQueue.add(() => synchronize());
 }
 

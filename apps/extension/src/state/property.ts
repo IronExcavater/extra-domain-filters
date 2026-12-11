@@ -15,7 +15,7 @@ function once(dispose: Disposer): Disposer {
     };
 }
 
-export interface PropertyValues {
+interface PropertyValues {
     boolean: boolean;
     number: number;
     string: string;
@@ -25,7 +25,7 @@ export interface PropertyValues {
 export type PropertyKind = keyof PropertyValues;
 export type PropertyValue<K extends PropertyKind> = PropertyValues[K];
 
-export interface PropertyChange<K extends PropertyKind> {
+interface PropertyChange<K extends PropertyKind> {
     readonly source: Property<K>;
     readonly oldValue: PropertyValue<K>;
     readonly newValue: PropertyValue<K>;

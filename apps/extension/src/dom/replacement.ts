@@ -3,7 +3,7 @@ import { hasExternalMutation, onBodyMutations } from "./bodyMutations";
 import { markOwned } from "./ownership";
 import { createFrameReconciler } from "./reconcile";
 
-export interface ReplacementTarget {
+interface ReplacementTarget {
     host: HTMLElement;
     native?: HTMLElement;
 }

@@ -197,7 +197,7 @@ async function synchronize(): Promise<void> {
     await syncRepository.set({ records: merged, lastSyncedAt: Date.now() });
 }
 
-export function requestBlacklistSync(): Promise<void> {
+function requestBlacklistSync(): Promise<void> {
     return syncQueue.add(() => synchronize());
 }
 

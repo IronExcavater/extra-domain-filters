@@ -6,7 +6,7 @@ export interface LogicalClock {
     timestamp: number;
 }
 
-export interface ClockedValue<T> {
+interface ClockedValue<T> {
     clock: LogicalClock;
     value: T;
 }
@@ -32,13 +32,13 @@ export function normalizeLogicalClock(value: unknown): LogicalClock | undefined 
     };
 }
 
-export function compareClocks(first: LogicalClock, second: LogicalClock): number {
+function compareClocks(first: LogicalClock, second: LogicalClock): number {
     if (first.timestamp !== second.timestamp) return first.timestamp - second.timestamp;
     if (first.counter !== second.counter) return first.counter - second.counter;
     return first.deviceId.localeCompare(second.deviceId);
 }
 
-export function latestClock<T>(first: ClockedValue<T>, second: ClockedValue<T>): ClockedValue<T> {
+function latestClock<T>(first: ClockedValue<T>, second: ClockedValue<T>): ClockedValue<T> {
     return compareClocks(first.clock, second.clock) >= 0 ? first : second;
 }
 

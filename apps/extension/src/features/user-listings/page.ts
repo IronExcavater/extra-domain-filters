@@ -5,16 +5,16 @@ import { createSortControl } from "../../ui/sort";
 
 const SHORTLIST_ROOT_SELECTOR = "#shortlist";
 export const LISTING_CARD_SELECTOR = '[data-testid="listing-card-container"]';
-export const SORT_SELECTOR = '[data-testid="listing-tabs__filters-sort-by"]';
+const SORT_SELECTOR = '[data-testid="listing-tabs__filters-sort-by"]';
 
-export function findUserListingsContainer(): HTMLElement | undefined {
+function findUserListingsContainer(): HTMLElement | undefined {
     const root = document.querySelector(SHORTLIST_ROOT_SELECTOR);
     return root?.firstElementChild instanceof HTMLElement
         ? root.firstElementChild
         : undefined;
 }
 
-export async function waitForUserListingsContainer(signal: AbortSignal): Promise<HTMLElement> {
+async function waitForUserListingsContainer(signal: AbortSignal): Promise<HTMLElement> {
     await waitForHydration(signal);
     return waitForElement(findUserListingsContainer, signal);
 }

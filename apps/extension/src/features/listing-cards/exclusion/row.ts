@@ -17,7 +17,7 @@ const KIND_CLASSES = [
 type ActiveReason = Exclude<ExclusionReason, "none">;
 const ICON_STATE_ATTRIBUTE = "data-edf-icon-state";
 
-export function getExclusionSummaryText(card: Element, _reason: ActiveReason): string {
+function getExclusionSummaryText(card: Element, _reason: ActiveReason): string {
     const count = getPropertyCount(card);
     const title = getTitle(card);
 
@@ -42,7 +42,7 @@ const REASON_LABELS: Record<ActiveReason, { action: string; reason: string }> = 
  * The reason line: "Blacklisted by you", "Agency Ray White is blacklisted", or "Filtered:"
  * and the first filter that hides it, with a count of any others.
  */
-export function describeExclusion(reason: ActiveReason, details: readonly string[] = []): string {
+function describeExclusion(reason: ActiveReason, details: readonly string[] = []): string {
     const [first, ...rest] = details;
     if (reason === "blacklisted" || !first) return REASON_LABELS[reason].reason;
     const more = rest.length > 0 ? ` and ${rest.length} more` : "";
@@ -59,7 +59,7 @@ function createIcon(className: string, size: number): SVGSVGElement {
     return icon;
 }
 
-export interface HiddenRowOptions {
+interface HiddenRowOptions {
     /** Listing page the title links to. */
     href?: string;
     /** Shows a photo thumbnail (or a placeholder when empty) instead of the reason glyph. */
@@ -71,7 +71,7 @@ export interface HiddenRowOptions {
  * as the items of the hidden-listings summary: glyph or thumbnail, title + reason, and a
  * labelled restore action.
  */
-export function createHiddenRow(options: HiddenRowOptions = {}): HTMLElement {
+function createHiddenRow(options: HiddenRowOptions = {}): HTMLElement {
     const row = document.createElement("div");
     const text = document.createElement("span");
     const title = document.createElement(options.href ? "a" : "span");

@@ -41,7 +41,7 @@ export function normalizeSyncRecord<T>(
     };
 }
 
-export function normalizeSyncRecordMap<T>(
+function normalizeSyncRecordMap<T>(
     value: unknown,
     normalizeRecord: (value: unknown) => SyncRecord<T> | undefined,
 ): Record<string, SyncRecord<T>> {

@@ -8,7 +8,7 @@ export const PROJECT_DETAILS_SELECTOR = '[data-testid="listing-card-project-deta
 export const TOPSPOT_CAROUSEL_SELECTOR =
     'li[data-testid="topspot"], li:has([data-testid="listing-card-child-listing"]):not(:has([data-testid="listing-card-project"]))';
 export const CAROUSEL_CHILD_SELECTOR = '[data-testid="listing-card-child-listing"]';
-export const LISTING_CARD_CONTAINER_SELECTOR = '[data-testid="listing-card-container"]';
+const LISTING_CARD_CONTAINER_SELECTOR = '[data-testid="listing-card-container"]';
 const AGENCY_CARD_SELECTOR = '[data-testid="listings-tabs__card"]';
 
 const CARD_SELECTOR = [
@@ -183,7 +183,7 @@ function getPropertyType(card: Element): string | undefined {
         );
 }
 
-export function getListingImageUrls(card: Element): string[] {
+function getListingImageUrls(card: Element): string[] {
     const urls = new Set<string>();
 
     for (const image of card.querySelectorAll<HTMLImageElement>(LISTING_PHOTO_SELECTOR)) {
@@ -216,7 +216,7 @@ const BRANDING_SELECTOR = '[data-testid="listing-card-branding"]';
  * cover (featured listings, pages loaded client-side): the logo's alt ("Logo for …") and, where
  * the logo is served from Domain's agency image folder or links to the agency, its id.
  */
-export function readCardBranding(card: Element, fallback?: Element): Pick<ListingSnapshot, "agencyId" | "agencyName" | "agentIds" | "agentNames"> {
+function readCardBranding(card: Element, fallback?: Element): Pick<ListingSnapshot, "agencyId" | "agencyName" | "agentIds" | "agentNames"> {
     const branding = card.querySelector(BRANDING_SELECTOR) ?? fallback?.querySelector(BRANDING_SELECTOR);
     if (!branding) return {};
     const images = [...branding.querySelectorAll<HTMLImageElement>("img[alt]")];

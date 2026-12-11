@@ -4,7 +4,7 @@ import { replaceWithBinIcon, replaceWithFilledBinIcon } from "../../../ui/icons"
 import { showToast } from "../../../ui/toast";
 import { attachTooltip, removeTooltip, setTooltipText } from "../../../ui/tooltip";
 
-export type BlacklistActionAppearance =
+type BlacklistActionAppearance =
     | "card"
     | "carousel"
     | "listing-gallery"

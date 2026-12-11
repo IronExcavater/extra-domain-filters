@@ -15,7 +15,7 @@ export interface PreferenceRule {
     pattern: RegExp;
 }
 
-export const PREFERENCES = [
+const PREFERENCES = [
     {
         id: "gym",
         label: "Gym",
@@ -101,7 +101,7 @@ function phraseRule(option: CouldHaveOption): PreferenceRule {
     return rule;
 }
 
-export function getCouldHaveRule(option: CouldHaveOption): PreferenceRule {
+function getCouldHaveRule(option: CouldHaveOption): PreferenceRule {
     const builtIn = PREFERENCES.find(preference => preference.id === option.id);
     return builtIn ? { ...builtIn, label: option.label } : phraseRule(option);
 }

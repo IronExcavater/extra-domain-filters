@@ -1,5 +1,5 @@
 export type IconRenderer = (target: SVGElement) => void;
-export type ButtonVariant = "danger" | "icon" | "primary" | "quiet" | "secondary";
+type ButtonVariant = "danger" | "icon" | "primary" | "quiet" | "secondary";
 
 export interface UiButtonOptions {
     ariaLabel?: string;

@@ -75,7 +75,7 @@ async function flush(): Promise<void> {
     await telemetryRepository.update(events => events.filter(event => !uploaded.has(event.id)));
 }
 
-export function requestTelemetryFlush(): Promise<void> {
+function requestTelemetryFlush(): Promise<void> {
     return flushQueue.add(() => flush());
 }
 

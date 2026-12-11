@@ -1,7 +1,7 @@
 import { createSvgIcon } from "./elements";
 import { replaceWithChevronIcon } from "./icons";
 
-export type SortOption = readonly [value: string, label: string];
+type SortOption = readonly [value: string, label: string];
 
 /** The menu's corner radius (sort.css .edf-sort-dropdown-menu). */
 const MENU_RADIUS = 8;

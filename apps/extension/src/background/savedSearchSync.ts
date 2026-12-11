@@ -135,7 +135,7 @@ async function synchronize(): Promise<void> {
     await syncRepository.set({ records: merged, lastSyncedAt: Date.now() });
 }
 
-export function requestSavedSearchSync(): Promise<void> {
+function requestSavedSearchSync(): Promise<void> {
     return syncQueue.add(() => synchronize());
 }
 

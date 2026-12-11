@@ -1,13 +1,12 @@
 import { isOwnedNode } from "../dom/ownership";
 import { nextFrame, waitForElement } from "../dom/wait";
-import type { DomainPageFailure, DomainPageResult } from "./action";
+import type { DomainPageResult } from "./action";
 
-export type DomainAlertFrequency = "daily" | "none" | "weekly";
-export type DomainAlertFailure = DomainPageFailure;
+type DomainAlertFrequency = "daily" | "none" | "weekly";
 
-export type DomainAlertResult = DomainPageResult<{ frequency: DomainAlertFrequency }>;
+type DomainAlertResult = DomainPageResult<{ frequency: DomainAlertFrequency }>;
 
-export interface DomainAlertRequest {
+interface DomainAlertRequest {
     frequency: DomainAlertFrequency;
     signal: AbortSignal;
     trigger: HTMLButtonElement;

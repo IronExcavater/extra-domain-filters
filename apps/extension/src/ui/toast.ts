@@ -6,7 +6,7 @@ const TOAST_TIMEOUT_MS = 4500;
 const TOAST_EXIT_MS = 260;
 export type ToastScope = "page" | "popup";
 
-export interface ToastAction {
+interface ToastAction {
     label: string;
     onClick(): Promise<void> | void;
 }

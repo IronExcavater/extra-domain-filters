@@ -13,7 +13,7 @@ export interface SelectionControlOptions {
     visibleIds: readonly string[];
 }
 
-export interface SelectionAction {
+interface SelectionAction {
     label: string;
     onAction(ids: readonly string[]): void;
 }

@@ -13,10 +13,8 @@ import gripVerticalSvg from "../../../../packages/assets/icons/actions/grip-vert
 import eyeOffSvg from "../../../../packages/assets/icons/actions/hide.svg?raw";
 import plusSvg from "../../../../packages/assets/icons/actions/plus.svg?raw";
 import trashRestoreSvg from "../../../../packages/assets/icons/actions/restore.svg?raw";
-import saveSvg from "../../../../packages/assets/icons/actions/save.svg?raw";
 import shareSvg from "../../../../packages/assets/icons/actions/share.svg?raw";
 import eyeSvg from "../../../../packages/assets/icons/actions/show.svg?raw";
-import shortlistFilledSvg from "../../../../packages/assets/icons/actions/star-filled.svg?raw";
 import shortlistOutlineSvg from "../../../../packages/assets/icons/actions/star.svg?raw";
 import trashSvg from "../../../../packages/assets/icons/actions/trash.svg?raw";
 import trashFilledSvg from "../../../../packages/assets/icons/actions/trash-filled.svg?raw";
@@ -33,16 +31,15 @@ import googleSvg from "../../../../packages/assets/icons/providers/google.svg?ra
 import chevronSvg from "../../../../packages/assets/icons/navigation/chevron.svg?raw";
 import bellFilledSvg from "../../../../packages/assets/icons/search/bell-filled.svg?raw";
 import bellOutlineSvg from "../../../../packages/assets/icons/search/bell.svg?raw";
-import moreCircleSvg from "../../../../packages/assets/icons/search/more.svg?raw";
 import savedSearchSvg from "../../../../packages/assets/icons/search/search.svg?raw";
 import chromeWebStoreSvg from "../../../../packages/assets/icons/support/chrome-web-store.svg?raw";
 import githubSvg from "../../../../packages/assets/icons/support/github.svg?raw";
 import itchioSvg from "../../../../packages/assets/icons/support/itchio.svg?raw";
 import linkedInSvg from "../../../../packages/assets/icons/support/linked-in.svg?raw";
 
-export type SvgAttributes = Record<string, string | number>;
+type SvgAttributes = Record<string, string | number>;
 
-export function setSvgIcon(
+function setSvgIcon(
     target: SVGElement,
     rawSvg: string,
     attributes: SvgAttributes = {},
@@ -81,16 +78,8 @@ export function replaceWithUnbinIcon(target: SVGElement): void {
     setSvgIcon(target, trashRestoreSvg);
 }
 
-export function replaceWithShortlistIcon(target: SVGElement): void {
-    setSvgIcon(target, shortlistFilledSvg);
-}
-
 export function replaceWithShareIcon(target: SVGElement): void {
     setSvgIcon(target, shareSvg);
-}
-
-export function replaceWithSaveIcon(target: SVGElement): void {
-    setSvgIcon(target, saveSvg);
 }
 
 export function replaceWithBedIcon(target: SVGElement): void {
@@ -195,10 +184,6 @@ export function replaceWithSavedSearchBellIcon(target: SVGElement): void {
 
 export function replaceWithSavedSearchBellFilledIcon(target: SVGElement): void {
     setSvgIcon(target, bellFilledSvg);
-}
-
-export function replaceWithSavedSearchKebabIcon(target: SVGElement): void {
-    setSvgIcon(target, moreCircleSvg);
 }
 
 export function replaceWithSavedSearchTrashIcon(target: SVGElement): void {

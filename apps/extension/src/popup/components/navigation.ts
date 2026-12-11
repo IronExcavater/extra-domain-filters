@@ -20,7 +20,7 @@ import {
 import type { PopupData, PopupView } from "../model";
 import { showPopupToast } from "../toast";
 
-export interface NavigationState {
+interface NavigationState {
     activeView: PopupView;
     data: PopupData;
 }

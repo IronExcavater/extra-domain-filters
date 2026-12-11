@@ -28,7 +28,7 @@ export function updateStableNewestOrder(
     }
 }
 
-export function isRentalEntry(entry: BlacklistEntry): boolean {
+function isRentalEntry(entry: BlacklistEntry): boolean {
     const listing = getBlacklistListing(entry);
 
     return /\b(?:per week|weekly|p\.?w\.?|per month|p\.?c\.?m\.?)\b/i.test(

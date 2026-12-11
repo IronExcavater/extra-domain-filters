@@ -10,11 +10,6 @@ export interface LifecycleScope {
     dispose(): void;
 }
 
-export interface LifecycleSnapshot {
-    label: string;
-    resourceCount: number;
-}
-
 const activeScopes = new Set<LifecycleScope>();
 
 function once(disposer: Disposer): Disposer {
@@ -101,11 +96,4 @@ export function createLifecycleScope(
     }
 
     return scope;
-}
-
-export function getLifecycleSnapshot(): LifecycleSnapshot[] {
-    return [...activeScopes].map(scope => ({
-        label: scope.label,
-        resourceCount: scope.resourceCount,
-    }));
 }

@@ -57,10 +57,6 @@ export function getRecentSearches(): Promise<ExtensionRecentSearch[]> {
     return repository.get();
 }
 
-export function getRecentSearchBaseUrl(search: ExtensionRecentSearch): string {
-    return normalizeSearchUrl(search.url, false) ?? search.url;
-}
-
 export async function rememberRecentSearch(url: URL, title: string): Promise<void> {
     const filterParams = extractSharedFilterParams(url.searchParams).toString();
     const normalizedUrl = normalizeSearchUrl(url.href, true);

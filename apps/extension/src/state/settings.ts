@@ -19,7 +19,7 @@ export interface Settings {
     telemetry: TelemetrySettings;
 }
 
-export interface FlagSettings {
+interface FlagSettings {
     enableExtension: boolean;
     enableBlacklist: boolean;
     enableAdBlocking: boolean;
@@ -42,32 +42,32 @@ export interface FilterSettings {
     enrichListingDetails: boolean;
 }
 
-export interface FilterFeatureSettings {
+interface FilterFeatureSettings {
     couldHaves: boolean;
     excludeKeywords: boolean;
     strataFees: boolean;
     propertyTypes: boolean;
 }
 
-export interface QueueSettings {
+interface QueueSettings {
     enrichmentPace: EnrichmentPace;
 }
 
-export interface CacheSettings {
+interface CacheSettings {
     ttlMs: number;
 }
 
 export type EnrichmentPace = "efficient" | "balanced" | "fast";
 
-export interface SavedSearchSettings {
+interface SavedSearchSettings {
     enableNeverFrequency: boolean;
 }
 
-export interface SyncSettings {
+interface SyncSettings {
     enabled: boolean;
 }
 
-export interface TelemetrySettings {
+interface TelemetrySettings {
     analyticsEnabled: boolean;
     diagnosticsEnabled: boolean;
 }
@@ -162,7 +162,7 @@ export async function updateSettings(patch: DeepPartial<Settings>, current?: Set
     await settingsRepository.update(settings => applyPatch(settings, patch));
 }
 
-export function toggleListId(ids: string[], id: string, checked: boolean): string[] {
+function toggleListId(ids: string[], id: string, checked: boolean): string[] {
     return checked
         ? [...new Set([...ids, id])]
         : ids.filter(existing => existing !== id);

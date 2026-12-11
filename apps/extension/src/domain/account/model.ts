@@ -1,13 +1,13 @@
 export type AccountProvider = "apple" | "facebook" | "google";
 
-export interface AccountCapabilities {
+interface AccountCapabilities {
     apple: boolean;
     emailPassword: boolean;
     facebook: boolean;
     google: boolean;
 }
 
-export interface AccountProfile {
+interface AccountProfile {
     displayName?: string;
     email?: string;
     emailVerified: boolean;
