@@ -95,9 +95,10 @@ jobs:
               run: |
                   tool=safari-web-extension-packager
                   xcrun --find "$tool" > /dev/null 2>&1 || tool=safari-web-extension-converter
+                  # The packager takes the extension ID from the app name, so the name matches the identifier.
                   xcrun "$tool" apps/extension/.output/safari-mv3 \
                       --project-location "$RUNNER_TEMP/safari" \
-                      --app-name "Extra Domain Filters" \
+                      --app-name "ExtraDomainFilters" \
                       --bundle-identifier com.ironexcavater.ExtraDomainFilters \
                       --macos-only --swift --copy-resources --no-open --no-prompt --force \
                       2>&1 | tee "$RUNNER_TEMP/packager.log"
