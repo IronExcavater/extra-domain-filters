@@ -3,11 +3,13 @@
 // so .env and local test pages never get in. Commit before running it.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
-const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-const output = `.output/extra-domain-filters-${version}-sources.zip`;
+const app = fileURLToPath(new URL("..", import.meta.url));
+const { version } = JSON.parse(readFileSync(`${app}/package.json`, "utf8"));
+const output = `${app}/.output/extra-domain-filters-${version}-sources.zip`;
 execFileSync("git", [
     "archive", "--format=zip", "-o", output, "HEAD", "--",
-    "../..", ":(exclude,top)apps/site", ":(exclude,top)apps/auth", ":(exclude,top)docs", ":(exclude,top)firebase",
-], { stdio: "inherit" });
+    ".", ":(exclude)apps/site", ":(exclude)apps/auth", ":(exclude)docs", ":(exclude)firebase",
+], { cwd: fileURLToPath(new URL("../../..", import.meta.url)), stdio: "inherit" });
 console.log(`Wrote ${output}`);
