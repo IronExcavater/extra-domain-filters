@@ -17,7 +17,7 @@ import zenLogo from "./images/browsers/zen.svg?url";
 import externalSvg from "../../../packages/assets/icons/actions/external.svg?raw";
 import { STORE_LINKS } from "@extra-domain-filters/shared/config/links";
 
-export interface Browser {
+interface Browser {
     id: string;
     /** The install button: "Add to Edge". */
     action: string;

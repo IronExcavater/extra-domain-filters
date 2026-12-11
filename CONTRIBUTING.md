@@ -15,12 +15,12 @@ Thanks for helping improve Extra Domain Filters. Report bugs and ideas on [GitHu
 
 ## Develop
 
-1. Install [pnpm](https://pnpm.io), then run `pnpm install`.
+1. Install Node (the version in `.node-version`) and [pnpm](https://pnpm.io), then run `pnpm install`.
 2. Copy `.env.example` to `.env` and fill in the Firebase web-app config (see [authentication setup](docs/authentication.md)).
 3. Run `pnpm dev`. It starts the extension, the sign-in page and the website together.
 4. In Chrome, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick `apps/extension/.output/chrome-mv3-dev`.
 
-Keep one `pnpm dev` running. The extension's dev server always uses port 3000, and a second one would rebuild the same folder while Chrome listens to the first. After changing `wxt.config.ts`, reload the extension at `chrome://extensions`.
+Dev builds show a grey toolbar icon, so you can tell them from the store build. Keep one `pnpm dev` running. The extension's dev server always uses port 3000, and a second one would rebuild the same folder while Chrome listens to the first. After changing `wxt.config.ts`, reload the extension at `chrome://extensions`.
 
 For Firefox, run `pnpm --filter @extra-domain-filters/extension dev:firefox`.
 
@@ -37,6 +37,10 @@ Run these in `apps/extension`. Each build goes to `.output/<browser>-mv3`, and `
 | Safari  | `pnpm build:safari`  | `xcrun safari-web-extension-converter .output/safari-mv3` | Needs a Mac with Xcode; the converter makes the App Store project |
 
 `pnpm zip:all` packages every browser at once, sources zip included. Bump `version` in `apps/extension/package.json` first: a store refuses an update that isn't a higher version.
+
+To release from CI instead, push a tag that matches the version, like `v1.1.0`. The CI workflow builds every browser and attaches the zips to a GitHub release. It needs the `VITE_FIREBASE_*` and `VITE_GOOGLE_OAUTH_CLIENT_ID` repository variables (Settings > Secrets and variables > Actions > Variables), with the values from `.env`.
+
+The icons come from `packages/assets/icons/brand/icon.svg`; WXT's auto-icons module draws each size at build time.
 
 For Firefox's reviewers, the build steps from the sources zip are: Node (built with 26) and pnpm 11 (`packageManager` in `package.json`), `pnpm install --frozen-lockfile`, copy `.env.example` to `.env` with the values given in the review notes (the public Firebase web settings, which are in the built extension anyway), then `pnpm --filter @extra-domain-filters/extension build:firefox`. The build lands in `apps/extension/.output/firefox-mv3`.
 
@@ -57,7 +61,11 @@ Add the Edge and Opera listing IDs to `auth.ts` to give those browsers the one-s
 
 ## Checks
 
-`pnpm check:all` runs the type check, oxlint and stylelint. Commits run lint-staged through husky.
+`pnpm check:all` runs the type check, oxlint (with a browser-support check against `.browserslistrc`), stylelint and knip (unused files, exports and dependencies). Commits run lint-staged through husky.
+
+After a build, `pnpm check:css` in `apps/extension` checks the built CSS against `.browserslistrc`, and `pnpm lint:firefox` runs the Firefox Add-ons linter. CI runs all of these on each pull request, and the PR title check wants a title like `fix(extension): keep the bin beside the logo`.
+
+`pnpm clean` deletes build output and caches but keeps `node_modules`.
 
 ## Website and sign-in page
 

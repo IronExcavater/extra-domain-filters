@@ -144,6 +144,8 @@ window.addEventListener("message", event => {
 });
 
 // Tell the extension's offscreen document this page loaded and is listening.
+// Only Chromium frames this page (from its offscreen document), and Chromium has ancestorOrigins.
+// oxlint-disable-next-line compat/compat
 const parentOrigin = window.location.ancestorOrigins?.[0];
 if (window.parent !== window && parentOrigin && isAllowedExtensionOrigin(parentOrigin, runtime.mode)) {
     window.parent.postMessage({ type: "federated-auth:ready" } satisfies AuthBridgeReady, parentOrigin);

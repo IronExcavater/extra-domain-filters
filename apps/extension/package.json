@@ -17,19 +17,26 @@
         "zip:all": "wxt zip && wxt zip -b edge && wxt zip -b firefox && wxt zip -b opera && wxt zip -b safari && pnpm zip:sources",
         "zip:sources": "node scripts/zip-sources.mjs",
         "typecheck": "tsc --noEmit",
-        "postinstall": "wxt prepare"
+        "postinstall": "wxt prepare",
+        "lint:firefox": "web-ext lint --source-dir .output/firefox-mv3",
+        "check:css": "node scripts/check-css.mjs"
     },
     "dependencies": {
         "@extra-domain-filters/shared": "workspace:*",
-        "@webext-core/messaging": "^4.0.0",
-        "firebase": "^12.16.0",
-        "p-queue": "^9.3.3"
+        "@webext-core/messaging": "^4.0.2",
+        "firebase": "^12.19.0",
+        "p-queue": "^9.3.5"
     },
     "devDependencies": {
-        "@types/chrome": "^0.2.2",
-        "@types/node": "^26.1.0",
+        "@types/chrome": "^0.2.9",
+        "@types/node": "^26.6.11",
+        "@wxt-dev/auto-icons": "^2.0.0",
+        "browserslist": "^4.29.6",
+        "doiuse": "^6.0.6",
+        "postcss": "^8.5.34",
         "typescript": "^6.0.3",
-        "vite": "^8.1.3",
-        "wxt": "^0.21.1"
+        "vite": "^8.4.2",
+        "web-ext": "^10.9.0",
+        "wxt": "^0.21.5"
     }
 }

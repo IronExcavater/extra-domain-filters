@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import { getAuthRuntime } from "@extra-domain-filters/shared/config/auth";
 import { defineConfig, type UserManifest } from "wxt";
@@ -9,12 +9,9 @@ const repositoryRoot = resolve(appRoot, "../..");
 
 const name = "Extra Domain Filters";
 const description = "Extra filters, a blacklist and better saved searches for house hunting on domain.com.au.";
-const icons = {
-    16: "icons/brand/icon-16.png",
-    32: "icons/brand/icon-32.png",
-    48: "icons/brand/icon-48.png",
-    128: "icons/brand/icon-128.png",
-};
+// Auto Icons draws each size from the brand SVG into icons/<size>.png (grey in dev builds).
+const iconSizes = [16, 32, 48, 128];
+const icons = Object.fromEntries(iconSizes.map(size => [size, `icons/${size}.png`]));
 const permissions = ["storage", "alarms", "unlimitedStorage", "activeTab"];
 
 // Chromium (Chrome, Edge, Opera) signs in to Google, Apple and Facebook through an offscreen
@@ -32,7 +29,7 @@ const firefox: UserManifest = {
     browser_specific_settings: {
         gecko: {
             id: "extra-domain-filters@extension",
-            strict_min_version: "128.0",
+            strict_min_version: "142.0",
             data_collection_permissions: {
                 required: ["none"],
                 optional: ["authenticationInfo", "personallyIdentifyingInfo", "technicalAndInteraction"],
@@ -53,7 +50,22 @@ const browserManifests: Record<string, UserManifest> = {
     safari,
 };
 
+// Dev mode finds Chrome and Firefox itself, but needs Edge's and Opera's install paths.
+const binaries: Record<string, Record<string, string>> = {
+    win32: {
+        edge: "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+        opera: join(process.env.LOCALAPPDATA ?? "", "Programs/Opera/opera.exe"),
+    },
+    darwin: {
+        edge: "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+        opera: "/Applications/Opera.app/Contents/MacOS/Opera",
+    },
+    linux: { edge: "/usr/bin/microsoft-edge", opera: "/usr/bin/opera" },
+};
+
 export default defineConfig({
+    modules: ["@wxt-dev/auto-icons"],
+    autoIcons: { baseIconPath: resolve(repositoryRoot, "packages/assets/icons/brand/icon.svg"), sizes: iconSizes },
     srcDir: "src",
     publicDir: resolve(repositoryRoot, "packages/assets"),
     imports: false,
@@ -63,13 +75,17 @@ export default defineConfig({
     dev: { server: { port: 3000 } },
     // The Firefox sources zip WXT writes holds only this app; `pnpm zip:sources` replaces it.
     zip: { name: "extra-domain-filters" },
+    webExt: {
+        binaries: binaries[process.platform] ?? {},
+        // Edge on Windows relaunches itself and drops the debug pipe without this switch.
+        chromiumArgs: ["--edge-skip-compat-layer-relaunch"],
+    },
     manifest: ({ browser, mode }) => {
         const authRuntime = getAuthRuntime(mode);
 
         return {
             name,
             description,
-            icons,
             action: { default_icon: icons },
             content_security_policy: {
                 extension_pages: `script-src 'self'; object-src 'self'; frame-src ${authRuntime.bridgeOrigin}`,

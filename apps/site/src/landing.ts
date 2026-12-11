@@ -67,7 +67,7 @@ function heroArt(): string {
             <div class="site-toolbar" aria-hidden="true">
                 <span class="site-toolbar-dots"><i></i><i></i><i></i></span>
                 <p class="site-toolbar-url">${LOCK}<span><strong>domain.com.au</strong>/sale</span></p>
-                <span class="site-toolbar-extension"><img src="/icons/brand/icon-48.png" alt="" width="24" height="24"></span>
+                <span class="site-toolbar-extension"><img src="/icons/brand/icon.svg" alt="" width="24" height="24"></span>
             </div>
             <figure class="site-hero-popup">
                 <div class="site-hero-shots">${shots}</div>

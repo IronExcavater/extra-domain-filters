@@ -6,6 +6,9 @@
   "type": "module",
   "private": true,
   "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=26.14.0"
+  },
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
@@ -18,15 +21,19 @@
     "lint:fix": "oxlint apps packages *.config.js --fix",
     "stylelint": "stylelint \"apps/**/*.css\" \"packages/**/*.css\" --allow-empty-input",
     "stylelint:fix": "stylelint \"apps/**/*.css\" \"packages/**/*.css\" --allow-empty-input --fix",
-    "check:all": "npm run typecheck && npm run lint && npm run stylelint",
-    "fix:all": "npm run lint:fix && npm run stylelint:fix"
+    "check:all": "npm run typecheck && npm run lint && npm run stylelint && npm run knip",
+    "fix:all": "npm run lint:fix && npm run stylelint:fix",
+    "knip": "knip",
+    "clean": "node scripts/clean.mjs && pnpm --filter @extra-domain-filters/extension exec wxt prepare"
   },
   "devDependencies": {
+    "eslint-plugin-compat": "^7.0.2",
     "husky": "^9.1.7",
+    "knip": "^6.55.0",
     "lint-staged": "^16.4.0",
-    "oxlint": "^1.78.0",
-    "stylelint": "^17.14.0",
+    "oxlint": "^1.97.0",
+    "stylelint": "^17.16.0",
     "stylelint-config-standard": "^40.0.0",
-    "turbo": "^2.5.4"
+    "turbo": "^2.11.14"
   }
 }

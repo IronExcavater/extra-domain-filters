@@ -1,0 +1,53 @@
+name: Bug report
+description: Tell us about something that does not work as it should.
+title: 'fix: '
+labels: [bug]
+body:
+    - type: textarea
+      id: actual
+      attributes:
+          label: What happens
+          description: What you see. Add a screenshot or a recording if it helps.
+      validations:
+          required: true
+    - type: textarea
+      id: expected
+      attributes:
+          label: What should happen
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: Steps
+          description: The smallest set of steps that makes it happen. Paste the Domain page's address if it happens on one page.
+          placeholder: |
+              1. Search Domain for houses to buy in Newtown.
+              2. ...
+      validations:
+          required: true
+    - type: dropdown
+      id: browsers
+      attributes:
+          label: Browsers
+          multiple: true
+          options: [Chrome, Edge, Firefox, Opera, Safari]
+      validations:
+          required: true
+    - type: dropdown
+      id: surfaces
+      attributes:
+          label: Where
+          multiple: true
+          options: [Search results, Listing page, Shortlist, Popup, Sign-in, Website]
+    - type: dropdown
+      id: account
+      attributes:
+          label: Signed in
+          description: Sync and saved searches across devices need an account.
+          options: ['No', 'Yes']
+    - type: input
+      id: version
+      attributes:
+          label: Extension version
+          description: You can find it on your browser's extensions page.
