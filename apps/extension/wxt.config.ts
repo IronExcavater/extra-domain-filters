@@ -61,6 +61,7 @@ export default defineConfig({
     // A fixed port: when a second dev server picked 3001 the loaded extension kept listening
     // to the first and never reloaded.
     dev: { server: { port: 3000 } },
+    // The Firefox sources zip WXT writes holds only this app; `pnpm zip:sources` replaces it.
     zip: { name: "extra-domain-filters" },
     manifest: ({ browser, mode }) => {
         const authRuntime = getAuthRuntime(mode);

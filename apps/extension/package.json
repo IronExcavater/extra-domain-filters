@@ -1,6 +1,6 @@
 {
     "name": "@extra-domain-filters/extension",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "private": true,
     "type": "module",
     "scripts": {
@@ -14,7 +14,8 @@
         "build:opera": "wxt build -b opera",
         "build:safari": "wxt build -b safari",
         "zip": "wxt zip",
-        "zip:all": "wxt zip && wxt zip -b edge && wxt zip -b firefox && wxt zip -b opera && wxt zip -b safari",
+        "zip:all": "wxt zip && wxt zip -b edge && wxt zip -b firefox && wxt zip -b opera && wxt zip -b safari && pnpm zip:sources",
+        "zip:sources": "node scripts/zip-sources.mjs",
         "typecheck": "tsc --noEmit",
         "postinstall": "wxt prepare"
     },

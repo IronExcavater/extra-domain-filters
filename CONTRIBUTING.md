@@ -33,10 +33,12 @@ Run these in `apps/extension`. Each build goes to `.output/<browser>-mv3`, and `
 | Chrome  | `pnpm build`         | `pnpm zip`                         |                                                                          |
 | Edge    | `pnpm build:edge`    | `pnpm zip -b edge`                 |                                                                          |
 | Opera   | `pnpm build:opera`   | `pnpm zip -b opera`                |                                                                          |
-| Firefox | `pnpm build:firefox` | `pnpm zip -b firefox`              | Also writes the sources zip that Firefox Add-ons asks for                |
+| Firefox | `pnpm build:firefox` | `pnpm zip -b firefox`, then `pnpm zip:sources` | `zip:sources` writes the sources zip Firefox Add-ons asks for: the committed workspace, so commit first |
 | Safari  | `pnpm build:safari`  | `xcrun safari-web-extension-converter .output/safari-mv3` | Needs a Mac with Xcode; the converter makes the App Store project |
 
-`pnpm zip:all` packages every browser at once.
+`pnpm zip:all` packages every browser at once, sources zip included. Bump `version` in `apps/extension/package.json` first: a store refuses an update that isn't a higher version.
+
+For Firefox's reviewers, the build steps from the sources zip are: Node (built with 26) and pnpm 11 (`packageManager` in `package.json`), `pnpm install --frozen-lockfile`, copy `.env.example` to `.env` with the values given in the review notes (the public Firebase web settings, which are in the built extension anyway), then `pnpm --filter @extra-domain-filters/extension build:firefox`. The build lands in `apps/extension/.output/firefox-mv3`.
 
 For Edge and Opera, `pnpm dev:edge` and `pnpm dev:opera` build into `.output/edge-mv3-dev` and `.output/opera-mv3-dev`; load that folder in the browser's extensions page. Run one dev server at a time (they share port 3000).
 
