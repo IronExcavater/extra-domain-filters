@@ -1,8 +1,6 @@
+import { browser } from "wxt/browser";
 import { cacheListing, getCachedListingEntries } from "../domain/listings/cache";
-import {
-    enrichListingSnapshot,
-    type ListingEnrichmentStatus,
-} from "../domain/listings/detail";
+import { enrichListingSnapshot, type ListingEnrichmentStatus } from "../domain/listings/detail";
 import {
     ENRICHMENT_ALARM_DELAY_MS,
     ENRICHMENT_BLOCK_DURATION_MS,
@@ -14,17 +12,13 @@ import {
 import { normalizeListingUrl } from "../domain/listings/url";
 import type { ListingSnapshot } from "../domain/matching";
 import { getSettings } from "../state/settings";
-import {
-    compactEnrichmentStore,
-    updateEnrichmentStore,
-    type EnrichmentQueueEntry,
-} from "./listingEnrichmentStore";
+import { compactEnrichmentStore, updateEnrichmentStore, type EnrichmentQueueEntry } from "./listingEnrichmentStore";
 
 const ALARM_NAME = "extra-domain-filters-listing-enrichment";
 let draining = false;
 
 function arm(delayMs = ENRICHMENT_ALARM_DELAY_MS): void {
-    chrome.alarms.create(ALARM_NAME, {
+    browser.alarms.create(ALARM_NAME, {
         delayInMinutes: Math.max(ENRICHMENT_ALARM_DELAY_MS, delayMs) / 60_000,
     });
 }
@@ -111,9 +105,7 @@ async function claimReadyEntries(): Promise<ReadyEntries> {
         }
 
         const leaseUntil = now + limits.timeoutMs + limits.minSpacingMs;
-        const ready = current.queue
-            .filter(entry => entry.nextAttemptAt <= now)
-            .slice(0, limits.concurrency);
+        const ready = current.queue.filter(entry => entry.nextAttemptAt <= now).slice(0, limits.concurrency);
         entries = ready.map(entry => ({ ...entry, leaseId: crypto.randomUUID() }));
         const leaseIds = new Map(entries.map(entry => [normalizeListingUrl(entry.listing.url), entry.leaseId]));
 
@@ -149,9 +141,10 @@ async function settleEntry(
     const now = Date.now();
     await updateEnrichmentStore(store => {
         const current = compactEnrichmentStore(store, now);
-        const index = current.queue.findIndex(candidate =>
-            normalizeListingUrl(candidate.listing.url) === normalizeListingUrl(entry.listing.url) &&
-            candidate.leaseId === entry.leaseId,
+        const index = current.queue.findIndex(
+            candidate =>
+                normalizeListingUrl(candidate.listing.url) === normalizeListingUrl(entry.listing.url) &&
+                candidate.leaseId === entry.leaseId,
         );
         if (index === -1) return current;
 
@@ -178,11 +171,7 @@ async function settleEntry(
     });
 }
 
-async function enrichEntry(
-    entry: EnrichmentQueueEntry,
-    index: number,
-    limits: EnrichmentQueueLimits,
-): Promise<void> {
+async function enrichEntry(entry: EnrichmentQueueEntry, index: number, limits: EnrichmentQueueLimits): Promise<void> {
     if (index > 0) await new Promise(resolve => setTimeout(resolve, limits.minSpacingMs * index));
 
     const controller = new AbortController();
@@ -198,18 +187,23 @@ async function enrichEntry(
     }
 }
 
-export async function drainListingEnrichmentQueue(): Promise<void> {
+async function drainListingEnrichmentQueue(): Promise<void> {
     if (draining) return;
     draining = true;
     try {
-        const { entries, limits, pausedUntil } = await claimReadyEntries();
-        if (pausedUntil) {
-            arm(pausedUntil - Date.now());
-            return;
-        }
-        if (entries.length === 0) return;
+        // Work through the queue at the configured pace while it has ready entries; the alarm
+        // only wakes the worker for retries, pauses, or after the service worker was suspended.
+        for (;;) {
+            const { entries, limits, pausedUntil } = await claimReadyEntries();
+            if (pausedUntil) {
+                arm(pausedUntil - Date.now());
+                return;
+            }
+            if (entries.length === 0) break;
 
-        await Promise.all(entries.map((entry, index) => enrichEntry(entry, index, limits)));
+            await Promise.all(entries.map((entry, index) => enrichEntry(entry, index, limits)));
+            await new Promise(resolve => setTimeout(resolve, limits.minSpacingMs));
+        }
         arm();
     } finally {
         draining = false;
@@ -217,7 +211,7 @@ export async function drainListingEnrichmentQueue(): Promise<void> {
 }
 
 export function startListingEnrichment(): void {
-    chrome.alarms.onAlarm.addListener(alarm => {
+    browser.alarms.onAlarm.addListener(alarm => {
         if (alarm.name === ALARM_NAME) void drainListingEnrichmentQueue();
     });
     arm();

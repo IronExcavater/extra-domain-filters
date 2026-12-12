@@ -1,20 +1,9 @@
 import type { SavedSearch } from "../../../domain/searches/savedSearches";
 import { createSvgIcon } from "../../../ui/elements";
-import {
-    replaceWithBathIcon,
-    replaceWithBedIcon,
-    replaceWithParkingIcon,
-} from "../../../ui/icons";
-import {
-    getSearchTitle,
-    type SearchFilterSummary,
-} from "./summary";
+import { replaceWithBathIcon, replaceWithBedIcon, replaceWithParkingIcon } from "../../../ui/icons";
+import { getSearchTitle, type SearchFilterSummary } from "./summary";
 
-function createFeature(
-    label: string,
-    value: string,
-    icon: (target: SVGElement) => void,
-): HTMLElement {
+function createFeature(label: string, value: string, icon: (target: SVGElement) => void): HTMLElement {
     const item = document.createElement("span");
     const text = document.createElement("span");
 
@@ -28,10 +17,7 @@ function createFeature(
     return item;
 }
 
-export function createFeatureRow(
-    summary: SearchFilterSummary,
-    showTypesSeparator = true,
-): HTMLElement {
+export function createFeatureRow(summary: SearchFilterSummary): HTMLElement {
     const row = document.createElement("div");
     const features = document.createElement("div");
 
@@ -44,11 +30,12 @@ export function createFeatureRow(
         createFeature("Baths", summary.features.bathrooms, replaceWithBathIcon),
         createFeature("Parking", summary.features.parking, replaceWithParkingIcon),
     );
-    if (summary.inlineDetails.length > 0) {
-        const details = document.createElement("span");
-        details.className = "edf-saved-search-inline-details";
-        details.textContent = `${showTypesSeparator ? "· " : ""}${summary.inlineDetails.join(", ")}`;
-        features.append(details);
+    // Property types read as their own quiet chips after the bed/bath/parking counts.
+    for (const detail of summary.inlineDetails) {
+        const chip = document.createElement("span");
+        chip.className = "edf-saved-search-inline-details";
+        chip.textContent = detail;
+        features.append(chip);
     }
     row.append(features);
 
@@ -92,12 +79,14 @@ export function createFilterChips(chips: readonly string[]): HTMLElement | undef
 
     const row = document.createElement("div");
     row.className = "edf-saved-search-filter-chips";
-    row.append(...chips.map(chip => {
-        const element = document.createElement("span");
-        element.className = "edf-saved-search-filter-chip";
-        element.textContent = chip;
-        return element;
-    }));
+    row.append(
+        ...chips.map(chip => {
+            const element = document.createElement("span");
+            element.className = "edf-saved-search-filter-chip";
+            element.textContent = chip;
+            return element;
+        }),
+    );
 
     return row;
 }

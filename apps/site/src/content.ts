@@ -1,12 +1,100 @@
-import { SUPPORT_EMAIL } from "@extra-domain-filters/shared/config/links";
+export { GITHUB_URL, SUPPORT_EMAIL } from "@extra-domain-filters/shared/config/links";
 
-export { CHROME_WEB_STORE_URL, GITHUB_URL, SUPPORT_EMAIL } from "@extra-domain-filters/shared/config/links";
+export type SiteRoute = "/" | "/support/" | "/privacy/" | "/terms/" | "/data-deletion/";
 
-export type SiteRoute = "/" | "/privacy/" | "/terms/" | "/data-deletion/";
+/** The extension's own icons the landing page uses (landing.ts ICONS). */
+export type IconName = "bell" | "bin" | "could-haves" | "sync";
 
-export interface LegalSection {
+export interface Feature {
+    /** Describes the popup capture shown with it. */
+    alt: string;
+    bullets: readonly string[];
+    icon: IconName;
+    id: string;
+    shot: "blacklist" | "filters" | "filters-more" | "saved-searches" | "sign-in";
+    summary: string;
+    title: string;
+}
+
+/** The landing page's features, each with its popup capture (docs/store/web). Each says what
+ * the extension adds to Domain, not what Domain already does. */
+export const features: readonly Feature[] = [
+    {
+        id: "filters",
+        icon: "could-haves",
+        title: "Extra filters",
+        summary: "What Domain's filters can't do",
+        shot: "filters-more",
+        alt: "The extension's Filters page: excluded keywords, a strata limit of $1,200 a quarter, and property types",
+        bullets: [
+            "Could-haves like a pool or solar, or your own",
+            'Hide listings that mention words like "tenanted"',
+            "A strata limit, and property types that stay hidden",
+        ],
+    },
+    {
+        id: "blacklist",
+        icon: "bin",
+        title: "Blacklist",
+        summary: "Hide a listing once, for good",
+        shot: "blacklist",
+        alt: "The extension's blacklist, with tabs for properties, agencies and agents, and one listing selected",
+        bullets: [
+            "Hide listings, agencies or agents from every search",
+            "See what's hidden, and why, at the end of each page",
+            "Unblacklist several at once",
+        ],
+    },
+    {
+        id: "saved-searches",
+        icon: "bell",
+        title: "Better saved searches",
+        summary: "Saved without the emails",
+        shot: "saved-searches",
+        alt: "The extension's saved searches, each with its filters, new listings and email alert setting",
+        bullets: [
+            "Set any search's emails to Never",
+            "Each search's filters at a glance",
+            "Share a search with your extra filters",
+        ],
+    },
+    {
+        id: "sync",
+        icon: "sync",
+        title: "Sync",
+        summary: "The same setup on every browser",
+        shot: "sign-in",
+        alt: "The extension's sign-in page, with Google, Apple, Facebook and email",
+        bullets: ["Optional: it all works without an account", "Google, Apple, Facebook or email"],
+    },
+];
+
+export interface Place {
+    /** Picks its picture of the extension's own UI there (landing.ts PLACE_ART). */
+    id: "filter-panel" | "results" | "saved-searches" | "shortlist";
+    text: string;
+    title: string;
+}
+
+/** What the extension adds to each part of domain.com.au. */
+export const places: readonly Place[] = [
+    { id: "results", title: "Search results", text: "Could-haves tagged on photos, and a bin on every listing." },
+    { id: "filter-panel", title: "Filter panel", text: "Could-have, keyword and strata filters under Domain's own." },
+    { id: "shortlist", title: "Shortlist", text: "A note on every card, saved as you type." },
+    { id: "saved-searches", title: "Saved searches", text: "Alerts set to Never, and searches you can share." },
+];
+
+export interface Faq {
+    /** May hold a link. */
+    answer: string;
+    question: string;
+}
+
+interface LegalSection {
     body: readonly string[];
     id: string;
+    /** Support's sections are questions, each opening to its answer. */
+    questions?: readonly Faq[];
     title: string;
 }
 
@@ -18,22 +106,140 @@ export interface LegalPage {
 
 export const EFFECTIVE_DATE = "12 August 2026";
 
-export const capabilities = [
-    ["Adaptable filters", "Refine results around the details that matter to you."],
-    ["Saved searches", "Keep useful searches close and revisit them without starting over."],
-    ["More control", "Blacklist listings and keep your search experience focused."],
-] as const;
-
 export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = {
+    "/support/": {
+        title: "Support",
+        intro: 'Answers about filters, the blacklist, saved searches and your account. If yours isn\'t here, <a href="#contact">contact us</a>.',
+        sections: [
+            {
+                id: "getting-started",
+                title: "Getting started",
+                body: [],
+                questions: [
+                    {
+                        question: "How do I start using it?",
+                        answer: "<a href=\"/#browsers\">Install it</a> from your browser's store, then open any search on domain.com.au. The extra filters are in Domain's filter panel, under its own filters. The extension's toolbar button opens your saved searches, filters and blacklist from any tab.",
+                    },
+                    {
+                        question: "Do I need an account?",
+                        answer: "No, everything works without one. Signing in only keeps your setup the same on every browser you use.",
+                    },
+                    {
+                        question: "Is it made by Domain?",
+                        answer: "No. It's an independent extension and isn't affiliated with Domain. It only changes how domain.com.au works in your own browser.",
+                    },
+                    {
+                        question: "Which browsers does it work in?",
+                        answer: 'Chrome, Edge, Firefox, Opera and Safari. Brave, Vivaldi, Arc and other Chromium browsers install it from the Chrome Web Store, as Edge and Opera can, and Zen, LibreWolf and other Firefox-based browsers from Firefox Add-ons. <a href="/#browsers">Get it for your browser</a>.',
+                    },
+                ],
+            },
+            {
+                id: "filters",
+                title: "Filters",
+                body: [],
+                questions: [
+                    {
+                        question: "What are could-haves?",
+                        answer: "Extras you'd like but don't need, such as a pool or a dishwasher. Listings that mention one are tagged on their photo and get a gold pin on the map. Tick the ones you want, add your own (\"ocean view / sea view\" matches either), or hide listings that mention none of them.",
+                    },
+                    {
+                        question: "How do the keyword and strata filters work?",
+                        answer: 'Exclude keywords hides listings whose description mentions any of your words, such as "tenanted". The strata slider hides listings whose quarterly strata fee is above your maximum.',
+                    },
+                    {
+                        question: "How is the property type filter different from Domain's?",
+                        answer: 'Domain\'s goes by how a listing is tagged. The extension also hides listings whose description names a type you unticked, such as a "3 bedroom townhouse" tagged as a house.',
+                    },
+                    {
+                        question: "Will it slow Domain down?",
+                        answer: "No. Filters read listing descriptions in the background, one at a time, so a listing can take a moment to be filtered after it appears. You can change the pace, or turn it off, in preferences.",
+                    },
+                ],
+            },
+            {
+                id: "blacklist",
+                title: "Blacklist",
+                body: [],
+                questions: [
+                    {
+                        question: "How do I hide a listing?",
+                        answer: "Use the bin on its card, and it's hidden from every search until you unblacklist it. Hover a listing's agency strip for a bin that hides every listing from that agency, or from one of its agents.",
+                    },
+                    {
+                        question: "Why is a listing hidden?",
+                        answer: "Open the summary of hidden listings at the end of the results. Each listing shows the filter or blacklist entry that hides it, with a button to show it again.",
+                    },
+                    {
+                        question: "How do I get a listing back?",
+                        answer: "Open your blacklist in the toolbar popup, or from Domain's account menu. Select the listings, agencies or agents you want back and choose Unblacklist.",
+                    },
+                ],
+            },
+            {
+                id: "saved-searches",
+                title: "Saved searches and shortlist",
+                body: [],
+                questions: [
+                    {
+                        question: "Can I save a search without the emails?",
+                        answer: "Yes. When you save a search, Domain asks for daily or weekly emails; the extension adds Never. You can change it on the search's card at any time.",
+                    },
+                    {
+                        question: "What does sharing a search include?",
+                        answer: "The link opens the same search with your extra filters too, such as your could-haves and excluded keywords. Anyone with the link can open it until it expires, after seven days.",
+                    },
+                    {
+                        question: "How do I add a note to a shortlisted listing?",
+                        answer: "Choose Add note on its card. The card turns over to your note, which saves as you type, and View details turns it back. Notes you wrote on Domain before show there too.",
+                    },
+                ],
+            },
+            {
+                id: "accounts",
+                title: "Accounts and sync",
+                body: [],
+                questions: [
+                    {
+                        question: "What does signing in do?",
+                        answer: "It keeps your filters, blacklist and saved searches the same on every browser you use. Sign in with Google, Apple, Facebook or email.",
+                    },
+                    {
+                        question: "Why did sign-in open a new tab?",
+                        answer: "On Chrome, sign-in finishes in the popup. Other browsers finish it in a sign-in tab, which closes by itself.",
+                    },
+                    {
+                        question: "Where is my data kept?",
+                        answer: 'In your browser. If you sign in, it\'s also synced to your account so your other browsers can load it. The <a href="/privacy/">privacy policy</a> has the details, and <a href="/data-deletion/">data deletion</a> explains how to have it deleted.',
+                    },
+                ],
+            },
+            {
+                id: "troubleshooting",
+                title: "Troubleshooting",
+                body: [],
+                questions: [
+                    {
+                        question: "The extra filters don't show up on Domain.",
+                        answer: "Reload the page, then check that Extra Domain Filters is switched on in its preferences and in your browser's extension settings.",
+                    },
+                    {
+                        question: "Something stopped working.",
+                        answer: 'Domain changes its website from time to time, which can break a feature until the extension is updated. <a href="#contact">Contact us</a> with what happened and it\'ll be fixed sooner.',
+                    },
+                ],
+            },
+        ],
+    },
     "/privacy/": {
         title: "Privacy Policy",
-        intro: "This Privacy Policy explains how Extra Domain Filters handles personal information when you use the browser extension or this website.",
+        intro: "What Extra Domain Filters collects, what it's used for, where it's kept, and the choices you have.",
         sections: [
             {
                 id: "who-we-are",
                 title: "Who we are",
                 body: [
-                    `Extra Domain Filters is operated by Niclas Rogulski (we, us and our). You can contact us about privacy at ${SUPPORT_EMAIL}.`,
+                    'Extra Domain Filters is operated by Niclas Rogulski (we, us and our). You can <a href="/support/#contact">contact us</a> about privacy at any time.',
                     "This policy applies to the Extra Domain Filters browser extension and this website. It does not apply to domain.com.au, Chrome, Firebase, Google, Meta, Apple or another third-party service, each of which has its own privacy practices.",
                 ],
             },
@@ -44,6 +250,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                     "When you create or use an account, Firebase Authentication may process your Firebase user ID, email address, display name, chosen sign-in provider and session information. If you choose Google, Facebook or Apple sign-in, the selected provider may provide account information needed to complete that sign-in.",
                     "The extension stores settings, saved searches, blacklist records, sync/device metadata and queued telemetry locally in Chrome extension storage. Saved searches can include search URLs, filter parameters, titles, alert preferences and timestamps. Blacklist records can include listing URLs and timestamps.",
                     "If you sign in and enable sync, the extension stores your settings, saved-search records and blacklist records in Firebase Firestore under your Firebase user ID. If you create a shared search link, its search parameters, owner identifier, creation time and expiry are stored so that the link can be opened.",
+                    "Sign-in, sign-up and password-reset requests pass through our server. To limit abuse, it keeps a one-way hash of your IP address with a request count, and deletes it once the limit window (up to an hour) has passed, usually within a day. It does not store the IP address itself.",
                     "If usage analytics or diagnostics are enabled in the extension, we may process an installation/device identifier and the configured event data. We do not ask you to send passwords, recovery codes or OAuth tokens to us by email.",
                 ],
             },
@@ -77,8 +284,8 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 title: "Your choices, access and correction",
                 body: [
                     "You can change many preferences in the extension, disable optional analytics or diagnostics in its settings, and remove local data by uninstalling the extension or using Chrome's extension-data controls.",
-                    `To request access to, correction of or deletion of personal information we hold, email ${SUPPORT_EMAIL}. For deletion instructions, see our Data Deletion page. We may need to verify that a request relates to your account before acting on it.`,
-                    "If you believe we have mishandled personal information, please contact us first so we can investigate. Privacy rights and complaint options may vary based on where you live.",
+                    'To request access to, correction of or deletion of personal information we hold, <a href="/support/#contact">contact us</a>. For deletion, follow the <a href="/data-deletion/">data deletion instructions</a>. We may need to verify that a request relates to your account before acting on it.',
+                    'If you believe we have mishandled personal information, please <a href="/support/#contact">contact us</a> first so we can investigate. Privacy rights and complaint options may vary based on where you live.',
                 ],
             },
             {
@@ -99,14 +306,14 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 id: "contact",
                 title: "Contact",
                 body: [
-                    `For privacy questions, access, correction, complaints or deletion requests, email Niclas Rogulski at ${SUPPORT_EMAIL}.`,
+                    'For privacy questions, access, correction, complaints or deletion requests, contact Niclas Rogulski using the <a href="/support/#contact">contact details on the Support page</a>.',
                 ],
             },
         ],
     },
     "/terms/": {
         title: "Terms of Service",
-        intro: "These Terms of Service set out the rules for using Extra Domain Filters and this website. They are effective from 12 August 2026.",
+        intro: "The terms you agree to when you use Extra Domain Filters or this website.",
         sections: [
             {
                 id: "agreement",
@@ -128,7 +335,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 id: "accounts",
                 title: "Accounts and security",
                 body: [
-                    "Some features require an account. You are responsible for providing accurate information, safeguarding your credentials and activity performed through your account. Tell us promptly if you believe your account has been accessed without permission.",
+                    'Some features require an account. You are responsible for providing accurate information, safeguarding your credentials and activity performed through your account. <a href="/support/#contact">Tell us</a> promptly if you believe your account has been accessed without permission.',
                     "Your use of Google, Facebook or Apple sign-in is also subject to the relevant provider's terms and policies.",
                 ],
             },
@@ -203,20 +410,20 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 id: "contact",
                 title: "Contact",
                 body: [
-                    `Questions about these Terms can be sent to Niclas Rogulski at ${SUPPORT_EMAIL}.`,
+                    'Send questions about these Terms to Niclas Rogulski using the <a href="/support/#contact">contact details on the Support page</a>.',
                 ],
             },
         ],
     },
     "/data-deletion/": {
         title: "Data Deletion Instructions",
-        intro: "You can ask us to delete personal information associated with your Extra Domain Filters account. This page explains the manual request process used by the service today.",
+        intro: "How to have your account and synced data deleted, and what a request covers.",
         sections: [
             {
                 id: "make-a-request",
                 title: "How to make a request",
                 body: [
-                    `Email ${SUPPORT_EMAIL} from the email address used for your Extra Domain Filters account. Use the subject line: Extra Domain Filters data deletion request.`,
+                    'Email us at the address in <a href="/support/#contact">Support\'s contact details</a>, from the email address used for your Extra Domain Filters account. Use the subject line: Extra Domain Filters data deletion request.',
                     "Include the account email address and, if relevant, any shared-search links you created. Do not include your password, recovery codes, OAuth tokens or other credentials in an email.",
                 ],
             },
@@ -232,7 +439,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 title: "What a verified request covers",
                 body: [
                     "A verified request can cover the Firebase Authentication account, synced Firestore settings, saved-search records, blacklist records, owned shared-search records where identifiable, and eligible telemetry held by the service. Some records may remain temporarily in backups or provider systems before being overwritten under their normal retention processes.",
-                    "Uninstalling the extension or using Chrome's extension-data controls removes data stored locally in Chrome on that device. It does not automatically remove cloud-synced data, so email us if you also want the account and synced data deleted.",
+                    'Uninstalling the extension or using Chrome\'s extension-data controls removes data stored locally in Chrome on that device. It does not automatically remove cloud-synced data, so <a href="/support/#contact">contact us</a> if you also want the account and synced data deleted.',
                 ],
             },
             {
@@ -246,7 +453,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 id: "contact",
                 title: "Contact",
                 body: [
-                    `For questions about a deletion request, contact Niclas Rogulski at ${SUPPORT_EMAIL}.`,
+                    'For questions about a deletion request, contact Niclas Rogulski using the <a href="/support/#contact">contact details on the Support page</a>.',
                 ],
             },
         ],

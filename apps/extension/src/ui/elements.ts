@@ -1,5 +1,5 @@
 export type IconRenderer = (target: SVGElement) => void;
-export type ButtonVariant = "danger" | "icon" | "primary" | "quiet" | "secondary";
+type ButtonVariant = "danger" | "icon" | "primary" | "quiet" | "secondary";
 
 export interface UiButtonOptions {
     ariaLabel?: string;
@@ -12,10 +12,7 @@ export interface UiButtonOptions {
     variant: ButtonVariant;
 }
 
-export function createSvgIcon(
-    render: IconRenderer,
-    className = "domain-icon",
-): SVGSVGElement {
+export function createSvgIcon(render: IconRenderer, className = "domain-icon"): SVGSVGElement {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
 
     svg.classList.add(className);
@@ -25,10 +22,7 @@ export function createSvgIcon(
     return svg;
 }
 
-export function createButton(
-    label: string,
-    className: string,
-): HTMLButtonElement {
+export function createButton(label: string, className: string): HTMLButtonElement {
     const button = document.createElement("button");
 
     button.className = className;

@@ -18,23 +18,16 @@ export function isOneOf<const Values extends readonly string[]>(
     return typeof value === "string" && values.includes(value);
 }
 
-export type DeepPartial<T> =
-    T extends readonly unknown[]
-        ? T
-        : T extends object
-            ? { [K in keyof T]?: DeepPartial<T[K]> }
-            : T;
+export type DeepPartial<T> = T extends readonly unknown[]
+    ? T
+    : T extends object
+      ? { [K in keyof T]?: DeepPartial<T[K]> }
+      : T;
 
-export function applyPatch<T extends object>(
-    current: T,
-    patch: DeepPartial<NoInfer<T>>,
-): T {
+export function applyPatch<T extends object>(current: T, patch: DeepPartial<NoInfer<T>>): T {
     const result = structuredClone(current);
 
-    function apply(
-        target: Record<string, unknown>,
-        source: Record<string, unknown>,
-    ): void {
+    function apply(target: Record<string, unknown>, source: Record<string, unknown>): void {
         for (const [key, value] of Object.entries(source)) {
             if (value === undefined) continue;
 

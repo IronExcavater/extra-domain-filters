@@ -1,125 +1,253 @@
 .edf-search-top-ad-hidden,
 [data-edf-srp-top-ad="true"],
 [data-testid="adb-srp-top"],
+[data-testid="sticky-ad-container"],
 [id^="google_ads_iframe_"][id*="/Top_"][id$="__container__"] {
     display: none !important;
 }
 
+/* stylelint-disable no-descending-specificity -- Domain renders several incompatible card wrappers that need explicit context overrides. */
 .edf-listing-card-button-container {
-    align-items: center;
-    display: flex !important;
-    gap: 6px;
-    justify-content: flex-start;
     min-width: 0;
-    padding-right: 0 !important;
     width: 100%;
 }
 
-.edf-listing-card-button-container > [data-testid="listing-card-price"] {
-    flex: 1 1 auto;
-    min-width: 0;
+.edf-listing-card-button-container:has(> [data-testid="listing-card-price"]):not(:has(> .edf-selection-checkbox)) {
+    padding-right: 54px !important;
+    position: relative;
 }
 
-.edf-listing-card-button-container > button,
-.edf-listing-card-button-container > [data-testid^="listing-card-shortlist"] {
-    flex: 0 0 auto;
+.edf-listing-card-button-container:has(> [data-testid="listing-card-price"]):not(:has(> .edf-selection-checkbox))
+    > [data-testid^="listing-card-shortlist"] {
+    left: auto !important;
+    margin: 0 !important;
+    position: absolute !important;
+    right: 30px !important;
+    top: 0 !important;
+    transform: none !important;
+}
+
+.edf-listing-card-button-container:has(> [data-testid="listing-card-price"]):not(:has(> .edf-selection-checkbox))
+    > .edf-blacklist-action {
+    left: auto;
+    position: absolute;
+    right: 0;
+    top: 0;
+}
+
+.edf-listing-card-button-container:has(> .edf-selection-checkbox) {
+    align-items: center;
+    display: grid !important;
+    gap: 8px;
+    grid-template-columns: auto minmax(0, 1fr) 24px 24px;
+    padding-right: 0 !important;
+}
+
+.edf-listing-card-button-container:has(> .edf-selection-checkbox) > [data-testid^="listing-card-shortlist"],
+.edf-listing-card-button-container:has(> .edf-selection-checkbox) > .edf-blacklist-action {
     inset: auto !important;
     margin: 0 !important;
     position: static !important;
     transform: none !important;
 }
 
-.edf-listing-card-button-container > [data-testid^="listing-card-shortlist"] {
-    margin-left: auto !important;
+.edf-listing-card-button-container:not(:has(> [data-testid="listing-card-price"])) {
+    align-items: center;
+    display: inline-flex !important;
+    gap: 8px;
+    width: fit-content;
 }
 
-.edf-blacklist-action {
-    all: unset;
+/* Listing detail toolbars. Each variant mirrors the Domain button it sits beside:
+ * gallery toolbar (under the photos), the agency sticky header, and the photo
+ * lightbox. `--edf-listing-fg` is the sibling Share icon's resolved colour, so dark
+ * agency headers get light foregrounds without a hard-coded theme. */
+.edf-blacklist-action:is(
+    .edf-blacklist-action-listing-gallery,
+    .edf-blacklist-action-listing-lightbox,
+    .edf-blacklist-action-listing-sticky
+) {
     align-items: center;
-    background: var(--edf-color-surface);
     border: 1px solid transparent;
-    border-radius: 50%;
-    box-sizing: border-box;
-    color: var(--edf-color-muted);
-    cursor: pointer;
+    color: var(--edf-listing-fg, var(--color-neutral-heavy-default, #131212));
     display: inline-flex;
-    flex: 0 0 var(--edf-control-height-sm);
-    font-family: "F37 Bolton", Helvetica, Arial, sans-serif;
-    height: var(--edf-control-height-sm);
+    flex: 0 0 auto;
+    font-size: 16px;
+    font-weight: 700;
     justify-content: center;
-    margin: 0;
-    padding: 0;
-    position: relative;
+    line-height: 24px;
+    text-align: center;
     transition:
-        background-color var(--edf-motion-fast) ease,
-        border-color var(--edf-motion-fast) ease,
-        box-shadow var(--edf-motion-fast) ease,
-        color var(--edf-motion-fast) ease;
-    width: var(--edf-control-height-sm);
+        background-color 0.2s linear,
+        border-color 0.2s linear,
+        color 0.2s linear;
+    white-space: nowrap;
+}
+
+.edf-blacklist-action-icon {
+    align-items: center;
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: center;
+    min-height: 24px;
+    min-width: 24px;
+}
+
+.edf-blacklist-action-icon svg {
+    display: block;
+    fill: currentcolor;
+    height: 18px;
+    width: 18px;
+}
+
+.edf-blacklist-action-icon + .edf-ui-button-label {
+    padding-left: 10px;
+}
+
+/* Gallery toolbar: white 12px-radius card button; the icon box supplies the gap. */
+.edf-blacklist-action.edf-blacklist-action-listing-gallery {
+    background: var(--color-primary-surface-default, #fff);
+    border-color: var(--color-neutral-trim-default, #e1e1df);
+    border-radius: var(--border-radius-outer, 12px);
+    flex: 0 1 auto;
+    font-size: var(--type-caption-bold-size, 14px);
+    line-height: var(--type-caption-bold-line-height, 20px);
+    max-width: 200px;
+    padding: var(--space-xs, 8px) var(--space-s, 12px);
+    width: 50%;
+}
+
+.edf-blacklist-action-listing-gallery .edf-ui-button-label {
+    padding-left: 0;
+}
+
+.edf-blacklist-action-listing-gallery:is(:hover, :focus-visible):not(:disabled) {
+    background: var(--color-secondary-surface-hover, #fdfcfb);
+    border-color: var(--color-secondary-trim-hover, #e1d0bc);
+}
+
+.edf-blacklist-action-listing-gallery:active:not(:disabled) {
+    background: var(--color-secondary-surface-pressed, #f8f6f1);
+    border-color: var(--color-secondary-trim-pressed, #bca899);
+}
+
+.edf-blacklist-action-listing-gallery[data-active="true"] svg {
+    color: var(--color-accent-four-trim-hover, #ffc463);
+}
+
+/* Agency sticky header: translucent 8px-radius button, 26px side padding. */
+.edf-blacklist-action.edf-blacklist-action-listing-sticky {
+    background: rgb(255 255 255 / 8%);
+    border-color: rgb(0 0 0 / 16%);
+    border-radius: var(--border-radius-inner, 8px);
+    max-width: 200px;
+    padding: 8px 26px;
+}
+
+.edf-blacklist-action-listing-sticky:is(:hover, :focus-visible):not(:disabled) {
+    background: rgb(255 255 255 / 30%);
+    border-color: color-mix(in srgb, var(--edf-listing-fg, #131212) 50%, transparent);
+}
+
+.edf-blacklist-action-listing-sticky[data-edf-surface="dark"]:is(:hover, :focus-visible):not(:disabled) {
+    background: rgb(255 255 255 / 20%);
+}
+
+.edf-blacklist-action-listing-sticky:active:not(:disabled) {
+    background: rgb(255 255 255 / 20%);
+    border-color: var(--edf-listing-fg, #131212);
+}
+
+/* Photo lightbox: borderless text button; icon-only below Domain's 1024px breakpoint. */
+.edf-blacklist-action.edf-blacklist-action-listing-lightbox {
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    font-size: 14px;
+    padding: 8px;
+}
+
+.edf-blacklist-action-listing-lightbox:is(:hover, :focus-visible):not(:disabled) {
+    background: rgb(210 210 208 / 30%);
+    color: var(--color-interactive-base-hover, #066414);
+    outline: none;
+}
+
+.edf-blacklist-action-listing-lightbox:active:not(:disabled) {
+    background: rgb(171 172 170 / 30%);
+}
+
+@media (width <= 1023px) {
+    .edf-blacklist-action.edf-blacklist-action-listing-lightbox {
+        height: 24px;
+        padding: 0;
+        width: 24px;
+    }
+
+    .edf-blacklist-action-listing-lightbox .edf-ui-button-label {
+        display: none;
+    }
+}
+
+.edf-blacklist-action:is(
+        .edf-blacklist-action-listing-gallery,
+        .edf-blacklist-action-listing-lightbox,
+        .edf-blacklist-action-listing-sticky
+    ):focus-visible {
+    outline: none;
+}
+
+.edf-blacklist-action.edf-blacklist-action-project {
+    background: none;
+    border: 0;
+    border-radius: 0;
+    color: var(--color-neutral-medium-default, #626a78);
+    display: block;
+    height: 27.5139px;
+    margin-left: auto;
+    padding: 3.5139px 0 0;
+    width: 24px;
     z-index: 3;
 }
 
-.edf-blacklist-action:disabled,
-.edf-blacklist-action[aria-busy="true"] {
-    cursor: default;
-    opacity: 0.58;
-}
-
-.edf-blacklist-action:focus-visible {
-    box-shadow: var(--edf-focus-ring);
-    outline: 0;
-}
-
-.edf-blacklist-action:hover:not(:disabled) {
-    background: var(--edf-color-surface-muted);
-    border-color: var(--edf-color-border);
-    color: var(--edf-color-text);
-}
-
-.edf-blacklist-action[data-active="true"] {
-    background: var(--edf-color-green-tint);
-    color: var(--edf-color-green);
-}
-
-.edf-blacklist-action svg {
+.edf-blacklist-action-project svg {
+    color: currentcolor;
     display: block;
-    height: 20px;
+    fill: currentcolor;
+    height: 24px;
     pointer-events: none;
-    width: 20px;
+    transition:
+        color 200ms ease-in-out,
+        fill 200ms ease-in-out;
+    width: 24px;
 }
 
-.edf-blacklist-action-listing-detail {
-    background: var(--edf-color-surface);
-    border: 1px solid #d0d3d9;
-    border-radius: var(--edf-radius-control);
-    color: var(--edf-color-text);
-    flex-basis: auto;
-    font-size: 16px;
-    font-weight: 700;
-    gap: var(--edf-space-2);
-    height: var(--edf-control-height-lg);
-    line-height: 22px;
-    min-width: 132px;
-    padding: 0 var(--edf-space-4);
-    width: auto;
+.edf-blacklist-action-project:hover:not(:disabled) {
+    color: #ffe976;
 }
 
-.edf-blacklist-action-listing-detail[data-active="true"] {
-    border-color: var(--edf-color-green);
+.edf-blacklist-action-project[data-active="true"] {
+    color: #fc0;
 }
 
-.edf-blacklist-action-project {
-    background: transparent;
-    color: var(--edf-project-foreground, var(--edf-color-text));
+.edf-blacklist-action-project[data-active="true"]:hover:not(:disabled) {
+    color: #ffa200;
 }
 
-.edf-blacklist-action-shortlist[data-active="false"] {
-    color: var(--edf-color-shortlist-inactive);
+.edf-blacklist-action-project[data-contrast="light"] {
+    color: rgb(255 255 255 / 88%);
 }
 
-.edf-blacklist-action-shortlist[data-active="false"]:hover,
-.edf-blacklist-action-shortlist[data-active="false"]:focus-visible {
-    color: var(--edf-color-shortlist-hover);
+.edf-blacklist-action-project[data-contrast="light"]:hover:not(:disabled) {
+    color: #ffe976;
+}
+
+.edf-blacklist-action-project[data-contrast="light"][data-active="true"] {
+    color: #fc0;
+}
+
+.edf-blacklist-action-project[data-contrast="light"][data-active="true"]:hover:not(:disabled) {
+    color: #ffa200;
 }
 
 .edf-listing-card-button-container > .edf-selection-checkbox {
@@ -136,53 +264,141 @@
     align-items: center;
     display: flex;
     gap: 8px;
+    margin-top: 12px;
 }
 
-.edf-listing-card-notes-editing [data-testid="listing-card-buttons-wrapper"] {
-    align-items: center;
-    display: flex;
-    gap: 8px;
-}
-
-.edf-listing-card-notes-editing textarea {
-    box-sizing: border-box;
-    flex: 1 1 auto;
-    height: 100% !important;
-    max-height: none;
-    min-height: 0;
-    overflow: auto;
-    resize: none;
-    width: 100%;
-}
-
-.edf-listing-card-notes-editing {
-    overflow: visible;
-}
-
-.edf-listing-card-notes-field,
-.edf-listing-card-notes-container {
-    box-sizing: border-box;
-    display: flex;
-    flex: 1 1 auto;
+/* Domain's detail-page notes editor ships with a fixed 75px height. */
+[data-testid="listing-details__description-controls"] textarea {
     min-height: 180px;
-    width: 100%;
+    resize: vertical;
 }
 
-.edf-listing-card-notes-field {
-    align-self: stretch;
-    flex-direction: column;
-    min-height: 0;
-}
-
-.edf-listing-card-notes-default,
-.edf-listing-card-enquire-action,
-.edf-listing-card-notes-cancel {
+.edf-listing-card-enquire-action {
     display: none !important;
 }
 
-#shortlist [data-testid="listing-card-container"]:not(.edf-listing-card-notes-editing) [data-testid="listing-card-wrapper-tall"] {
+#shortlist [data-testid="listing-card-wrapper-tall"] {
     height: auto !important;
     min-height: 0 !important;
+}
+
+/* Shortlist notes (features/user-listings/notes.ts): an overlay on the whole card, opened from
+ * Domain's notes button. Domain's own notes box never shows on these cards. */
+[data-edf-note-card="true"] {
+    position: relative;
+}
+
+[data-edf-note-card="true"] textarea:not(.edf-shortlist-note-field) {
+    display: none !important;
+}
+
+.edf-shortlist-note-view {
+    background: var(--edf-color-surface, #fff);
+    border-radius: inherit;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    inset: 0;
+    opacity: 0;
+    padding: 16px;
+    position: absolute;
+    transition:
+        opacity 160ms ease,
+        visibility 0s linear 160ms;
+    visibility: hidden;
+    z-index: 5;
+}
+
+[data-edf-note-view="true"] > .edf-shortlist-note-view {
+    opacity: 1;
+    transition-delay: 0s;
+    visibility: visible;
+}
+
+.edf-shortlist-note-head {
+    align-items: center;
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+}
+
+.edf-shortlist-note-heading {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.edf-shortlist-note-done {
+    background: var(--color-interactive-base-default, #008a08);
+    border: 0;
+    border-radius: 8px;
+    color: #fff;
+    cursor: pointer;
+    flex: 0 0 auto;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+    padding: 8px 16px;
+}
+
+.edf-shortlist-note-done:hover {
+    background: var(--color-interactive-base-hover, #066414);
+}
+
+.edf-shortlist-note-title {
+    color: var(--color-neutral-heavy-default, #131212);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 24px;
+    margin: 0;
+}
+
+.edf-shortlist-note-status {
+    color: var(--edf-color-muted, #646463);
+    font-size: 13px;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+.edf-shortlist-note-field {
+    background: #fffdf6;
+    border: 1px solid var(--color-neutral-trim-default, #d0d3d9);
+    border-radius: 10px;
+    box-sizing: border-box;
+    color: var(--color-neutral-heavy-default, #131212);
+    flex: 1 1 auto;
+    font: inherit;
+    font-size: 15px;
+    line-height: 22px;
+    min-height: 0;
+    padding: 10px 12px;
+    resize: none;
+    transition:
+        border-color 0.2s ease-out,
+        box-shadow 0.2s ease-out;
+    width: 100%;
+}
+
+.edf-shortlist-note-field::placeholder {
+    color: var(--edf-color-muted, #646463);
+}
+
+.edf-shortlist-note-field:hover {
+    border-color: var(--color-neutral-trim-hover, #a9afba);
+}
+
+.edf-shortlist-note-field:focus {
+    border-color: var(--color-interactive-base-default, #0ea800);
+    box-shadow: 0 0 0 2px var(--color-interactive-subdued-pressed, #7fc468);
+    outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .edf-shortlist-note-view {
+        transition: none;
+    }
 }
 
 .edf-blacklist-row-list [data-edf-blacklist-row="true"] .edf-blacklist-action {
@@ -190,42 +406,115 @@
     position: static !important;
 }
 
-.edf-listing-card-button-container:not(:has([data-testid="listing-card-price"])) {
-    width: fit-content;
-}
-
 [data-testid="listing-card-child-listing"] .edf-listing-card-button-container {
-    flex-direction: column;
-    gap: 4px;
     overflow: visible;
 }
 
-.edf-project-blacklist-button {
-    color: var(--edf-project-foreground, currentColor);
+.edf-blacklist-action.edf-project-blacklist-button {
     flex: 0 0 auto;
+    position: absolute;
+    right: 16px;
+    vertical-align: middle;
+    z-index: 7;
 }
+
+.edf-project-has-blacklist-action {
+    position: relative;
+}
+
+.edf-project-has-blacklist-action[data-edf-project-action-host="details"] [data-testid="listing-card-project-details"] {
+    padding-right: 48px;
+}
+/* stylelint-enable no-descending-specificity */
 
 .edf-blacklist-shortlist-placeholder {
     opacity: 0.4;
 }
 
+/* Could-have matches join Domain's photo tag row (render/preferenceTags.ts). Geometry
+ * matches Domain's tags; solid green + sparkle makes them stand out as extension matches. */
 .edf-preference-match-tags {
+    bottom: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    left: 0;
+    padding: 24px;
     pointer-events: none;
     position: absolute;
-    right: 8px;
-    top: 8px;
     z-index: 3;
 }
 
 .edf-preference-match-tag {
-    background: var(--edf-color-heading);
-    border-radius: 999px;
-    color: var(--edf-color-surface);
+    align-items: center;
+    background: var(--color-interactive-base-default, #008a08);
+    border-radius: 4px;
+    box-shadow: 0 1px 2px rgb(19 18 18 / 20%);
+    color: #fff;
+    display: inline-flex;
     font-size: 12px;
     font-weight: 700;
-    line-height: 18px;
-    padding: 2px 8px;
+    gap: 3px;
+    line-height: 16px;
+    margin: 0 8px 0 0;
+    padding: 2px 6px 2px 4px;
+    pointer-events: none;
+}
+
+.edf-preference-match-icon {
+    flex: 0 0 auto;
+    height: 12px;
+    width: 12px;
+}
+
+/* Domain sizes its sticky toolbar for two stretching buttons and centres the agency/project
+ * banner absolutely over it, so a third button slides under the banner. Put the banner back in
+ * flow between two equal sides: it stays centred while it fits, and shrinks before overlapping. */
+[data-testid="listing-details__desktop-header"]:has(.edf-blacklist-action-listing-sticky) {
+    column-gap: 16px;
+}
+
+[data-testid="listing-details__desktop-header"]:has(.edf-blacklist-action-listing-sticky) > * {
+    flex: 1 1 0 !important;
+}
+
+[data-testid="listing-details__desktop-header"]:has(.edf-blacklist-action-listing-sticky)
+    > :has(> [data-testid="listing-details__agency-sticky-header-logo"]) {
+    flex: 0 1 auto !important;
+    justify-content: center;
+    min-width: 0;
+    position: static !important;
+    transform: none !important;
+}
+
+[data-testid="listing-details__desktop-header"]:has(.edf-blacklist-action-listing-sticky)
+    [data-testid="listing-details__agency-sticky-header-logo"] {
+    max-width: 100%;
+    object-fit: contain;
+}
+
+[data-testid="listing-details__desktop-header"] > :has(> .edf-blacklist-action-listing-sticky) {
+    flex: 1 0 0 !important;
+    justify-content: flex-end;
+    max-width: none !important;
+    min-width: max-content;
+}
+
+[data-testid="listing-details__desktop-header"] > :has(> .edf-blacklist-action-listing-sticky) > button {
+    flex: 0 0 auto !important;
+    width: auto !important;
+}
+
+/* Agency/agent profile toggle (pages/agency.ts): Domain's Call classes give the shape;
+ * keep the icon and label laid out like Domain's own icon buttons. */
+.edf-profile-blacklist {
+    align-items: center;
+    display: inline-flex;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.edf-profile-blacklist-icon {
+    flex: 0 0 auto;
+    height: 18px;
+    width: 18px;
 }

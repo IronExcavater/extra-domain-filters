@@ -1,42 +1,51 @@
+import { enableMasonry } from "../ui/masonry";
 import { markOwned } from "../dom/ownership";
-import {
-    addOrReplaceBlacklistEntry,
-    getBlacklist,
-    removeBlacklistUrls,
-} from "../domain/blacklist/store";
-import {
-    getBlacklistListing,
-    type BlacklistEntry,
-} from "../domain/matching";
+import { addOrReplaceBlacklistEntry, getBlacklist, removeBlacklistUrls } from "../domain/blacklist/store";
+import { getBlacklistListing, type BlacklistEntry } from "../domain/matching";
+import { isProfileEntry, type ProfileKind } from "../domain/blacklist/profiles";
 import { createBlacklistCard } from "../features/blacklist/card";
 import {
-    filterBlacklistEntries,
-    sortBlacklistEntries,
-    type BlacklistFilter,
-    type BlacklistSort,
-} from "../features/blacklist/sort";
+    createProfileCard,
+    createRemovedCard,
+    getProfileEntries,
+    getRecentlyRemoved,
+    PROFILE_EMPTY_COPY,
+    PROPERTIES_EMPTY_COPY,
+    REMOVED_EMPTY_COPY,
+} from "../features/blacklist/profiles";
+import { sortBlacklistEntries, updateStableNewestOrder, type BlacklistSort } from "../features/blacklist/sort";
 import { enableStickyHeader } from "../features/navigation";
 import {
     getPageActions,
     installSortControl,
     LISTING_CARD_SELECTOR,
     overridePageTitle,
+    keepListingsPageMounted,
+    setListingsSubtitle,
     replaceUserListingTabs,
     restorePageActions,
-    waitForUserListingsContainer,
 } from "../features/user-listings/page";
 import { PageMount } from "../platform/router";
 import { onStorageChange } from "../platform/storage";
-import {
-    renderSelectionControls,
-    replaceSelection,
-    setSelectionCheckboxState,
-} from "../ui/selection";
+import { createEmptyState, createSearchAction } from "../ui/collection";
+import { replaceWithBinIcon } from "../ui/icons";
+import { renderSelectionControls, replaceSelection, setSelectionCheckboxState } from "../ui/selection";
 
 const selectedUrls = new Set<string>();
 const retainedUnblacklistedEntries = new Map<string, BlacklistEntry>();
-let listingFilter: BlacklistFilter = "all";
+type BlacklistScope = "properties" | "removed" | ProfileKind;
+
+// The tab survives re-renders and remounts.
+let scope: BlacklistScope = "properties";
 let listingSort: BlacklistSort = "newest";
+const PROFILES_TEST_ID = "extra-domain-filters-blacklist-profiles";
+const SUBTITLES: Record<BlacklistScope, string> = {
+    properties: "Blacklisted properties are hidden from your Domain searches.",
+    agency: "Every listing from these agencies is hidden from your Domain searches.",
+    agent: "Every listing from these agents is hidden from your Domain searches.",
+    removed: "What you've unblacklisted in the last 30 days. Blacklist any of it again.",
+};
+const stableNewestOrder = new Map<string, number>();
 
 function getRowVersion(entry: BlacklistEntry): string {
     return JSON.stringify({
@@ -46,19 +55,16 @@ function getRowVersion(entry: BlacklistEntry): string {
 }
 
 function installList(container: HTMLElement): { list: HTMLElement; restore: () => void } {
-    const existing = container.querySelector<HTMLElement>(
-        '[data-testid="extra-domain-filters-blacklist-list"]',
-    );
+    const existing = container.querySelector<HTMLElement>('[data-testid="extra-domain-filters-blacklist-list"]');
     if (existing) return { list: existing, restore: () => undefined };
 
-    const nativeList = container
-        .querySelector(LISTING_CARD_SELECTOR)
-        ?.parentElement;
+    const nativeList = container.querySelector(LISTING_CARD_SELECTOR)?.parentElement;
     const list = document.createElement("div");
 
     list.className = "edf-blacklist-card-grid edf-blacklist-page-grid";
     list.dataset.testid = "extra-domain-filters-blacklist-list";
     markOwned(list, "blacklist-list");
+    enableMasonry(list);
     if (nativeList instanceof HTMLElement) {
         const parent = nativeList.parentNode;
         const nextSibling = nativeList.nextSibling;
@@ -84,24 +90,7 @@ function installList(container: HTMLElement): { list: HTMLElement; restore: () =
     return { list, restore: () => list.remove() };
 }
 
-function preserveMessage(container: HTMLElement): () => void {
-    const message = container.querySelector<HTMLElement>('[data-testid="shortlist__message_wrapper"]');
-    if (!message) return () => undefined;
-
-    const hidden = message.hidden;
-    const text = message.textContent;
-
-    return () => {
-        message.hidden = hidden;
-        message.textContent = text;
-    };
-}
-
-function createRow(
-    entry: BlacklistEntry,
-    renderRows: () => void,
-    renderControls: () => void,
-): HTMLElement {
+function createRow(entry: BlacklistEntry, renderRows: () => void, renderControls: () => void): HTMLElement {
     const listing = getBlacklistListing(entry);
     const retained = retainedUnblacklistedEntries.has(listing.url);
     const card = createBlacklistCard(entry, {
@@ -163,22 +152,52 @@ function reconcileRows(
     list.replaceChildren(...cards);
 }
 
+/** Agencies or agents: their cards, or the tab's empty state, in place of the listings. */
+function renderProfiles(container: HTMLElement, list: HTMLElement, blacklist: readonly BlacklistEntry[]): void {
+    let grid = container.querySelector<HTMLElement>(`[data-testid="${PROFILES_TEST_ID}"]`);
+    if (!grid) {
+        grid = markOwned(document.createElement("div"), "blacklist-profiles");
+        grid.dataset.testid = PROFILES_TEST_ID;
+        list.after(grid);
+    }
+    grid.hidden = scope === "properties";
+    if (scope === "properties") return;
+
+    const cards =
+        scope === "removed"
+            ? getRecentlyRemoved(blacklist).map(entry => createRemovedCard(entry))
+            : getProfileEntries(blacklist, scope).map(profile => createProfileCard(profile));
+    const empty = scope === "removed" ? REMOVED_EMPTY_COPY : PROFILE_EMPTY_COPY[scope];
+    grid.className = cards.length > 0 ? "edf-profile-grid edf-blacklist-profile-grid" : "";
+    grid.replaceChildren(
+        ...(cards.length > 0
+            ? cards
+            : [createEmptyState(empty.title, empty.description, replaceWithBinIcon, createSearchAction())]),
+    );
+}
+
 async function render(container: HTMLElement, list: HTMLElement): Promise<void> {
-    const all = await getBlacklist();
+    const blacklist = await getBlacklist();
+    const sortActions = container.querySelector<HTMLElement>(
+        '[data-testid="extra-domain-filters-blacklist-sort-actions"]',
+    );
+    setListingsSubtitle(container, SUBTITLES[scope]);
+    renderProfiles(container, list, blacklist);
+    list.hidden = scope !== "properties";
+    if (sortActions) sortActions.hidden = scope !== "properties";
+    if (scope !== "properties") return;
+
+    const all = blacklist.filter(entry => !isProfileEntry(entry));
     const active = all.filter(entry => !entry.removedAt);
     const activeUrls = new Set(active.map(entry => entry.url));
-    const retained = [...retainedUnblacklistedEntries.values()]
-        .filter(entry => !activeUrls.has(entry.url));
-    const entries = sortBlacklistEntries(
-        filterBlacklistEntries([...active, ...retained], listingFilter),
-        listingSort,
-    );
+    const retained = [...retainedUnblacklistedEntries.values()].filter(entry => !activeUrls.has(entry.url));
+    updateStableNewestOrder(stableNewestOrder, [...active, ...retained]);
+    const entries = sortBlacklistEntries([...active, ...retained], listingSort, stableNewestOrder);
     const controls = getPageActions({
         container,
         fallbackAnchor: list,
         id: "blacklist",
     });
-    const message = container.querySelector<HTMLElement>('[data-testid="shortlist__message_wrapper"]');
     const renderRows = (): void => void render(container, list);
     const visibleIds = entries.map(entry => getBlacklistListing(entry).url);
     const syncCheckboxes = (): void => {
@@ -213,57 +232,91 @@ async function render(container: HTMLElement, list: HTMLElement): Promise<void> 
     };
 
     renderControls();
-    if (message) {
-        message.hidden = entries.length > 0;
-        if (entries.length === 0) message.textContent = "No blacklisted properties yet.";
+    if (entries.length === 0) {
+        list.replaceChildren(
+            createEmptyState(
+                PROPERTIES_EMPTY_COPY.title,
+                PROPERTIES_EMPTY_COPY.description,
+                replaceWithBinIcon,
+                createSearchAction(),
+            ),
+        );
+    } else {
+        reconcileRows(list, entries, renderRows, renderControls);
     }
-    reconcileRows(list, entries, renderRows, renderControls);
 }
 
 const mountBlacklistPage: PageMount = async context => {
     enableStickyHeader(context);
     retainedUnblacklistedEntries.clear();
-    const container = await waitForUserListingsContainer(context.signal);
-    const restoreTitle = overridePageTitle(container, "Your blacklist", "Blacklisted properties");
-    const restoreMessage = preserveMessage(container);
-    const { list, restore: restoreList } = installList(container);
-    const renderRows = (): void => void render(container, list);
+    stableNewestOrder.clear();
+    let current: { container: HTMLElement; list: HTMLElement } | undefined;
+    const renderRows = (): void => {
+        if (current) void render(current.container, current.list);
+    };
 
-    await render(container, list);
-    const actions = container.querySelector<HTMLElement>(
-        '[data-testid="extra-domain-filters-blacklist-sort-actions"]',
-    ) ?? undefined;
-    const restoreTabs = replaceUserListingTabs(container, context.signal, filter => {
-        listingFilter = filter;
-        renderRows();
-    }, actions);
-    const restoreSort = installSortControl(container, {
-        actionsTestId: "extra-domain-filters-blacklist-sort-actions",
-        ariaLabel: "Sort blacklisted properties",
-        onChange: value => {
-            listingSort = value as BlacklistSort;
-            renderRows();
-        },
-        options: [
-            ["newest", "Newest"],
-            ["oldest", "Oldest"],
-            ["price-asc", "Lowest price"],
-            ["price-desc", "Highest price"],
-        ],
-        signal: context.signal,
+    await keepListingsPageMounted(context.signal, async (container, signal) => {
+        const restoreTitle = overridePageTitle(container, "Your blacklist", "Blacklisted properties");
+        const { list, restore: restoreList } = installList(container);
+        current = { container, list };
+
+        await render(container, list);
+        const actions =
+            container.querySelector<HTMLElement>('[data-testid="extra-domain-filters-blacklist-sort-actions"]') ??
+            undefined;
+        const restoreTabs = replaceUserListingTabs(
+            container,
+            signal,
+            {
+                onChange: value => {
+                    scope = value as BlacklistScope;
+                    renderRows();
+                },
+                options: [
+                    ["properties", "Properties"],
+                    ["agency", "Agencies"],
+                    ["agent", "Agents"],
+                    ["removed", "Removed"],
+                ],
+                selected: scope,
+            },
+            actions,
+        );
+        const restoreSort = installSortControl(container, {
+            actionsTestId: "extra-domain-filters-blacklist-sort-actions",
+            ariaLabel: "Sort blacklisted properties",
+            onChange: value => {
+                listingSort = value as BlacklistSort;
+                renderRows();
+            },
+            options: [
+                ["newest", "Newest"],
+                ["oldest", "Oldest"],
+                ["price-asc", "Lowest price"],
+                ["price-desc", "Highest price"],
+            ],
+            signal,
+        });
+        return () => {
+            container.querySelector(`[data-testid="${PROFILES_TEST_ID}"]`)?.remove();
+            restoreTabs();
+            restoreSort();
+            restorePageActions(container, "blacklist");
+            restoreTitle();
+            restoreList();
+        };
     });
     const unwatchBlacklist = onStorageChange<BlacklistEntry[]>("blacklist", renderRows);
 
-    context.signal.addEventListener("abort", () => {
-        retainedUnblacklistedEntries.clear();
-        unwatchBlacklist();
-        restoreTabs();
-        restoreSort();
-        restorePageActions(container, "blacklist");
-        restoreMessage();
-        restoreTitle();
-        restoreList();
-    }, { once: true });
+    context.signal.addEventListener(
+        "abort",
+        () => {
+            retainedUnblacklistedEntries.clear();
+            stableNewestOrder.clear();
+            unwatchBlacklist();
+        },
+        { once: true },
+    );
 };
 
 export default mountBlacklistPage;

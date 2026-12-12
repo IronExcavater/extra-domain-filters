@@ -1,7 +1,10 @@
 import { createSvgIcon } from "./elements";
 import { replaceWithChevronIcon } from "./icons";
 
-export type SortOption = readonly [value: string, label: string];
+type SortOption = readonly [value: string, label: string];
+
+/** The menu's corner radius (sort.css .edf-sort-dropdown-menu). */
+const MENU_RADIUS = 8;
 
 export interface SortControl {
     element: HTMLElement;
@@ -25,6 +28,19 @@ export interface SortControlOptions {
     value?: string;
 }
 
+/** The part of the window the element's scrolling ancestors leave visible. */
+function getVisibleBand(element: Element): { bottom: number; top: number } {
+    let top = 0;
+    let bottom = window.innerHeight;
+    for (let node = element.parentElement; node; node = node.parentElement) {
+        if (getComputedStyle(node).overflowY === "visible") continue;
+        const rect = node.getBoundingClientRect();
+        top = Math.max(top, rect.top);
+        bottom = Math.min(bottom, rect.bottom);
+    }
+    return { bottom, top };
+}
+
 function createChevron(): SVGSVGElement {
     const icon = createSvgIcon(replaceWithChevronIcon);
 
@@ -44,13 +60,20 @@ export function createDropdownControl(options: DropdownControlOptions): SortCont
     summary.ariaLabel = options.ariaLabel;
     menu.className = "edf-sort-dropdown-menu";
 
-    const syncMenuCorner = (): void => {
-        if (!details.open) return;
-
-        const menuRadius = 8;
-        const widthDifference = menu.getBoundingClientRect().width - summary.getBoundingClientRect().width;
-
-        menu.dataset.edfRoundTopLeft = String(widthDifference > menuRadius + 0.5);
+    /**
+     * Opens the menu and places it in the same task, before the browser paints: below the
+     * button, or above when it won't fit below but has more room there. (Placing it from the
+     * toggle event, which fires after a frame, showed it below first and then flipped it.)
+     */
+    const open = (): void => {
+        details.open = true;
+        const button = summary.getBoundingClientRect();
+        const band = getVisibleBand(details);
+        const below = band.bottom - button.bottom;
+        const menuBox = menu.getBoundingClientRect();
+        details.dataset.placement = below < menuBox.height + 8 && button.top - band.top > below ? "top" : "bottom";
+        // A menu wider than its button rounds the corner that sticks out past it.
+        menu.dataset.edfRoundTopLeft = String(menuBox.width - button.width > MENU_RADIUS + 0.5);
     };
 
     const renderSummary = (): void => {
@@ -64,36 +87,50 @@ export function createDropdownControl(options: DropdownControlOptions): SortCont
         option.type = "button";
         option.dataset.selected = String(value === selected);
         option.textContent = text;
-        option.addEventListener("click", () => {
-            selected = value;
-            renderSummary();
-            for (const sibling of menu.querySelectorAll<HTMLButtonElement>("button")) {
-                sibling.dataset.selected = String(sibling === option);
-            }
-            details.open = false;
-            options.onChange(selected);
-        }, { signal: options.signal });
+        option.addEventListener(
+            "click",
+            () => {
+                selected = value;
+                renderSummary();
+                for (const sibling of menu.querySelectorAll<HTMLButtonElement>("button")) {
+                    sibling.dataset.selected = String(sibling === option);
+                }
+                details.open = false;
+                options.onChange(selected);
+            },
+            { signal: options.signal },
+        );
         menu.append(option);
     }
 
-    details.addEventListener("keydown", event => {
-        if (event.key !== "Escape") return;
-        details.open = false;
-        summary.focus();
-    }, { signal: options.signal });
-    details.addEventListener("toggle", () => {
-        if (!details.open) return;
-        requestAnimationFrame(syncMenuCorner);
-    }, { signal: options.signal });
-    document.addEventListener("pointerdown", event => {
-        if (!details.open || details.contains(event.target as Node)) return;
-        details.open = false;
-    }, { signal: options.signal });
-
-    const resizeObserver = new ResizeObserver(syncMenuCorner);
-    resizeObserver.observe(summary);
-    resizeObserver.observe(menu);
-    options.signal?.addEventListener("abort", () => resizeObserver.disconnect(), { once: true });
+    details.addEventListener(
+        "keydown",
+        event => {
+            if (event.key !== "Escape") return;
+            details.open = false;
+            summary.focus();
+        },
+        { signal: options.signal },
+    );
+    // Clicks (and Enter/Space, which click) open it here rather than through <details>' own
+    // toggle, so it can be placed before it's drawn.
+    summary.addEventListener(
+        "click",
+        event => {
+            event.preventDefault();
+            if (details.open) details.open = false;
+            else open();
+        },
+        { signal: options.signal },
+    );
+    document.addEventListener(
+        "pointerdown",
+        event => {
+            if (!details.open || details.contains(event.target as Node)) return;
+            details.open = false;
+        },
+        { signal: options.signal },
+    );
 
     renderSummary();
     details.append(summary, menu);

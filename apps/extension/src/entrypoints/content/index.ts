@@ -15,6 +15,7 @@ import "../../features/listing-cards/styles.css";
 import "../../features/listing-cards/exclusion/styles.css";
 import "../../features/listing-cards/carousel.css";
 import "../../features/navigation/styles.css";
+import "../../features/map/styles.css";
 import "../../features/account/styles.css";
 import "../../features/settings/settings.css";
 import "../../features/user-listings/styles.css";
@@ -26,6 +27,8 @@ import "../../content/main";
 export default defineContentScript({
     matches: ["*://domain.com.au/*", "*://www.domain.com.au/*"],
     cssInjectionMode: "manifest",
-    runAt: "document_idle",
+    // Install observers before Domain finishes hydrating so extension controls do
+    // not visibly pop in after the page has already settled.
+    runAt: "document_start",
     main() {},
 });

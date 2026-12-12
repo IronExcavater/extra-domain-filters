@@ -1,32 +1,44 @@
 {
-  "name": "extra-domain-filters",
-  "version": "1.0.0",
-  "description": "Enhance domain.com.au with extra filters to empower your search.",
-  "author": "Niclas Rogulski",
-  "type": "module",
-  "private": true,
-  "packageManager": "pnpm@11.22.0",
-  "scripts": {
-    "dev": "turbo run dev",
-    "build": "turbo run build",
-    "build:hosting": "turbo run build --filter=@extra-domain-filters/auth --filter=@extra-domain-filters/site",
-    "deploy:hosting": "npm run build:hosting && npx firebase-tools deploy --only hosting",
-    "deploy:auth": "npm run deploy:hosting",
-    "prepare": "husky",
-    "typecheck": "turbo run typecheck",
-    "lint": "oxlint apps packages *.config.js",
-    "lint:fix": "oxlint apps packages *.config.js --fix",
-    "stylelint": "stylelint \"apps/**/*.css\" \"packages/**/*.css\" --allow-empty-input",
-    "stylelint:fix": "stylelint \"apps/**/*.css\" \"packages/**/*.css\" --allow-empty-input --fix",
-    "check:all": "npm run typecheck && npm run lint && npm run stylelint",
-    "fix:all": "npm run lint:fix && npm run stylelint:fix"
-  },
-  "devDependencies": {
-    "husky": "^9.1.7",
-    "lint-staged": "^16.4.0",
-    "oxlint": "^1.78.0",
-    "stylelint": "^17.14.0",
-    "stylelint-config-standard": "^40.0.0",
-    "turbo": "^2.5.4"
-  }
+    "name": "extra-domain-filters",
+    "version": "1.1.0",
+    "description": "Extra filters, a blacklist and better saved searches for house hunting on domain.com.au.",
+    "author": "Niclas Rogulski",
+    "type": "module",
+    "private": true,
+    "packageManager": "pnpm@11.22.0",
+    "engines": {
+        "node": ">=26.14.0"
+    },
+    "scripts": {
+        "dev": "turbo run dev",
+        "build": "turbo run build",
+        "build:hosting": "turbo run build --filter=@extra-domain-filters/site",
+        "deploy:hosting": "pnpm build:hosting && firebase deploy --only hosting",
+        "prepare": "husky",
+        "typecheck": "turbo run typecheck",
+        "lint": "oxlint apps packages *.config.js",
+        "lint:fix": "oxlint apps packages *.config.js --fix",
+        "stylelint": "stylelint \"apps/**/*.css\" \"packages/**/*.css\" --allow-empty-input",
+        "stylelint:fix": "stylelint \"apps/**/*.css\" \"packages/**/*.css\" --allow-empty-input --fix",
+        "check:all": "npm run typecheck && npm run lint && npm run stylelint && npm run format && npm run knip",
+        "fix:all": "npm run lint:fix && npm run stylelint:fix && npm run format:fix",
+        "knip": "knip",
+        "clean": "node scripts/clean.mjs && pnpm --filter @extra-domain-filters/extension exec wxt prepare",
+        "format": "prettier . --check",
+        "format:fix": "prettier . --write",
+        "deploy:api": "firebase deploy --only functions,firestore",
+        "emulators": "pnpm --filter @extra-domain-filters/api build && firebase emulators:start --only auth,firestore,functions"
+    },
+    "devDependencies": {
+        "eslint-plugin-compat": "^7.0.2",
+        "firebase-tools": "^15.39.0",
+        "husky": "^9.1.7",
+        "knip": "^6.55.0",
+        "lint-staged": "^16.4.0",
+        "oxlint": "^1.97.0",
+        "prettier": "^3.10.2",
+        "stylelint": "^17.16.0",
+        "stylelint-config-standard": "^40.0.0",
+        "turbo": "^2.11.14"
+    }
 }

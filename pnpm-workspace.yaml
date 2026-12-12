@@ -1,6 +1,14 @@
 packages:
-  - "apps/*"
-  - "packages/*"
+    - "apps/*"
+    - "packages/*"
 allowBuilds:
-  '@firebase/util': true
-  protobufjs: true
+    "@firebase/util": true
+    protobufjs: true
+    re2: false
+# Security floors for transitive packages. Remove each one when its parent package depends on a fixed version.
+# minimatch and css-what stay: only web-ext's linter (dev tooling) pulls them, and their fixes are a major version on.
+overrides:
+    "@grpc/grpc-js@<1.13.6": ^1.13.6
+    brace-expansion@<1.1.21: ^1.1.21
+    cross-spawn@>=7 <7.1.1: ^7.1.1
+    js-yaml@>=4 <4.3.2: ^4.3.2

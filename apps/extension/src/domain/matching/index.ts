@@ -1,8 +1,6 @@
-import type {
-    BlacklistEntry,
-    Settings,
-} from "../../state/settings";
+import type { BlacklistEntry, FilterSettings, Settings } from "../../state/settings";
 
+import { findBlacklistedProfile, type BlacklistProfile } from "../blacklist/profiles";
 import { normalizeListingUrl } from "../listings/url";
 
 export type { BlacklistEntry } from "../../state/settings";
@@ -13,11 +11,11 @@ export interface PreferenceRule {
     pattern: RegExp;
 }
 
-export const PREFERENCES = [
+const PREFERENCES = [
     {
         id: "gym",
         label: "Gym",
-        pattern: /gym|fitness.{0,10}cent(er|re)|exercise/i,
+        pattern: /\bgym\b|fitness.{0,10}cent(er|re)/i,
     },
     {
         id: "pool",
@@ -27,7 +25,7 @@ export const PREFERENCES = [
     {
         id: "spa",
         label: "Spa",
-        pattern: /spa|sauna|steam.{0,10}room/i,
+        pattern: /\bspas?\b|sauna|steam.{0,10}room/i,
     },
     {
         id: "dishwasher",
@@ -51,6 +49,77 @@ export const PREFERENCES = [
     },
 ] satisfies PreferenceRule[];
 
+/** A could-have the user can tick in the filters: a built-in (its id is a PREFERENCES id) or their own. */
+export interface CouldHaveOption {
+    id: string;
+    label: string;
+}
+
+/** The starting list, and what "Reset" goes back to. */
+export const DEFAULT_COULD_HAVES: readonly CouldHaveOption[] = PREFERENCES.map(({ id, label }) => ({ id, label }));
+
+const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
+const CUSTOM_PREFIX = "custom:";
+const phraseRules = new Map<string, PreferenceRule>();
+
+function tidyLabel(text: string): string {
+    const label = text.trim().replace(/\s+/g, " ");
+    return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** A user's could-have, from what they typed. Undefined when there is nothing to add. */
+export function createCouldHave(text: string): CouldHaveOption | undefined {
+    const label = tidyLabel(text).slice(0, 60);
+    if (!label) return undefined;
+    return { id: `${CUSTOM_PREFIX}${label.toLowerCase()}`, label };
+}
+
+/** Custom ids carry their phrase, so a shared link can rebuild the option it names. */
+export function couldHaveFromId(id: string): CouldHaveOption | undefined {
+    const builtIn = DEFAULT_COULD_HAVES.find(option => option.id === id);
+    if (builtIn) return { ...builtIn };
+    return id.startsWith(CUSTOM_PREFIX) ? createCouldHave(id.slice(CUSTOM_PREFIX.length)) : undefined;
+}
+
+/**
+ * A typed could-have matches its phrase case-insensitively from a word start, so "pool"
+ * won't match "whirlpool". "Ocean view / sea view" matches either phrase.
+ */
+function phraseRule(option: CouldHaveOption): PreferenceRule {
+    const cached = phraseRules.get(option.id);
+    if (cached && cached.label === option.label) return cached;
+    const phrases = option.label
+        .split("/")
+        .map(part => part.trim())
+        .filter(Boolean);
+    const body = phrases.map(phrase => phrase.replace(REGEX_SPECIAL, "\\$&").replace(/\s+/g, "\\s+")).join("|");
+    const rule = { id: option.id, label: option.label, pattern: new RegExp(`(?<!\\w)(?:${body})`, "i") };
+    phraseRules.set(option.id, rule);
+    return rule;
+}
+
+function getCouldHaveRule(option: CouldHaveOption): PreferenceRule {
+    const builtIn = PREFERENCES.find(preference => preference.id === option.id);
+    return builtIn ? { ...builtIn, label: option.label } : phraseRule(option);
+}
+
+/** Older settings kept typed could-haves as one comma-separated string. */
+export function parseCustomPreferences(text: string): CouldHaveOption[] {
+    const seen = new Set<string>();
+    return text.split(",").flatMap(part => {
+        const option = createCouldHave(part);
+        if (!option || seen.has(option.id)) return [];
+        seen.add(option.id);
+        return [option];
+    });
+}
+
+/** Every could-have the user has ticked. */
+export function getSelectedPreferences(filters: FilterSettings): PreferenceRule[] {
+    const selected = new Set(filters.couldHaveRuleIds);
+    return filters.couldHaveOptions.filter(option => selected.has(option.id)).map(getCouldHaveRule);
+}
+
 export const STRATA_MAX = 2000;
 
 export interface ListingSnapshot {
@@ -67,13 +136,22 @@ export interface ListingSnapshot {
     thumbnailUrl?: string;
     imageUrls?: string[];
     propertyType?: string;
+    /** Domain agency id (the number ending its profile URL). */
+    agencyId?: string;
+    agencyName?: string;
+    agentIds?: string[];
+    agentNames?: string[];
 }
 
 export type ExclusionReason = "none" | "blacklisted" | "filtered";
 
 export interface ListingMatch {
+    /** A blacklisted agency/agent hides the listing like a filter (it can be shown anyway). */
+    blacklistedProfile?: BlacklistProfile;
     exclusionReason: ExclusionReason;
     filterMatched: boolean;
+    /** Why the filters hide it, in words ("Mentions “studio”", "Agency X is blacklisted"); empty when they don't. */
+    filterReasons: string[];
     matchedPreferences: PreferenceRule[];
 }
 
@@ -81,35 +159,28 @@ export interface ListingMatchPolicy {
     isFilteredListingRevealed?(url: string): boolean;
 }
 
-const STRATA_PATTERN =
-    /(?:strata|body corporate|owners corporation)[^\d]{0,80}\$?\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/i;
+const STRATA_PATTERN = /(?:strata|body corporate|owners corporation)[^\d]{0,80}\$?\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/i;
 
 function hasUrl(entry: BlacklistEntry, url: string): boolean {
     return normalizeListingUrl(entry.url) === normalizeListingUrl(url);
 }
 
-export function isBlacklisted(
-    entries: readonly BlacklistEntry[],
-    url: string,
-): boolean {
+export function isBlacklisted(entries: readonly BlacklistEntry[], url: string): boolean {
     return entries.some(entry => hasUrl(entry, url) && !entry.removedAt);
 }
 
-export function addBlacklistEntry(
-    entries: readonly BlacklistEntry[],
-    listing: ListingSnapshot,
-): BlacklistEntry[] {
+export function addBlacklistEntry(entries: readonly BlacklistEntry[], listing: ListingSnapshot): BlacklistEntry[] {
     const existing = entries.find(entry => hasUrl(entry, listing.url));
     if (existing) {
         return entries.map(entry =>
             hasUrl(entry, listing.url)
                 ? {
-                    ...entry,
-                    removedAt: undefined,
-                    displayAddress: listing.displayAddress ?? entry.displayAddress,
-                    thumbnailUrl: listing.thumbnailUrl ?? entry.thumbnailUrl,
-                    listing: { ...entry.listing, ...listing },
-                }
+                      ...entry,
+                      removedAt: undefined,
+                      displayAddress: listing.displayAddress ?? entry.displayAddress,
+                      thumbnailUrl: listing.thumbnailUrl ?? entry.thumbnailUrl,
+                      listing: { ...entry.listing, ...listing },
+                  }
                 : entry,
         );
     }
@@ -125,19 +196,19 @@ export function addBlacklistEntry(
     return [...entries, entry];
 }
 
-export function removeBlacklistEntry(
-    entries: readonly BlacklistEntry[],
-    url: string,
-): BlacklistEntry[] {
-    return entries.map(entry =>
-        hasUrl(entry, url) ? { ...entry, removedAt: Date.now() } : entry
-    );
+export function removeBlacklistEntry(entries: readonly BlacklistEntry[], url: string): BlacklistEntry[] {
+    return entries.map(entry => (hasUrl(entry, url) ? { ...entry, removedAt: Date.now() } : entry));
 }
 
-export function getBlacklistListing(
-    entry: BlacklistEntry,
-): ListingSnapshot {
-    return entry.listing ?? {
+export function getBlacklistListing(entry: BlacklistEntry): ListingSnapshot {
+    if (entry.listing) {
+        return {
+            ...entry.listing,
+            displayAddress: entry.listing.displayAddress ?? entry.displayAddress,
+            thumbnailUrl: entry.listing.thumbnailUrl ?? entry.thumbnailUrl,
+        };
+    }
+    return {
         url: entry.url,
         title: entry.displayAddress ?? entry.url,
         text: "",
@@ -146,34 +217,84 @@ export function getBlacklistListing(
     };
 }
 
-function includesAny(
-    text: string,
-    keywords: readonly string[],
-): boolean {
+function findKeyword(text: string, keywords: readonly string[]): string | undefined {
     const normalizedText = text.toLowerCase();
 
-    return keywords.some(keyword => {
-        const normalizedKeyword = keyword.trim().toLowerCase();
+    return keywords
+        .find(keyword => {
+            const normalizedKeyword = keyword.trim().toLowerCase();
 
-        return (
-            normalizedKeyword !== "" &&
-            normalizedText.includes(normalizedKeyword)
-        );
-    });
+            return normalizedKeyword !== "" && normalizedText.includes(normalizedKeyword);
+        })
+        ?.trim();
 }
 
-function exceedsStrataMax(
-    text: string,
-    maximum: number,
-): boolean {
-    if (maximum >= STRATA_MAX) return false;
+/** The listing's strata fee when it is above the user's maximum. */
+function strataOverMax(text: string, maximum: number): number | undefined {
+    if (maximum >= STRATA_MAX) return undefined;
 
     const match = text.match(STRATA_PATTERN);
-    if (!match) return false;
+    if (!match) return undefined;
 
     const amount = Number(match[1].replaceAll(",", ""));
 
-    return Number.isFinite(amount) && amount > maximum;
+    return Number.isFinite(amount) && amount > maximum ? amount : undefined;
+}
+
+/**
+ * Words that name each Domain property type, for listings whose tag is wrong or missing
+ * ("3 bedroom townhouse" tagged House). They only count in phrases that describe the whole
+ * listing, a bedroom count or "for sale/rent/lease", never alone: addresses ("Unit 3", "Smith
+ * Terrace") and extras ("with a granny flat") would otherwise hide the wrong listings.
+ * ponytail: a word list, not a classifier; extend a group when a mis-tag slips through.
+ */
+const TYPE_WORDS: ReadonlyArray<readonly [type: RegExp, words: string]> = [
+    [/apartment|unit|flat|studio|penthouse/, "apartments?|units?|flats?|studios?|penthouses?|condos?"],
+    [/town ?house/, "town ?houses?|townhomes?"],
+    [/villa/, "villas?"],
+    [/duplex|semi/, "duplex(?:es)?|semi-detached"],
+    [/terrace/, "terraces?"],
+    [/(?:^|\W)house(?:$|\W)|free-?standing/, "houses?|cottages?|bungalows?"],
+    [/(?:^|\W)land(?:$|\W)/, "land|blocks?"],
+    [/acreage|rural|farm/, "acreages?|farms?"],
+];
+
+/** The type word in a phrase naming the whole listing ("3 bedroom townhouse", "unit for rent"). */
+function findDescribedType(text: string, words: string): string | undefined {
+    const pattern = new RegExp(
+        String.raw`\b(?:\d+|one|two|three|four|five|six)[\s-]*(?:bed(?:room)?s?|br)\s+(?:[a-z-]+\s+)?(${words})\b` +
+            String.raw`|\b(${words})\s+(?:for\s+(?:sale|rent|lease)|available\s+now)\b`,
+        "i",
+    );
+    const match = text.match(pattern);
+    return (match?.[1] ?? match?.[2])?.toLowerCase();
+}
+
+function withArticle(word: string): string {
+    // "an apartment", but "a unit".
+    return `${/^(?:[aeio]|u(?!ni))/i.test(word) ? "an" : "a"} ${word}`;
+}
+
+/** Why the listing counts as a type the user excluded, by its tag or by how it is described. */
+function excludedTypeReason(listing: ListingSnapshot, excluded: readonly string[]): string | undefined {
+    if (excluded.length === 0) return undefined;
+    if (matchesExcludedPropertyType(listing.propertyType, excluded)) {
+        return `${listing.propertyType}, a type you excluded`;
+    }
+    const text = `${listing.title}\n${listing.text}`;
+    const tagged = listing.propertyType?.toLowerCase();
+    const ownWords = tagged ? TYPE_WORDS.find(([type]) => type.test(tagged))?.[1] : undefined;
+    // When the text also describes the tagged type ("3 bedroom house plus a 2 bedroom unit"),
+    // the tag is right.
+    if (ownWords && findDescribedType(text, ownWords)) return undefined;
+    for (const keyword of excluded) {
+        // "New apartments / off the plan" is a sub-type; its words also describe the parent.
+        if (/\bnew\b|off the plan/.test(keyword)) continue;
+        const words = TYPE_WORDS.find(([type]) => type.test(keyword))?.[1];
+        const word = words ? findDescribedType(text, words) : undefined;
+        if (word) return `Described as ${withArticle(word)}, a type you excluded`;
+    }
+    return undefined;
 }
 
 function matchesExcludedPropertyType(
@@ -202,6 +323,10 @@ function matchesExcludedPropertyType(
     });
 }
 
+function formatDollars(amount: number): string {
+    return amount.toLocaleString("en-AU", { currency: "AUD", maximumFractionDigits: 0, style: "currency" });
+}
+
 export function matchListing(
     listing: ListingSnapshot,
     settings: Settings,
@@ -211,27 +336,36 @@ export function matchListing(
     const text = `${listing.title}\n${listing.text}`;
     const filters = settings.filters;
 
-    const matchedPreferences = PREFERENCES.filter(
-        preference =>
-            filters.couldHaveRuleIds.includes(preference.id) &&
-            preference.pattern.test(text),
-    );
-    const excludesCouldHaveMismatch = filters.excludeWhenNoCouldHaveMatch &&
-        filters.couldHaveRuleIds.length > 0 &&
-        matchedPreferences.length === 0;
-    const filterMatched = includesAny(text, filters.excludeKeywords) ||
-        exceedsStrataMax(text, filters.strataMaxDollars) ||
-        matchesExcludedPropertyType(listing.propertyType, filters.excludePropertyKeywords) ||
-        excludesCouldHaveMismatch;
+    const selectedPreferences = getSelectedPreferences(filters);
+    const matchedPreferences = selectedPreferences.filter(preference => preference.pattern.test(text));
+    const excludesCouldHaveMismatch =
+        filters.excludeWhenNoCouldHaveMatch && selectedPreferences.length > 0 && matchedPreferences.length === 0;
+    const blacklistedProfile = findBlacklistedProfile(blacklist, listing);
+    const keyword = findKeyword(text, filters.excludeKeywords);
+    const strata = strataOverMax(text, filters.strataMaxDollars);
+    // Each reason reads on its own, as a summary chip or after "Filtered:" on a hidden card.
+    const filterReasons = [
+        blacklistedProfile &&
+            `${blacklistedProfile.kind === "agency" ? "Agency" : "Agent"} ${blacklistedProfile.name} is blacklisted`,
+        keyword && `Mentions “${keyword}”`,
+        strata === undefined
+            ? undefined
+            : `Strata ${formatDollars(strata)} a quarter, over your ${formatDollars(filters.strataMaxDollars)} limit`,
+        excludedTypeReason(listing, filters.excludePropertyKeywords),
+        excludesCouldHaveMismatch ? "Has none of your could-haves" : undefined,
+    ].filter((reason): reason is string => typeof reason === "string" && reason !== "");
+    const filterMatched = filterReasons.length > 0;
     const exclusionReason: ExclusionReason = isBlacklisted(blacklist, listing.url)
         ? "blacklisted"
         : filterMatched && !policy.isFilteredListingRevealed?.(listing.url)
-            ? "filtered"
-            : "none";
+          ? "filtered"
+          : "none";
 
     return {
+        blacklistedProfile,
         exclusionReason,
         filterMatched,
+        filterReasons,
         matchedPreferences,
     };
 }

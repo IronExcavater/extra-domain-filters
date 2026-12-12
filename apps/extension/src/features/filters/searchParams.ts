@@ -1,8 +1,10 @@
+import { couldHaveFromId, parseCustomPreferences, type CouldHaveOption } from "../../domain/matching";
 import { getSharedSearch } from "../../domain/searches/client";
 import { getSettings, updateSettings, type Settings } from "../../state/settings";
 
 const PARAMS = {
     couldHaves: "could",
+    customCouldHaves: "could-other",
     excludeKeywords: "exclude",
     strataMax: "strata-max",
     propertyTypes: "exclude-types",
@@ -10,6 +12,7 @@ const PARAMS = {
 } as const;
 const LEGACY_PARAMS = {
     couldHaves: "edf-could",
+    customCouldHaves: "edf-could-other",
     excludeKeywords: "edf-exclude",
     strataMax: "edf-strata-max",
     propertyTypes: "edf-exclude-types",
@@ -21,7 +24,12 @@ let lastAppliedHref: string | undefined;
 const hostedSearches = new Map<string, ReturnType<typeof getSharedSearch>>();
 
 function parseList(value: string | null): string[] {
-    return value?.split(",").map(item => item.trim()).filter(Boolean) ?? [];
+    return (
+        value
+            ?.split(",")
+            .map(item => item.trim())
+            .filter(Boolean) ?? []
+    );
 }
 
 function setList(params: URLSearchParams, key: string, values: readonly string[]): void {
@@ -51,24 +59,39 @@ export async function applySharedFilterParams(url: URL): Promise<void> {
     lastAppliedHref = url.href;
 
     const current = await getSettings();
-    const strata = Number(getParam(params, "strataMax"));
-    await updateSettings({
-        filters: {
-            couldHaveRuleIds: hasParam(params, "couldHaves")
-                ? parseList(getParam(params, "couldHaves"))
-                : current.filters.couldHaveRuleIds,
-            excludeKeywords: hasParam(params, "excludeKeywords")
-                ? parseList(getParam(params, "excludeKeywords"))
-                : current.filters.excludeKeywords,
-            strataMaxDollars: Number.isFinite(strata) && strata >= 0
-                ? strata
-                : current.filters.strataMaxDollars,
-            excludePropertyKeywords: hasParam(params, "propertyTypes")
-                ? parseList(getParam(params, "propertyTypes"))
-                : current.filters.excludePropertyKeywords,
-            excludeWhenNoCouldHaveMatch: getParam(params, "hideNonMatches") === "1",
+    // Could-haves a link names but this browser doesn't offer yet are added to its list.
+    // Older links carried typed could-haves separately ("could-other").
+    const linked = [
+        ...parseList(getParam(params, "couldHaves")).map(couldHaveFromId),
+        ...parseCustomPreferences(parseList(getParam(params, "customCouldHaves")).join(",")),
+    ].filter((option): option is CouldHaveOption => option !== undefined);
+    const known = new Set(current.filters.couldHaveOptions.map(option => option.id));
+    const couldHaveOptions = [
+        ...current.filters.couldHaveOptions,
+        ...linked.filter(option => !known.has(option.id) && known.add(option.id)),
+    ];
+    const linksCouldHaves = hasParam(params, "couldHaves") || hasParam(params, "customCouldHaves");
+    // A missing param must not read as Number(null) === 0, which would cap strata at $0.
+    const strata = hasParam(params, "strataMax") ? Number(getParam(params, "strataMax")) : Number.NaN;
+    await updateSettings(
+        {
+            filters: {
+                couldHaveOptions,
+                couldHaveRuleIds: linksCouldHaves
+                    ? [...new Set(linked.map(option => option.id))]
+                    : current.filters.couldHaveRuleIds,
+                excludeKeywords: hasParam(params, "excludeKeywords")
+                    ? parseList(getParam(params, "excludeKeywords"))
+                    : current.filters.excludeKeywords,
+                strataMaxDollars: Number.isFinite(strata) && strata >= 0 ? strata : current.filters.strataMaxDollars,
+                excludePropertyKeywords: hasParam(params, "propertyTypes")
+                    ? parseList(getParam(params, "propertyTypes"))
+                    : current.filters.excludePropertyKeywords,
+                excludeWhenNoCouldHaveMatch: getParam(params, "hideNonMatches") === "1",
+            },
         },
-    }, current);
+        current,
+    );
 }
 
 export function createSharedFilterParams(settings: Settings): URLSearchParams {
@@ -95,6 +118,7 @@ export function removeSharedFilterParams(params: URLSearchParams): void {
 
 function writeSharedFilterParams(params: URLSearchParams, settings: Settings): void {
     setList(params, PARAMS.couldHaves, settings.filters.couldHaveRuleIds);
+    params.delete(PARAMS.customCouldHaves);
     setList(params, PARAMS.excludeKeywords, settings.filters.excludeKeywords);
     setList(params, PARAMS.propertyTypes, settings.filters.excludePropertyKeywords);
     if (settings.filters.strataMaxDollars >= 2000) params.delete(PARAMS.strataMax);

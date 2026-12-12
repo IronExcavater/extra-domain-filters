@@ -1,28 +1,12 @@
 import { markOwned } from "../../dom/ownership";
 import type { SavedSearch } from "../../domain/searches/savedSearches";
 import { createSelectionCheckbox } from "../../ui/selection";
-import {
-    createDeleteButton,
-    createNotificationButton,
-    createShareButton,
-} from "./card/actions";
-import {
-    createCategory,
-    createFeatureRow,
-    createFilterChips,
-    createTitle,
-} from "./card/content";
+import { createDeleteButton, createNotificationButton, createShareButton } from "./card/actions";
+import { createCategory, createFeatureRow, createFilterChips, createTitle } from "./card/content";
 import { getFilterSummary, getSearchUrl } from "./card/summary";
 import type { SavedSearchCardOptions } from "./card/types";
 
-export {
-    createCategory,
-    createFeatureRow,
-    createFilterChips,
-    createTitle,
-} from "./card/content";
-export { getFilterSummary, getSearchTitle, getSearchUrl } from "./card/summary";
-export type { SavedSearchActions, SavedSearchCardOptions } from "./card/types";
+export type { SavedSearchCardOptions } from "./card/types";
 
 function configureLink(link: HTMLAnchorElement, url: string, openInNewTab: boolean): void {
     link.href = url;
@@ -31,10 +15,7 @@ function configureLink(link: HTMLAnchorElement, url: string, openInNewTab: boole
     link.rel = "noreferrer";
 }
 
-export function createSavedSearchCard(
-    search: SavedSearch,
-    options: SavedSearchCardOptions,
-): HTMLElement {
+export function createSavedSearchCard(search: SavedSearch, options: SavedSearchCardOptions): HTMLElement {
     const entry = document.createElement("article");
     const primary = document.createElement("a");
     const main = document.createElement("div");
@@ -55,14 +36,16 @@ export function createSavedSearchCard(
     main.className = "edf-saved-search-card-main";
     headingRow.className = "edf-saved-search-title-row";
     if (options.onSelectionChange) {
-        headingRow.append(createSelectionCheckbox(
-            options.selected ?? false,
-            `Select ${search.title || "saved search"}`,
-            options.onSelectionChange,
-        ));
+        headingRow.append(
+            createSelectionCheckbox(
+                options.selected ?? false,
+                `Select ${search.title || "saved search"}`,
+                options.onSelectionChange,
+            ),
+        );
     }
     headingRow.append(createTitle(search));
-    main.append(createCategory(summary), headingRow, createFeatureRow(summary, false));
+    main.append(createCategory(summary), headingRow, createFeatureRow(summary));
     if (chips) main.append(chips);
     actions.className = "edf-saved-search-card-actions";
     actions.append(

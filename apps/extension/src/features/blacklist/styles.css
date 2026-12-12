@@ -1,4 +1,5 @@
 .edf-blacklist-card-grid {
+    align-items: start;
     display: grid;
     gap: 16px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -18,6 +19,11 @@
     background: #e8edf2;
     display: block;
     overflow: hidden;
+}
+
+/* The photo runs to the card's clipped edges: its ring is drawn inside it. */
+.edf-blacklist-card-media:focus-visible {
+    outline-offset: -3px;
 }
 
 .edf-blacklist-card-media img {
@@ -59,44 +65,43 @@
     white-space: nowrap;
 }
 
-.edf-blacklist-card-toggle {
-    align-items: center;
-    background: transparent;
+/* stylelint-disable no-descending-specificity -- The popup toggle deliberately overrides shared card and icon primitives. */
+.edf-blacklist-card-toggle.edf-blacklist-action-popup {
+    background: none;
     border: 0;
-    color: #f0bd00;
-    cursor: pointer;
-    display: inline-flex;
-    height: 32px;
-    justify-content: center;
-    padding: 4px;
-    transition: color 150ms ease;
-    width: 32px;
-}
-
-.edf-blacklist-card-toggle:disabled {
-    cursor: default;
-    opacity: 0.55;
-}
-
-.edf-blacklist-card-toggle[data-active="false"] {
+    border-radius: 0;
     color: var(--edf-color-shortlist-inactive);
-}
-
-.edf-blacklist-card-toggle[data-active="false"]:hover:not(:disabled) {
-    color: #f0bd00;
-}
-
-.edf-blacklist-card-toggle:hover:not(:disabled) {
-    color: #ffd000;
-}
-
-.edf-blacklist-card-toggle:active:not(:disabled) {
-    color: #e2ad00;
-}
-
-.edf-blacklist-card-toggle svg {
     display: block;
+    flex: 0 0 24px;
+    height: 27.5139px;
+    padding: 3.5139px 0 0;
+    transition:
+        background-color var(--edf-motion-fast) ease,
+        color 200ms ease-in-out;
+    width: 24px;
+}
+
+.edf-blacklist-card-toggle.edf-blacklist-action-popup:hover:not(:disabled) {
+    background: transparent;
+    color: var(--edf-color-shortlist-hover);
+}
+
+.edf-blacklist-card-toggle.edf-blacklist-action-popup[data-active="true"] {
+    color: var(--edf-color-shortlist-selected);
+}
+
+.edf-blacklist-card-toggle.edf-blacklist-action-popup[data-active="true"]:hover:not(:disabled) {
+    color: var(--edf-color-shortlist-active-hover);
+}
+
+.edf-blacklist-card-toggle.edf-blacklist-action-popup svg {
+    color: currentcolor;
+    fill: currentcolor;
     height: 24px;
+    pointer-events: none;
+    transition:
+        color 200ms ease-in-out,
+        fill 200ms ease-in-out;
     width: 24px;
 }
 
@@ -137,11 +142,10 @@
     height: 18px;
     width: 18px;
 }
+/* stylelint-enable no-descending-specificity */
 
-.edf-popup-blacklist-grid.edf-blacklist-card-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
+/* Popup layout and breakpoints live in popup/styles/views.css only; mixing them with these
+ * page breakpoints produced a 2-column grid of horizontal cards between 561px and 600px. */
 @media (width <= 900px) {
     .edf-blacklist-card-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -152,4 +156,229 @@
     .edf-blacklist-card-grid {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+/* Hide-agency/agent button in a result card's agency strip (actions/profileAction.ts). Domain's
+ * strip is a flex row: the agency logo on the left, the agent's name and photo positioned over
+ * its right end. The button sits in the row right after the logo, which is always free space,
+ * instead of over the agent's photo. */
+.edf-card-branding {
+    position: relative;
+}
+
+.edf-card-profile-action {
+    align-items: center;
+    align-self: center;
+    background: rgb(255 255 255 / 92%);
+    border: 1px solid var(--color-neutral-trim-default, #d0d3d9);
+    border-radius: 50%;
+    box-shadow: 0 1px 2px rgb(7 6 7 / 8%);
+    color: var(--color-neutral-heavy-default, #131212);
+    cursor: pointer;
+    display: inline-flex;
+    flex: 0 0 auto;
+    height: 30px;
+    justify-content: center;
+    margin: 0 auto 0 12px;
+    opacity: 0;
+    padding: 0;
+    position: relative;
+    transform: scale(0.9);
+    transition:
+        opacity 150ms ease,
+        transform 150ms ease,
+        background-color 150ms ease;
+    width: 30px;
+    z-index: 4;
+}
+
+.edf-card-profile-action .domain-icon {
+    height: 16px;
+    width: 16px;
+}
+
+.edf-card-profile-action:is(:hover, :focus-visible) {
+    background: #fff;
+}
+
+.edf-card-profile-action:is(:focus-visible, [aria-expanded="true"]),
+li:is(:hover, :focus-within) .edf-card-profile-action {
+    opacity: 1;
+    transform: none;
+}
+
+.edf-profile-menu {
+    display: grid;
+    gap: 2px;
+    min-width: 240px;
+}
+
+.edf-profile-menu-heading {
+    color: var(--color-neutral-medium-default, #646463);
+    font-size: 13px;
+    line-height: 18px;
+    margin: 0 0 4px;
+    padding: 0 8px;
+}
+
+.edf-profile-menu-item {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    color: var(--color-neutral-heavy-default, #131212);
+    cursor: pointer;
+    display: flex;
+    font: inherit;
+    gap: 12px;
+    justify-content: space-between;
+    padding: 9px 8px;
+    text-align: left;
+    transition: background-color 150ms ease;
+}
+
+.edf-profile-menu-item:disabled {
+    cursor: progress;
+    opacity: 0.6;
+}
+
+.edf-profile-menu-item:is(:hover, :focus-visible):not(:disabled) {
+    background: var(--edf-color-surface-muted, #f3f1ed);
+}
+
+.edf-profile-menu-name {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.edf-profile-menu-kind {
+    color: var(--color-neutral-medium-default, #646463);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+/* Blacklisted agencies and agents (blacklist/profiles.ts): a grid of cards, each with the
+ * agency's logo (or initials), its name, when it was hidden, and Show again. */
+.edf-profile-grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.edf-profile-grid[hidden] {
+    display: none;
+}
+
+.edf-profile-grid[data-animate="true"] {
+    animation: edf-collection-cards-enter var(--edf-motion-fast) ease-out both;
+}
+
+.edf-profile-card {
+    align-items: center;
+    background: var(--edf-color-surface, #fff);
+    border: 1px solid var(--edf-color-border, #e1e1df);
+    border-radius: 12px;
+    box-sizing: border-box;
+    display: grid;
+    gap: 12px;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    min-height: 72px;
+    padding: 12px 12px 12px 14px;
+    transition:
+        opacity 150ms ease,
+        border-color 150ms ease;
+}
+
+.edf-profile-card:hover {
+    border-color: var(--color-neutral-trim-hover, #a9afba);
+}
+
+.edf-profile-card[data-removing="true"] {
+    opacity: 0.45;
+}
+
+.edf-profile-card-avatar {
+    align-items: center;
+    background: var(--edf-color-surface-muted, #f3f1ed);
+    border-radius: 10px;
+    color: var(--edf-color-muted, #646463);
+    display: inline-flex;
+    font-size: 15px;
+    font-weight: 700;
+    height: 44px;
+    justify-content: center;
+    overflow: hidden;
+    width: 44px;
+}
+
+.edf-profile-card[data-kind="agent"] .edf-profile-card-avatar {
+    border-radius: 50%;
+}
+
+.edf-profile-card .edf-profile-card-avatar > img {
+    height: 100%;
+    object-fit: contain;
+    width: 100%;
+}
+
+/* Removed listings show their photo, cropped to fill. */
+.edf-profile-card[data-kind="property"] .edf-profile-card-avatar > img {
+    object-fit: cover;
+}
+
+.edf-profile-card-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.edf-profile-card-name {
+    color: var(--edf-color-heading, #131212);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+    overflow: hidden;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.edf-profile-card-name:hover {
+    text-decoration: underline;
+}
+
+.edf-profile-card-meta {
+    color: var(--edf-color-muted, #646463);
+    font-size: 13px;
+    line-height: 18px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.edf-profile-card-action {
+    background: transparent;
+    border: 1px solid var(--edf-color-border, #d0d3d9);
+    border-radius: 8px;
+    color: var(--edf-color-heading, #131212);
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    height: 32px;
+    padding: 0 12px;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
+    white-space: nowrap;
+}
+
+.edf-profile-card-action:disabled {
+    cursor: progress;
+}
+
+.edf-profile-card-action:is(:hover, :focus-visible):not(:disabled) {
+    background: var(--edf-color-surface-muted, #f3f1ed);
+    border-color: var(--color-neutral-trim-hover, #a9afba);
 }

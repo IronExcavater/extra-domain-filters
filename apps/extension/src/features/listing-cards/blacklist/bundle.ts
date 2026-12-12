@@ -9,10 +9,12 @@ export interface BundleMember {
 }
 
 export async function toggleBundleBlacklist(members: readonly BundleMember[]): Promise<void> {
-    const adding = await toggleBlacklistListings(members.map(member => ({
-        ...member.snapshot,
-        url: member.url,
-    })));
+    const adding = await toggleBlacklistListings(
+        members.map(member => ({
+            ...member.snapshot,
+            url: member.url,
+        })),
+    );
     if (!adding) return;
 
     const urls = new Set(members.map(member => member.url.replace(/\/$/, "")));
@@ -28,7 +30,5 @@ export function getBlacklistedBundleUrls(
     members: readonly { url: string }[],
     blacklist: readonly BlacklistEntry[],
 ): string[] {
-    return members
-        .map(member => member.url)
-        .filter(url => isBlacklisted(blacklist, url));
+    return members.map(member => member.url).filter(url => isBlacklisted(blacklist, url));
 }

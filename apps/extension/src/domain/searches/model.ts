@@ -12,9 +12,7 @@ export interface CreateSharedSearchInput {
 }
 
 export function isCreateSharedSearchInput(value: unknown): value is CreateSharedSearchInput {
-    return isPlainObject(value) &&
-        typeof value.params === "string" &&
-        value.params.length <= 8_000;
+    return isPlainObject(value) && typeof value.params === "string" && value.params.length <= 8_000;
 }
 
 export function isSharedSearchId(value: unknown): value is string {

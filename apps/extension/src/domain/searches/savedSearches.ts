@@ -37,17 +37,20 @@ export function normalizeSavedSearch(value: unknown): SavedSearch | undefined {
         typeof value.title !== "string" ||
         typeof value.updatedAt !== "number" ||
         typeof value.url !== "string"
-    ) return undefined;
+    )
+        return undefined;
 
     return {
         createdAt: value.createdAt,
         domainId: typeof value.domainId === "string" ? value.domainId : undefined,
         filterParams: value.filterParams,
         id: value.id,
-        newListingCount: typeof value.newListingCount === "number" &&
-            Number.isSafeInteger(value.newListingCount) && value.newListingCount >= 0
-            ? value.newListingCount
-            : undefined,
+        newListingCount:
+            typeof value.newListingCount === "number" &&
+            Number.isSafeInteger(value.newListingCount) &&
+            value.newListingCount >= 0
+                ? value.newListingCount
+                : undefined,
         notificationFrequency: value.notificationFrequency,
         title: value.title,
         updatedAt: value.updatedAt,
@@ -59,9 +62,10 @@ const repository = createStorageRepository<SavedSearch[]>({
     key: "savedSearches",
     version: 1,
     createDefault: () => [],
-    normalize: value => Array.isArray(value)
-        ? value.map(normalizeSavedSearch).filter((entry): entry is SavedSearch => Boolean(entry))
-        : [],
+    normalize: value =>
+        Array.isArray(value)
+            ? value.map(normalizeSavedSearch).filter((entry): entry is SavedSearch => Boolean(entry))
+            : [],
 });
 
 export function getSavedSearches(): Promise<SavedSearch[]> {

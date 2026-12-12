@@ -3,11 +3,34 @@
     margin: 8px 12px;
 }
 
+.edf-relocated-shortlist-message {
+    display: block !important;
+    height: auto !important;
+    line-height: 24px;
+    margin: 0 0 12px;
+    max-width: 100%;
+    opacity: 1 !important;
+    overflow: visible !important;
+    position: static !important;
+    visibility: visible !important;
+    width: 100%;
+}
+
+[data-testid="shortlist__message_wrapper"]:not(.edf-relocated-shortlist-message) {
+    display: none !important;
+}
+
+/* Domain's page header is a grid with a minimum height. With few listings its rows shared out
+ * the spare height, opening a gap under the subtitle; pack them to the top instead. */
+div:has(> [data-testid="shortlist__title"]) {
+    align-content: start !important;
+}
+
 .edf-page-actions {
     align-items: center;
     display: flex;
     gap: 8px;
-    justify-content: flex-end;
+    justify-content: flex-start;
     margin: 0;
 }
 
@@ -51,10 +74,66 @@
     align-items: center;
     display: flex;
     gap: 16px;
-    margin: 0 0 20px;
+    margin: 0 0 12px;
     width: 100%;
+}
+
+.edf-listing-page-toolbar > .edf-sort-actions {
+    justify-content: space-between;
+    margin-left: 0;
+    width: 100%;
+}
+
+/* Shortlist and blacklist: the title with its tabs on the right (page.ts replaceUserListingTabs);
+ * the subtitle, selection and sort, and the listings run full width below. */
+#shortlist > [data-edf-listing-layout="true"] {
+    column-gap: 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+#shortlist > [data-edf-listing-layout="true"] > * {
+    grid-column: 1 / -1;
+}
+
+#shortlist > [data-edf-listing-layout="true"] > [data-testid="shortlist__title"] {
+    align-self: end;
+    grid-column: 1;
+    grid-row: 1;
+}
+
+#shortlist > [data-edf-listing-layout="true"] > .edf-listing-title-tabs {
+    align-self: end;
+    grid-column: 2;
+    grid-row: 1;
+    padding-bottom: 6px;
+}
+
+#shortlist > :first-child {
+    box-sizing: border-box;
+    margin-inline: auto;
+    max-width: 1200px !important;
+    width: 100%;
+}
+
+#shortlist:has(.edf-listing-tabs) [data-testid="shortlist__title"] {
+    margin-bottom: 0 !important;
+}
+
+#shortlist:has(.edf-listing-tabs) [data-testid="shortlist__title"] + .edf-relocated-shortlist-message {
+    margin-top: 0 !important;
 }
 
 #shortlist:has(.edf-listing-tabs) [role="tablist"]:not(.edf-listing-tabs) {
     display: none !important;
+}
+
+/* The blacklist page's tabs swap the listings and their sort bar for agency/agent cards. */
+.edf-sort-actions[hidden],
+.edf-blacklist-page-grid[hidden] {
+    display: none !important;
+}
+
+.edf-blacklist-profile-grid {
+    margin-top: 8px;
 }
