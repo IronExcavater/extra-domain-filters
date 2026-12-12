@@ -61,13 +61,9 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
     if (!allowed) throw tooMany();
 }
 
-/** Throws if rateLimit has already used up this key's window, without counting this call. */
-export async function checkLimit(key: string, limit: number, windowMs: number): Promise<void> {
-    const snapshot = await limitDocument(key).get();
-    const start = snapshot.get("windowStart") as number | undefined;
-    if (start !== undefined && Date.now() - start < windowMs && (snapshot.get("count") as number) >= limit) {
-        throw tooMany();
-    }
+/** Gives back a call rateLimit counted, e.g. a sign-in that turned out to be right. */
+export async function releaseLimit(key: string): Promise<void> {
+    await limitDocument(key).update({ count: FieldValue.increment(-1) });
 }
 
 const limitDocument = (key: string) =>
