@@ -1,7 +1,8 @@
 // Google, Apple and Facebook sign-in, the same in every browser: a tab opens the API's start
 // page, which sends it to the provider; the provider sends it back to the API, which shows its
 // done page. This watches the tab reach that page, then trades the flow for a session with a
-// verifier only this extension knows (see apps/api/src/auth.ts).
+// verifier only this extension knows plus the one-time code in that page's URL (see
+// apps/api/src/auth.ts).
 import { browser } from "wxt/browser";
 
 import type { AccountProvider } from "../domain/account/model";
@@ -23,7 +24,8 @@ async function sha256(text: string): Promise<string> {
     return toBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))));
 }
 
-function waitForDonePage(tabId: number): Promise<void> {
+/** Resolves with the done page's URL, which carries the one-time code the exchange needs. */
+function waitForDonePage(tabId: number): Promise<URL> {
     const done = `${API_URL}/auth/done`;
     return new Promise((resolve, reject) => {
         const finish = (settle: () => void): void => {
@@ -33,7 +35,9 @@ function waitForDonePage(tabId: number): Promise<void> {
             settle();
         };
         const onUpdated = (id: number, change: { status?: string }, tab: { url?: string }): void => {
-            if (id === tabId && change.status === "complete" && tab.url?.startsWith(done)) finish(resolve);
+            const url = tab.url;
+            if (id === tabId && change.status === "complete" && url?.startsWith(done))
+                finish(() => resolve(new URL(url)));
         };
         const onRemoved = (id: number): void => {
             if (id === tabId) finish(() => reject(new Error("The sign-in tab was closed before sign-in finished.")));
@@ -63,8 +67,8 @@ export async function signInWithProvider(provider: AccountProvider): Promise<Acc
     const keepAlive = setInterval(() => void browser.runtime.getPlatformInfo(), KEEP_ALIVE_MS);
     try {
         if (tab.id === undefined) throw new Error("The sign-in tab didn't open.");
-        await waitForDonePage(tab.id);
-        const session = await publicApi<AccountSession>("POST", "/auth/exchange", { state, verifier });
+        const code = (await waitForDonePage(tab.id)).searchParams.get("code") ?? "";
+        const session = await publicApi<AccountSession>("POST", "/auth/exchange", { state, verifier, code });
         await browser.tabs.remove(tab.id).catch(() => undefined);
         return session;
     } catch (error) {

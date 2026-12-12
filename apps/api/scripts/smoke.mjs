@@ -90,16 +90,18 @@ const event = { id: "event-1", createdAt: Date.now(), input: { name: "smoke" } }
 await call("POST", "/telemetry", { token, body: { deviceId: "smoke-device", events: [event] }, expect: 204 });
 
 // Provider sign-in. The Auth emulator can't do provider sign-in, so this checks a bad link,
-// then plants flows in the Firestore emulator to check the exchange: only the verifier
-// redeems a flow, an unfinished one waits, and a finished one pays out once.
+// then plants flows in the Firestore emulator to check the exchange: only the verifier and the
+// done page's code redeem a flow, a wrong code burns it, an unfinished one waits, and a finished
+// one pays out once.
 await call("GET", "/auth/start?provider=github&state=x&challenge=y", { expect: 400 });
 const FIRESTORE = "http://127.0.0.1:8080/v1/projects/extra-domain-filters/databases/(default)/documents";
-async function plantFlow(state, challenge, status, tokens) {
+async function plantFlow(state, challenge, status, tokens, code) {
     const fields = {
         challenge: { stringValue: challenge },
         status: { stringValue: status },
         expiresAt: { timestampValue: new Date(Date.now() + 600_000).toISOString() },
     };
+    if (code) fields.code = { stringValue: createHash("sha256").update(code).digest("base64url") };
     if (tokens) {
         fields.tokens = {
             mapValue: {
@@ -128,11 +130,16 @@ await call("POST", "/auth/exchange", {
     expect: 404,
 });
 await call("POST", "/auth/exchange", { body: { state: pending, verifier }, expect: 409 });
+const code = randomBytes(32).toString("base64url");
+const phished = randomBytes(16).toString("base64url");
+await plantFlow(phished, challenge, "done", signedIn, code);
+await call("POST", "/auth/exchange", { body: { state: phished, verifier }, expect: 404 });
+await call("POST", "/auth/exchange", { body: { state: phished, verifier, code }, expect: 404 });
 const finished = randomBytes(16).toString("base64url");
-await plantFlow(finished, challenge, "done", signedIn);
-const { data: exchanged } = await call("POST", "/auth/exchange", { body: { state: finished, verifier } });
+await plantFlow(finished, challenge, "done", signedIn, code);
+const { data: exchanged } = await call("POST", "/auth/exchange", { body: { state: finished, verifier, code } });
 assert.equal(exchanged.profile.uid, signedIn.profile.uid);
-await call("POST", "/auth/exchange", { body: { state: finished, verifier }, expect: 404 });
+await call("POST", "/auth/exchange", { body: { state: finished, verifier, code }, expect: 404 });
 const done = await call("GET", "/auth/done?error=<script>", {});
 assert.doesNotMatch(done.data, /<script>/);
 

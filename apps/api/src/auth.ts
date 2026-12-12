@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { getAuth, type UserRecord } from "firebase-admin/auth";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import type { Request, Response } from "firebase-functions/https";
@@ -74,6 +74,8 @@ export async function signUp(request: Request, key: string) {
 export async function signIn(request: Request, key: string) {
     const { email, password } = readCredentials(request.body);
     await rateLimit(`sign-in:${clientIp(request)}`, 20, 10 * 60_000);
+    // Per account too, since a direct call to the function can fake its address.
+    await rateLimit(`sign-in-email:${email.toLowerCase()}`, 10, 10 * 60_000);
     return session(readTokens(await identity(key, "signInWithPassword", { email, password, returnSecureToken: true })));
 }
 
@@ -196,7 +198,16 @@ export async function finishProviderSignIn(request: Request, response: Response,
                 "An account already exists for this email. Log in with its original method first.",
             );
         }
-        await reference.update({ status: "done", tokens: readTokens(result) });
+        // The verifier alone isn't enough: anyone can make a start link and send it to someone.
+        // This code only shows up in the address bar of the browser that signed in, where the
+        // extension that opened the tab reads it.
+        const code = randomBytes(32).toString("base64url");
+        await reference.update({
+            status: "done",
+            code: sha256(code).toString("base64url"),
+            tokens: readTokens(result),
+        });
+        done.searchParams.set("code", code);
     } catch (error) {
         const message = error instanceof ApiError ? error.message : "The provider sign-in didn't complete.";
         if (!(error instanceof ApiError)) console.error("Provider sign-in failed", error);
@@ -221,6 +232,7 @@ export function donePage(request: Request, response: Response): void {
         ? (DONE_ERRORS[error] ?? "The provider sign-in didn't complete. Close this tab and try again.")
         : "You're signed in to Extra Domain Filters. This tab closes by itself.";
     response.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'");
+    response.setHeader("Referrer-Policy", "no-referrer");
     response
         .status(200)
         .type("html")
@@ -232,19 +244,27 @@ export function donePage(request: Request, response: Response): void {
         );
 }
 
+function matches(hash: unknown, value: string): boolean {
+    if (typeof hash !== "string") return false;
+    const expected = Buffer.from(hash, "base64url");
+    const actual = sha256(value);
+    return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
 export async function exchangeProviderSignIn(request: Request) {
     const state = readString(request.body, "state", 128, 16);
     const verifier = readString(request.body, "verifier", 128, 43);
+    const code = typeof request.body?.code === "string" ? request.body.code : "";
     const reference = flows().doc(state);
     // Read and delete together, so a flow pays out once.
     const flow = await getFirestore().runTransaction(async transaction => {
         const snapshot = await transaction.get(reference);
         if (!snapshot.exists) return undefined;
-        const expected = Buffer.from(snapshot.get("challenge") as string, "base64url");
-        const actual = sha256(verifier);
-        if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return undefined;
-        if (snapshot.get("status") !== "pending") transaction.delete(reference);
-        return snapshot.data();
+        if (!matches(snapshot.get("challenge"), verifier)) return undefined;
+        if (snapshot.get("status") === "pending") return snapshot.data();
+        transaction.delete(reference);
+        // A wrong code burns the flow too.
+        return snapshot.get("status") === "done" && !matches(snapshot.get("code"), code) ? undefined : snapshot.data();
     });
     if (!flow) throw new ApiError(404, "FLOW_NOT_FOUND", "This sign-in expired. Start again from the extension.");
     if (flow.status === "pending") throw new ApiError(409, "FLOW_PENDING", "Sign-in hasn't finished yet.");
