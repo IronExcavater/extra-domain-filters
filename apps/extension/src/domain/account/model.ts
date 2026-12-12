@@ -7,7 +7,7 @@ interface AccountCapabilities {
     google: boolean;
 }
 
-interface AccountProfile {
+export interface AccountProfile {
     displayName?: string;
     email?: string;
     emailVerified: boolean;
@@ -22,11 +22,3 @@ export interface AccountState {
     profile?: AccountProfile;
     status: "signed-in" | "signed-out" | "unavailable";
 }
-
-export type ProviderTransport = "federated-bridge";
-
-export const ACCOUNT_PROVIDER_TRANSPORTS = {
-    apple: "federated-bridge",
-    facebook: "federated-bridge",
-    google: "federated-bridge",
-} as const satisfies Record<AccountProvider, ProviderTransport>;

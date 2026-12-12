@@ -15,8 +15,8 @@ import {
     normalizeSyncRecordState,
     type SyncRecordState,
 } from "../domain/sync/records";
-import { getFirebaseServices } from "../infrastructure/firebase/client";
-import { readSyncCollection, writeSyncCollection } from "../infrastructure/firebase/syncCollection";
+import { isSignedIn, onSignedIn } from "../infrastructure/api/client";
+import { readSyncCollection, writeSyncCollection } from "../infrastructure/api/sync";
 import { createLogger } from "../platform/logging";
 import { createStorageRepository } from "../platform/repository";
 import { onStorageChange } from "../platform/storage";
@@ -84,9 +84,7 @@ async function recordLocalChange(next: readonly SavedSearch[], previous: readonl
 }
 
 async function synchronize(): Promise<void> {
-    const services = await getFirebaseServices();
-    const user = services?.auth.currentUser;
-    if (!services || !user || !(await getSettings()).sync.enabled) return;
+    if (!(await isSignedIn()) || !(await getSettings()).sync.enabled) return;
 
     const current = await getSavedSearches();
     const deviceId = await getDeviceId();
@@ -95,7 +93,7 @@ async function synchronize(): Promise<void> {
         local = { records: seedRecords(current, deviceId) };
     }
 
-    const remote = await readSyncCollection(services.firestore, ["users", user.uid, "savedSearches"], normalizeRecord);
+    const remote = await readSyncCollection("savedSearches", normalizeRecord);
     await observeLogicalClocks(
         Object.values(remote).flatMap(record => (record.deleted ? [record.updated, record.deleted] : [record.updated])),
     );
@@ -110,7 +108,7 @@ async function synchronize(): Promise<void> {
         await setSavedSearches(resolved);
     }
 
-    await writeSyncCollection(services.firestore, ["users", user.uid, "savedSearches"], merged);
+    await writeSyncCollection("savedSearches", merged);
     await syncRepository.set({ records: merged, lastSyncedAt: Date.now() });
 }
 
@@ -130,10 +128,5 @@ export function startSavedSearchSync(): void {
             .catch(error => logger.warn("Saved search sync failed", error));
     });
 
-    void getFirebaseServices().then(services => {
-        if (!services) return;
-        services.auth.onAuthStateChanged(user => {
-            if (user) void requestSavedSearchSync();
-        });
-    });
+    onSignedIn(() => void requestSavedSearchSync());
 }

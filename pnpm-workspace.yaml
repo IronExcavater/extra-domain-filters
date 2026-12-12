@@ -4,6 +4,7 @@ packages:
 allowBuilds:
     "@firebase/util": true
     protobufjs: true
+    re2: false
 # Security floors for transitive packages. Remove each one when its parent package depends on a fixed version.
 # minimatch and css-what stay: only web-ext's linter (dev tooling) pulls them, and their fixes are a major version on.
 overrides:

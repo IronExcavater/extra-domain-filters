@@ -1,18 +1,15 @@
-import { doc, Timestamp, writeBatch } from "firebase/firestore/lite";
 import PQueue from "p-queue";
 
 import { getDeviceId } from "../domain/sync/device";
 import type { TelemetryEvent, TelemetryEventInput } from "../domain/telemetry/model";
-import { getFirebaseServices } from "../infrastructure/firebase/client";
+import { api, isSignedIn, onSignedIn } from "../infrastructure/api/client";
 import { createStorageRepository } from "../platform/repository";
 import { onStorageChange } from "../platform/storage";
 import { getSettings, type Settings } from "../state/settings";
-import { DAY_MS } from "../utils/time";
 
 const MAX_QUEUED_EVENTS = 250;
-const RETENTION_MS = 30 * DAY_MS;
-// Firestore's writeBatch limit is 500 operations; 400 leaves headroom for the batch's own overhead.
-const FIRESTORE_BATCH_SIZE = 400;
+// The API takes up to 400 events a call.
+const BATCH_SIZE = 400;
 const telemetryRepository = createStorageRepository<TelemetryEvent[]>({
     key: "telemetryQueue",
     version: 1,
@@ -37,13 +34,8 @@ export async function trackTelemetry(event: TelemetryEventInput): Promise<void> 
 }
 
 async function flush(): Promise<void> {
-    const [services, settings, events] = await Promise.all([
-        getFirebaseServices(),
-        getSettings(),
-        telemetryRepository.get(),
-    ]);
-    const user = services?.auth.currentUser;
-    if (!services || !user || events.length === 0) return;
+    const [signedIn, settings, events] = await Promise.all([isSignedIn(), getSettings(), telemetryRepository.get()]);
+    if (!signedIn || events.length === 0) return;
 
     const allowed = events.filter(event => isEnabled(event.input, settings));
     if (allowed.length === 0) {
@@ -52,16 +44,8 @@ async function flush(): Promise<void> {
     }
 
     const deviceId = await getDeviceId();
-    for (let offset = 0; offset < allowed.length; offset += FIRESTORE_BATCH_SIZE) {
-        const batch = writeBatch(services.firestore);
-        for (const event of allowed.slice(offset, offset + FIRESTORE_BATCH_SIZE)) {
-            batch.set(doc(services.firestore, "telemetry", event.id), {
-                ...event,
-                deviceId,
-                expiresAt: Timestamp.fromMillis(event.createdAt + RETENTION_MS),
-            });
-        }
-        await batch.commit();
+    for (let offset = 0; offset < allowed.length; offset += BATCH_SIZE) {
+        await api("POST", "/telemetry", { deviceId, events: allowed.slice(offset, offset + BATCH_SIZE) });
     }
 
     const uploaded = new Set(allowed.map(event => event.id));
@@ -80,10 +64,5 @@ export function startTelemetry(): void {
         }
     });
 
-    void getFirebaseServices().then(services => {
-        if (!services) return;
-        services.auth.onAuthStateChanged(user => {
-            if (user) void requestTelemetryFlush();
-        });
-    });
+    onSignedIn(() => void requestTelemetryFlush());
 }

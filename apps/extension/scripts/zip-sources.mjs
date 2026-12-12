@@ -19,7 +19,7 @@ execFileSync(
         "--",
         ".",
         ":(exclude)apps/site",
-        ":(exclude)apps/auth",
+        ":(exclude)apps/api",
         ":(exclude)docs",
         ":(exclude)firebase",
     ],

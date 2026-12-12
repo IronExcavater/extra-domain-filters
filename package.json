@@ -12,9 +12,8 @@
     "scripts": {
         "dev": "turbo run dev",
         "build": "turbo run build",
-        "build:hosting": "turbo run build --filter=@extra-domain-filters/auth --filter=@extra-domain-filters/site",
-        "deploy:hosting": "npm run build:hosting && npx firebase-tools deploy --only hosting",
-        "deploy:auth": "npm run deploy:hosting",
+        "build:hosting": "turbo run build --filter=@extra-domain-filters/site",
+        "deploy:hosting": "pnpm build:hosting && firebase deploy --only hosting",
         "prepare": "husky",
         "typecheck": "turbo run typecheck",
         "lint": "oxlint apps packages *.config.js",
@@ -26,10 +25,13 @@
         "knip": "knip",
         "clean": "node scripts/clean.mjs && pnpm --filter @extra-domain-filters/extension exec wxt prepare",
         "format": "prettier . --check",
-        "format:fix": "prettier . --write"
+        "format:fix": "prettier . --write",
+        "deploy:api": "firebase deploy --only functions,firestore",
+        "emulators": "pnpm --filter @extra-domain-filters/api build && firebase emulators:start --only auth,firestore,functions"
     },
     "devDependencies": {
         "eslint-plugin-compat": "^7.0.2",
+        "firebase-tools": "^15.39.0",
         "husky": "^9.1.7",
         "knip": "^6.55.0",
         "lint-staged": "^16.4.0",

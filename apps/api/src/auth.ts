@@ -1,0 +1,253 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { getAuth, type UserRecord } from "firebase-admin/auth";
+import { getFirestore, Timestamp } from "firebase-admin/firestore";
+import type { Request, Response } from "firebase-functions/https";
+
+import { ApiError, badRequest, clientIp, rateLimit, readString, requireUser } from "./http.js";
+import { identity, readTokens, refresh, type Tokens } from "./identity.js";
+
+const HOUR = 60 * 60_000;
+const FLOW_LIFETIME_MS = 10 * 60_000;
+const PROVIDERS = {
+    apple: { id: "apple.com", scope: "email name" },
+    facebook: { id: "facebook.com", scope: "email" },
+    google: { id: "google.com", scope: "email profile" },
+} as const;
+const PROVIDER_IDS: Record<string, string> = {
+    "apple.com": "apple",
+    "facebook.com": "facebook",
+    "google.com": "google",
+    password: "email",
+};
+// Hosting forwards only this cookie to functions.
+const FLOW_COOKIE = "__session";
+
+function profile(user: UserRecord) {
+    return {
+        uid: user.uid,
+        displayName: user.displayName,
+        email: user.email,
+        emailVerified: user.emailVerified,
+        photoUrl: user.photoURL,
+        providers: [...new Set(user.providerData.map(info => PROVIDER_IDS[info.providerId]).filter(Boolean))],
+    };
+}
+
+/** What the extension keeps: the tokens it sends back here, and who is signed in. */
+async function session(tokens: Tokens) {
+    return {
+        idToken: tokens.idToken,
+        refreshToken: tokens.refreshToken,
+        expiresAt: tokens.expiresAt,
+        profile: profile(await getAuth().getUser(tokens.uid)),
+    };
+}
+
+function readCredentials(body: unknown): { email: string; password: string } {
+    return { email: readString(body, "email", 254).trim(), password: readString(body, "password", 4096) };
+}
+
+export async function signUp(request: Request, key: string) {
+    const { email, password } = readCredentials(request.body);
+    if (password.length < 8) throw badRequest("Choose a stronger password with at least 8 characters.");
+    const displayName = (request.body as { displayName?: unknown }).displayName;
+    await rateLimit(`sign-up:${clientIp(request)}`, 5, HOUR);
+    // Each sign-up sends an email; a cap for everyone bounds abuse that rotates addresses.
+    await rateLimit("sign-up", 300, HOUR);
+
+    let tokens = readTokens(await identity(key, "signUp", { email, password, returnSecureToken: true }));
+    if (typeof displayName === "string" && displayName.trim()) {
+        const updated = await identity(key, "update", {
+            idToken: tokens.idToken,
+            displayName: displayName.trim().slice(0, 100),
+            returnSecureToken: true,
+        });
+        if (typeof updated.idToken === "string") tokens = readTokens(updated);
+    }
+    // The account exists by now; a lost verification email shouldn't fail the sign-up.
+    await identity(key, "sendOobCode", { requestType: "VERIFY_EMAIL", idToken: tokens.idToken }).catch(error =>
+        console.error("Verification email failed", error),
+    );
+    return session(tokens);
+}
+
+export async function signIn(request: Request, key: string) {
+    const { email, password } = readCredentials(request.body);
+    await rateLimit(`sign-in:${clientIp(request)}`, 20, 10 * 60_000);
+    return session(readTokens(await identity(key, "signInWithPassword", { email, password, returnSecureToken: true })));
+}
+
+export async function resetPassword(request: Request, key: string): Promise<void> {
+    const email = readString(request.body, "email", 254).trim();
+    await rateLimit(`reset:${clientIp(request)}`, 5, HOUR);
+    await rateLimit("reset", 300, HOUR);
+    try {
+        await identity(key, "sendOobCode", { requestType: "PASSWORD_RESET", email });
+    } catch (error) {
+        // Same answer whether or not the account exists, so this can't list accounts.
+        if (!(error instanceof ApiError && error.code === "EMAIL_NOT_FOUND")) throw error;
+    }
+}
+
+export async function refreshSession(request: Request, key: string) {
+    const tokens = await refresh(key, readString(request.body, "refreshToken", 4096));
+    // Sign-out revokes the user's refresh tokens; this refuses one minted from a revoked token.
+    await getAuth()
+        .verifyIdToken(tokens.idToken, true)
+        .catch(() => {
+            throw new ApiError(401, "TOKEN_EXPIRED", "Your session expired. Log in again.");
+        });
+    return session(tokens);
+}
+
+export async function signOut(request: Request): Promise<void> {
+    await getAuth().revokeRefreshTokens(await requireUser(request));
+}
+
+export async function account(request: Request) {
+    return { profile: profile(await getAuth().getUser(await requireUser(request))) };
+}
+
+// Provider sign-in, in a tab the extension opens:
+// 1. start: the extension sends a random `state` and the SHA-256 of a secret `verifier`; this
+//    asks Identity Toolkit for the provider's sign-in page and remembers the flow.
+// 2. callback: the provider sends the browser back here; this finishes the sign-in and keeps
+//    the tokens with the flow, then shows the done page.
+// 3. exchange: the extension, which watches the tab reach the done page, trades `state` and
+//    `verifier` for the tokens. Only the extension knows the verifier, so a leaked URL is useless.
+
+const flows = () => getFirestore().collection("authFlows");
+const STATE = /^[A-Za-z0-9_-]{16,128}$/;
+const CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
+
+const sha256 = (value: string): Buffer => createHash("sha256").update(value).digest();
+
+function readCookie(request: Request, name: string): string | undefined {
+    for (const part of (request.headers.cookie ?? "").split(";")) {
+        const [key, ...value] = part.trim().split("=");
+        if (key === name) return decodeURIComponent(value.join("="));
+    }
+    return undefined;
+}
+
+export async function startProviderSignIn(request: Request, response: Response, key: string, apiUrl: string) {
+    const provider = PROVIDERS[String(request.query.provider) as keyof typeof PROVIDERS];
+    const state = String(request.query.state ?? "");
+    const challenge = String(request.query.challenge ?? "");
+    if (!provider || !STATE.test(state) || !CHALLENGE.test(challenge)) throw badRequest("This sign-in link is broken.");
+    await rateLimit(`start:${clientIp(request)}`, 30, 10 * 60_000);
+
+    const { authUri, sessionId } = await identity(key, "createAuthUri", {
+        providerId: provider.id,
+        continueUri: `${apiUrl}/auth/callback`,
+        oauthScope: provider.scope,
+    });
+    if (typeof authUri !== "string" || typeof sessionId !== "string") throw badRequest("The provider isn't set up.");
+    // create() fails if the state was used before.
+    await flows()
+        .doc(state)
+        .create({
+            challenge,
+            sessionId,
+            status: "pending",
+            expiresAt: Timestamp.fromMillis(Date.now() + FLOW_LIFETIME_MS),
+        });
+    // SameSite=None: Apple posts the callback from its own site.
+    response.setHeader(
+        "Set-Cookie",
+        `${FLOW_COOKIE}=${state}; Path=/; Max-Age=${FLOW_LIFETIME_MS / 1000}; HttpOnly; Secure; SameSite=None`,
+    );
+    response.redirect(302, authUri);
+}
+
+export async function finishProviderSignIn(request: Request, response: Response, key: string, apiUrl: string) {
+    const state = readCookie(request, FLOW_COOKIE) ?? "";
+    const done = new URL(`${apiUrl}/auth/done`);
+    done.searchParams.set("state", state);
+    response.setHeader("Set-Cookie", `${FLOW_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None`);
+
+    const reference = STATE.test(state) ? flows().doc(state) : undefined;
+    const flow = reference ? await reference.get() : undefined;
+    if (
+        !reference ||
+        !flow?.exists ||
+        flow.get("status") !== "pending" ||
+        flow.get("expiresAt").toMillis() < Date.now()
+    ) {
+        done.searchParams.set("error", "FLOW_EXPIRED");
+        response.redirect(303, done.href);
+        return;
+    }
+    try {
+        const query = request.originalUrl.includes("?")
+            ? request.originalUrl.slice(request.originalUrl.indexOf("?"))
+            : "";
+        const result = await identity(key, "signInWithIdp", {
+            requestUri: `${apiUrl}/auth/callback${request.method === "GET" ? query : ""}`,
+            ...(request.method === "POST" ? { postBody: request.rawBody.toString("utf8") } : {}),
+            sessionId: flow.get("sessionId"),
+            returnSecureToken: true,
+            returnIdpCredential: true,
+        });
+        if (result.needConfirmation) {
+            throw new ApiError(
+                409,
+                "ACCOUNT_EXISTS",
+                "An account already exists for this email. Log in with its original method first.",
+            );
+        }
+        await reference.update({ status: "done", tokens: readTokens(result) });
+    } catch (error) {
+        const message = error instanceof ApiError ? error.message : "The provider sign-in didn't complete.";
+        if (!(error instanceof ApiError)) console.error("Provider sign-in failed", error);
+        await reference.update({ status: "failed", message });
+        done.searchParams.set("error", error instanceof ApiError ? error.code : "PROVIDER_FAILED");
+    }
+    response.redirect(303, done.href);
+}
+
+// Codes, not text, in the URL: a link can't put its own words on this page.
+const DONE_ERRORS: Record<string, string> = {
+    ACCOUNT_EXISTS: "An account already exists for this email. Log in with its original method first.",
+    FLOW_EXPIRED: "This sign-in expired. Start again from the extension.",
+    FEDERATED_USER_ID_ALREADY_LINKED: "This provider account is already linked to another account.",
+    OPERATION_NOT_ALLOWED: "This sign-in method isn't enabled yet.",
+    USER_DISABLED: "This account has been disabled.",
+};
+
+export function donePage(request: Request, response: Response): void {
+    const error = typeof request.query.error === "string" ? request.query.error : "";
+    const message = error
+        ? (DONE_ERRORS[error] ?? "The provider sign-in didn't complete. Close this tab and try again.")
+        : "You're signed in to Extra Domain Filters. This tab closes by itself.";
+    response.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'");
+    response
+        .status(200)
+        .type("html")
+        .send(
+            `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">` +
+                `<title>Extra Domain Filters</title>` +
+                `<body style="font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.5rem;color:#1d2a1d">` +
+                `<h1 style="font-size:1.4rem">${error ? "Sign-in didn't finish" : "Signed in"}</h1><p>${message}</p></body></html>`,
+        );
+}
+
+export async function exchangeProviderSignIn(request: Request) {
+    const state = readString(request.body, "state", 128, 16);
+    const verifier = readString(request.body, "verifier", 128, 43);
+    const reference = flows().doc(state);
+    // Read and delete together, so a flow pays out once.
+    const flow = await getFirestore().runTransaction(async transaction => {
+        const snapshot = await transaction.get(reference);
+        if (!snapshot.exists) return undefined;
+        const expected = Buffer.from(snapshot.get("challenge") as string, "base64url");
+        const actual = sha256(verifier);
+        if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return undefined;
+        if (snapshot.get("status") !== "pending") transaction.delete(reference);
+        return snapshot.data();
+    });
+    if (!flow) throw new ApiError(404, "FLOW_NOT_FOUND", "This sign-in expired. Start again from the extension.");
+    if (flow.status === "pending") throw new ApiError(409, "FLOW_PENDING", "Sign-in hasn't finished yet.");
+    if (flow.status === "failed") throw new ApiError(400, "PROVIDER_FAILED", flow.message as string);
+    return session(flow.tokens as Tokens);
+}

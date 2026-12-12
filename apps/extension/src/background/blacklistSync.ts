@@ -12,8 +12,8 @@ import {
     normalizeSyncRecordState,
     type SyncRecordState,
 } from "../domain/sync/records";
-import { getFirebaseServices } from "../infrastructure/firebase/client";
-import { readSyncCollection, writeSyncCollection } from "../infrastructure/firebase/syncCollection";
+import { isSignedIn, onSignedIn } from "../infrastructure/api/client";
+import { readSyncCollection, writeSyncCollection } from "../infrastructure/api/sync";
 import { createLogger } from "../platform/logging";
 import { createStorageRepository } from "../platform/repository";
 import { onStorageChange } from "../platform/storage";
@@ -144,8 +144,7 @@ function materializeBlacklist(
 }
 
 async function synchronize(): Promise<void> {
-    const services = await getFirebaseServices();
-    if (!services?.auth.currentUser || !(await getSettings()).sync.enabled) return;
+    if (!(await isSignedIn()) || !(await getSettings()).sync.enabled) return;
 
     const current = await getBlacklist();
     const deviceId = await getDeviceId();
@@ -154,11 +153,7 @@ async function synchronize(): Promise<void> {
         local = { records: await seedRecords(current, deviceId) };
     }
 
-    const remote = await readSyncCollection(
-        services.firestore,
-        ["users", services.auth.currentUser.uid, "blacklist"],
-        normalizeRecord,
-    );
+    const remote = await readSyncCollection("blacklist", normalizeRecord);
     await observeLogicalClocks(
         Object.values(remote).flatMap(record => (record.deleted ? [record.updated, record.deleted] : [record.updated])),
     );
@@ -170,7 +165,7 @@ async function synchronize(): Promise<void> {
         await setBlacklist(resolved);
     }
 
-    await writeSyncCollection(services.firestore, ["users", services.auth.currentUser.uid, "blacklist"], merged);
+    await writeSyncCollection("blacklist", merged);
     await syncRepository.set({ records: merged, lastSyncedAt: Date.now() });
 }
 
@@ -191,10 +186,5 @@ export function startBlacklistSync(): void {
             .catch(error => logger.warn("Blacklist sync failed", error));
     });
 
-    void getFirebaseServices().then(services => {
-        if (!services) return;
-        services.auth.onAuthStateChanged(user => {
-            if (user) void requestBlacklistSync();
-        });
-    });
+    onSignedIn(() => void requestBlacklistSync());
 }

@@ -15,18 +15,6 @@ concurrency:
 permissions:
     contents: read
 
-# The Firebase web config is public (it ships in every build), so it lives in repository
-# variables: Settings > Secrets and variables > Actions > Variables. Without them a build still
-# works, but signing in doesn't.
-env:
-    VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
-    VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
-    VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
-    VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
-    VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
-    VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
-    VITE_FIREBASE_MEASUREMENT_ID: ${{ vars.VITE_FIREBASE_MEASUREMENT_ID }}
-
 jobs:
     check:
         name: Check
@@ -39,7 +27,7 @@ jobs:
             - name: Typecheck, lint, stylelint and knip
               run: pnpm check:all
 
-            - name: Build the website and sign-in page
+            - name: Build the website
               run: pnpm build:hosting
 
     extension:
@@ -131,17 +119,12 @@ jobs:
         steps:
             - uses: actions/checkout@v7
 
-            # WXT puts the package version in each zip name and manifest, so the tag must match it,
-            # and a store build without the Firebase config couldn't sign anyone in.
-            - name: Check the version and config
+            # WXT puts the package version in each zip name and manifest, so the tag must match it.
+            - name: Check the version
               run: |
                   version=$(jq -r .version apps/extension/package.json)
                   if [ "$GITHUB_REF_NAME" != "v$version" ]; then
                       echo "::error::The tag is $GITHUB_REF_NAME, but apps/extension/package.json has version $version."
-                      exit 1
-                  fi
-                  if [ -z "$VITE_FIREBASE_API_KEY" ]; then
-                      echo "::error::Set the VITE_FIREBASE_* repository variables before tagging a release."
                       exit 1
                   fi
 

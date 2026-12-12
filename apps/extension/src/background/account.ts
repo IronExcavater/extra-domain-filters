@@ -1,181 +1,82 @@
-import { FirebaseError } from "firebase/app";
-import {
-    createUserWithEmailAndPassword,
-    sendEmailVerification,
-    sendPasswordResetEmail,
-    signInWithCredential,
-    signInWithEmailAndPassword,
-    signOut as signOutFirebase,
-    updateProfile,
-    type Auth,
-    type User,
-} from "firebase/auth/web-extension";
-
 import type { AccountProvider, AccountState } from "../domain/account/model";
-import { getFirebaseServices } from "../infrastructure/firebase/client";
-import { AuthBridgeError } from "./authBridge";
-import { getProviderCredential } from "./authProviders";
+import { api, ApiError, getSession, publicApi, saveSession, type AccountSession } from "../infrastructure/api/client";
+import { signInWithProvider } from "./providerSignIn";
 
-type LoginProvider = AccountProvider;
+// Every method works in every browser: email through the API, providers through a tab.
+const CAPABILITIES: AccountState["capabilities"] = { apple: true, emailPassword: true, facebook: true, google: true };
 
-function getCapabilities(configured: boolean): AccountState["capabilities"] {
-    // Google, Apple and Facebook work in every browser (authBridge.ts picks the route).
-    return {
-        apple: configured,
-        emailPassword: configured,
-        facebook: configured,
-        google: configured,
-    };
+function toState(session: AccountSession | undefined): AccountState {
+    return session
+        ? { capabilities: CAPABILITIES, configured: true, status: "signed-in", profile: session.profile }
+        : { capabilities: CAPABILITIES, configured: true, status: "signed-out" };
 }
 
-function readProviders(user: User): Array<AccountProvider | "email"> {
-    const providers = new Set<AccountProvider | "email">();
-    for (const profile of user.providerData) {
-        if (profile.providerId === "apple.com") providers.add("apple");
-        else if (profile.providerId === "facebook.com") providers.add("facebook");
-        else if (profile.providerId === "google.com") providers.add("google");
-        else if (profile.providerId === "password") providers.add("email");
-    }
-    return [...providers];
+async function start(session: Promise<AccountSession>): Promise<AccountState> {
+    const next = await session;
+    await saveSession(next);
+    return toState(next);
 }
 
-function toState(user: User | null, configured = true): AccountState {
-    const capabilities = getCapabilities(configured);
-    if (!user)
-        return {
-            capabilities,
-            configured,
-            status: configured ? "signed-out" : "unavailable",
-        };
-
-    return {
-        capabilities,
-        configured,
-        status: "signed-in",
-        profile: {
-            uid: user.uid,
-            displayName: user.displayName ?? undefined,
-            email: user.email ?? undefined,
-            emailVerified: user.emailVerified,
-            photoUrl: user.photoURL ?? undefined,
-            providers: readProviders(user),
-        },
-    };
-}
-
-function waitForAuth(auth: Auth): Promise<User | null> {
-    return new Promise((resolve, reject) => {
-        let unsubscribe = (): void => undefined;
-        unsubscribe = auth.onAuthStateChanged(
-            user => {
-                unsubscribe();
-                resolve(user);
-            },
-            error => {
-                unsubscribe();
-                reject(error);
-            },
-        );
-    });
-}
-
-function authError(error: unknown, provider?: AccountProvider): Error {
-    if (!(error instanceof FirebaseError) && !(error instanceof AuthBridgeError)) {
-        return error instanceof Error ? error : new Error("Login did not complete.");
-    }
-    // The API key's restrictions leave out Identity Toolkit, so Google rejects every auth call.
-    if (error.code?.includes("are-blocked") || error.code === "auth/api-key-service-blocked") {
-        return new Error(
-            "Sign-in is blocked by the Firebase API key: allow the Identity Toolkit API on it in Google Cloud.",
-        );
-    }
-    if (error.code === "auth/operation-not-allowed") {
-        const label = provider ? `${provider[0].toUpperCase()}${provider.slice(1)}` : "This";
-        return new Error(`${label} login is supported by the extension but is not enabled in Firebase yet.`);
-    }
-    const messages: Record<string, string> = {
-        "auth/account-exists-with-different-credential":
-            "An account already exists for this email. Log in with its original method first.",
-        "auth/email-already-in-use": "An account already exists for this email. Try logging in instead.",
-        "auth/invalid-credential": "The email or password is incorrect.",
-        "auth/invalid-email": "Enter a valid email address.",
-        "auth/network-request-failed":
-            "Authentication could not reach the server. Check your connection and try again.",
-        "auth/popup-blocked": "The provider login window was blocked. Allow popups and try again.",
-        "auth/popup-closed-by-user": "The provider login window was closed before login completed.",
-        "auth/too-many-requests": "Too many attempts. Wait a moment, then try again.",
-        "auth/unauthorized-domain": "This extension or auth helper domain is not authorized in Firebase.",
-        "auth/user-disabled": "This account has been disabled.",
-        "auth/weak-password": "Choose a stronger password with at least 8 characters.",
-    };
-    const message = error.code ? messages[error.code] : undefined;
-    if (message) return new Error(message);
-    return error instanceof AuthBridgeError
-        ? new Error(error.message)
+/** The API's messages are written for people; anything else becomes a plain retry message. */
+function readable(error: unknown): Error {
+    return error instanceof ApiError || error instanceof Error
+        ? error
         : new Error("Login did not complete. Please try again.");
 }
 
 export async function getAccountState(): Promise<AccountState> {
-    const services = await getFirebaseServices();
-    if (!services) return toState(null, false);
-    return toState(await waitForAuth(services.auth));
+    const session = await getSession();
+    if (!session) return toState(undefined);
+    // Pick up changes made elsewhere, like a newly verified email; offline, keep what we have.
+    try {
+        const { profile } = await api<{ profile: AccountSession["profile"] }>("GET", "/account");
+        const current = await getSession();
+        if (!current) return toState(undefined);
+        await saveSession({ ...current, profile });
+        return toState({ ...current, profile });
+    } catch (error) {
+        if (error instanceof ApiError && error.status === 401) return toState(await getSession());
+        return toState(session);
+    }
 }
 
-export async function loginWithProvider(provider: LoginProvider): Promise<AccountState> {
-    const services = await getFirebaseServices();
-    if (!services) throw new Error("Firebase is not configured for this build.");
-    if (!getCapabilities(true)[provider]) {
-        throw new Error(
-            `${provider[0].toUpperCase()}${provider.slice(1)} login is not configured for this extension build.`,
-        );
-    }
-
+export async function loginWithProvider(provider: AccountProvider): Promise<AccountState> {
     try {
-        const credential = await getProviderCredential(provider);
-        return toState((await signInWithCredential(services.auth, credential)).user);
+        return await start(signInWithProvider(provider));
     } catch (error) {
-        throw authError(error, provider);
+        throw readable(error);
     }
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<AccountState> {
-    const services = await getFirebaseServices();
-    if (!services) throw new Error("Firebase is not configured for this build.");
     try {
-        return toState((await signInWithEmailAndPassword(services.auth, email.trim(), password)).user);
+        return await start(publicApi("POST", "/auth/sign-in", { email: email.trim(), password }));
     } catch (error) {
-        throw authError(error);
+        throw readable(error);
     }
 }
 
 export async function signUpWithEmail(email: string, password: string, displayName?: string): Promise<AccountState> {
-    const services = await getFirebaseServices();
-    if (!services) throw new Error("Firebase is not configured for this build.");
     try {
-        const result = await createUserWithEmailAndPassword(services.auth, email.trim(), password);
-        const name = displayName?.trim();
-        if (name) await updateProfile(result.user, { displayName: name });
-        await sendEmailVerification(result.user);
-        return toState(result.user);
+        return await start(
+            publicApi("POST", "/auth/sign-up", { email: email.trim(), password, displayName: displayName?.trim() }),
+        );
     } catch (error) {
-        throw authError(error);
+        throw readable(error);
     }
 }
 
 export async function resetPassword(email: string): Promise<void> {
-    const services = await getFirebaseServices();
-    if (!services) throw new Error("Firebase is not configured for this build.");
     try {
-        await sendPasswordResetEmail(services.auth, email.trim());
+        await publicApi("POST", "/auth/reset", { email: email.trim() });
     } catch (error) {
-        throw authError(error);
+        throw readable(error);
     }
 }
 
 export async function signOut(): Promise<AccountState> {
-    const services = await getFirebaseServices();
-    if (!services) return toState(null, false);
-
-    await signOutFirebase(services.auth);
-    return toState(null);
+    // Revoke on the server too, so a copied refresh token stops working; offline, sign out anyway.
+    await api("POST", "/auth/sign-out").catch(() => undefined);
+    await saveSession(undefined);
+    return toState(undefined);
 }

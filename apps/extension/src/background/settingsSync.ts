@@ -1,10 +1,9 @@
-import { doc, getDoc, setDoc } from "firebase/firestore/lite";
 import PQueue from "p-queue";
 
 import { nextLogicalClock, observeLogicalClocks } from "../domain/sync/device";
 import { mergeClockedFields, normalizeLogicalClock, type ClockedFields } from "../domain/sync/merge";
 import { clockSettings, materializeSettings, recordSettingsChanges } from "../domain/sync/settings";
-import { getFirebaseServices } from "../infrastructure/firebase/client";
+import { api, isSignedIn, onSignedIn } from "../infrastructure/api/client";
 import { createLogger } from "../platform/logging";
 import { createStorageRepository } from "../platform/repository";
 import { onStorageChange } from "../platform/storage";
@@ -56,12 +55,8 @@ async function recordLocalChange(next: Settings, previous: Settings): Promise<vo
 }
 
 async function synchronize(): Promise<void> {
-    const services = await getFirebaseServices();
-    if (!services) return;
-
-    const user = services.auth.currentUser;
     const settings = await getSettings();
-    if (!user || !settings.sync.enabled) return;
+    if (!(await isSignedIn()) || !settings.sync.enabled) return;
 
     let local = await syncRepository.get();
     if (Object.keys(local.fields).length === 0) {
@@ -70,9 +65,7 @@ async function synchronize(): Promise<void> {
         };
     }
 
-    const reference = doc(services.firestore, "users", user.uid, "settings", "preferences");
-    const snapshot = await getDoc(reference);
-    const remote = snapshot.exists() ? normalizeRemoteFields(snapshot.data().fields) : {};
+    const remote = normalizeRemoteFields((await api<{ fields: unknown }>("GET", "/sync/settings")).fields);
     await observeLogicalClocks(Object.values(remote).map(field => field.clock));
     const merged = mergeClockedFields(local.fields, remote);
     const resolved = materializeSettings(merged, settings);
@@ -82,11 +75,7 @@ async function synchronize(): Promise<void> {
         await setSettings(resolved);
     }
 
-    await setDoc(reference, {
-        fields: merged,
-        schemaVersion: 1,
-        updatedAt: Date.now(),
-    });
+    await api("PUT", "/sync/settings", { fields: merged });
     await syncRepository.set({ fields: merged, lastSyncedAt: Date.now() });
 }
 
@@ -107,10 +96,5 @@ export function startSettingsSync(): void {
             .catch(error => logger.warn("Settings sync failed", error));
     });
 
-    void getFirebaseServices().then(services => {
-        if (!services) return;
-        services.auth.onAuthStateChanged(user => {
-            if (user) void requestSettingsSync();
-        });
-    });
+    onSignedIn(() => void requestSettingsSync());
 }

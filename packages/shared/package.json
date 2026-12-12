@@ -9,11 +9,7 @@
     "scripts": {
         "typecheck": "tsc --noEmit"
     },
-    "peerDependencies": {
-        "firebase": "^12.16.0"
-    },
     "devDependencies": {
-        "firebase": "^12.19.0",
         "typescript": "^6.0.3",
         "vite": "^8.4.2"
     }

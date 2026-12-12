@@ -4,12 +4,45 @@
         "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "**/*.map"],
         "cleanUrls": true,
         "rewrites": [
-            { "source": "/auth/**", "destination": "/auth/index.html" },
-            { "source": "**", "destination": "/index.html" }
+            {
+                "source": "/api/**",
+                "function": {
+                    "functionId": "api",
+                    "region": "australia-southeast1"
+                }
+            },
+            {
+                "source": "**",
+                "destination": "/index.html"
+            }
         ]
     },
     "firestore": {
         "rules": "firebase/firestore.rules",
         "indexes": "firebase/firestore.indexes.json"
+    },
+    "functions": [
+        {
+            "source": "apps/api",
+            "codebase": "api",
+            "runtime": "nodejs24",
+            "predeploy": ["pnpm --filter @extra-domain-filters/api build"],
+            "ignore": ["node_modules", "src", "tsconfig.json", ".env.local", ".secret.local"]
+        }
+    ],
+    "emulators": {
+        "auth": {
+            "port": 9099
+        },
+        "firestore": {
+            "port": 8080
+        },
+        "functions": {
+            "port": 5001
+        },
+        "ui": {
+            "enabled": false
+        },
+        "singleProjectMode": true
     }
 }

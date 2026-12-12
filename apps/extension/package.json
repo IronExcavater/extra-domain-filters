@@ -24,7 +24,6 @@
     "dependencies": {
         "@extra-domain-filters/shared": "workspace:*",
         "@webext-core/messaging": "^4.0.2",
-        "firebase": "^12.19.0",
         "p-queue": "^9.3.5"
     },
     "devDependencies": {

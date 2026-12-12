@@ -1,6 +1,7 @@
 import { join, resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
-import { getAuthRuntime } from "@extra-domain-filters/shared/config/auth";
+import { getApiUrl } from "@extra-domain-filters/shared/config/api";
+import { loadEnv } from "vite";
 import { defineConfig, type UserManifest } from "wxt";
 
 const DOMAIN_MATCH_PATTERNS = ["*://domain.com.au/*", "*://www.domain.com.au/*"];
@@ -14,16 +15,15 @@ const iconSizes = [16, 32, 48, 128];
 const icons = Object.fromEntries(iconSizes.map(size => [size, `icons/${size}.png`]));
 const permissions = ["storage", "alarms", "unlimitedStorage", "activeTab"];
 
-// Chromium (Chrome, Edge, Opera) signs in to Google, Apple and Facebook through an offscreen
-// document that frames the hosted sign-in page.
-const chromium: UserManifest = {
-    minimum_chrome_version: "116",
-    permissions: [...permissions, "offscreen"],
-};
+// Store builds always use the hosted API; a dev build can point VITE_API_URL at the emulator.
+function apiUrl(mode: string): string {
+    return getApiUrl(mode === "development" ? loadEnv(mode, repositoryRoot, "VITE_").VITE_API_URL : undefined);
+}
 
-// Firefox has no offscreen documents (its users sign in by email) and needs a fixed ID and a
-// data-collection declaration: nothing is required; sync, its sign-in and the anonymous
-// analytics only run once someone signs in.
+const chromium: UserManifest = { minimum_chrome_version: "116", permissions };
+
+// Firefox needs a fixed ID and a data-collection declaration: nothing is required; sync, its
+// sign-in and the anonymous analytics only run once someone signs in.
 const firefox: UserManifest = {
     permissions,
     browser_specific_settings: {
@@ -38,8 +38,7 @@ const firefox: UserManifest = {
     },
 };
 
-// Safari: as Firefox, without offscreen documents. Package the build with Xcode's
-// safari-web-extension-converter.
+// Safari: package the build with Xcode's safari-web-extension-converter.
 const safari: UserManifest = { permissions };
 
 const browserManifests: Record<string, UserManifest> = {
@@ -80,53 +79,21 @@ export default defineConfig({
         // Edge on Windows relaunches itself and drops the debug pipe without this switch.
         chromiumArgs: ["--edge-skip-compat-layer-relaunch"],
     },
-    manifest: ({ browser, mode }) => {
-        const authRuntime = getAuthRuntime(mode);
-
-        return {
-            name,
-            description,
-            action: { default_icon: icons },
-            content_security_policy: {
-                extension_pages: `script-src 'self'; object-src 'self'; frame-src ${authRuntime.bridgeOrigin}`,
-            },
-            host_permissions: [
-                ...DOMAIN_MATCH_PATTERNS,
-                "https://auth.domain.com.au/*",
-                "https://firestore.googleapis.com/*",
-                "https://identitytoolkit.googleapis.com/*",
-                "https://securetoken.googleapis.com/*",
-                `${authRuntime.bridgeOrigin}/*`,
-            ],
-            web_accessible_resources: [
-                {
-                    resources: ["fonts/F37Bolton-VF.ttf", "offscreen.html"],
-                    matches: DOMAIN_MATCH_PATTERNS,
-                },
-            ],
-            ...(browserManifests[browser] ?? chromium),
-        };
-    },
-    hooks: {
-        // The sign-in page's content script (entrypoints/auth-bridge.content.ts) matches the
-        // production page; dev builds talk to the local one instead.
-        "build:manifestGenerated": (wxt, manifest) => {
-            const { bridgeOrigin } = getAuthRuntime(wxt.config.mode);
-            for (const script of manifest.content_scripts ?? []) {
-                script.matches = script.matches?.map(match =>
-                    match.startsWith("https://extra-domain-filters.web.app/auth/") ? `${bridgeOrigin}/auth/*` : match,
-                );
-            }
-        },
-    },
-    vite: ({ mode }) => {
-        const authRuntime = getAuthRuntime(mode);
-        return {
-            envDir: repositoryRoot,
-            define: {
-                __AUTH_BRIDGE_URL__: JSON.stringify(authRuntime.bridgeUrl),
-                __AUTH_BRIDGE_MODE__: JSON.stringify(authRuntime.mode),
-            },
-        };
-    },
+    manifest: ({ browser, mode }) => ({
+        name,
+        description,
+        action: { default_icon: icons },
+        // The extension's own backend is its only other host: Firebase is reached through it.
+        host_permissions: [
+            ...DOMAIN_MATCH_PATTERNS,
+            "https://auth.domain.com.au/*",
+            `${new URL(apiUrl(mode)).origin}/*`,
+        ],
+        web_accessible_resources: [{ resources: ["fonts/F37Bolton-VF.ttf"], matches: DOMAIN_MATCH_PATTERNS }],
+        ...(browserManifests[browser] ?? chromium),
+    }),
+    vite: ({ mode }) => ({
+        envDir: repositoryRoot,
+        define: { __API_URL__: JSON.stringify(apiUrl(mode)) },
+    }),
 });
