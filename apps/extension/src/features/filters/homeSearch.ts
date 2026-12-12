@@ -19,9 +19,13 @@ function bindModeButtons(context: PageContext): void {
         const button = document.querySelector<HTMLButtonElement>(`[data-testid="${mode}-navigation"]`);
         if (!button || button.dataset.edfHomeModeBound === "true") continue;
         button.dataset.edfHomeModeBound = "true";
-        button.addEventListener("click", () => {
-            document.documentElement.dataset.edfHomeSearchMode = mode;
-        }, { signal: context.signal });
+        button.addEventListener(
+            "click",
+            () => {
+                document.documentElement.dataset.edfHomeSearchMode = mode;
+            },
+            { signal: context.signal },
+        );
     }
 }
 
@@ -29,15 +33,19 @@ function bindDesktopSearch(button: HTMLButtonElement, context: PageContext): voi
     if (button.dataset.edfHomeSearchBound === "true") return;
 
     button.dataset.edfHomeSearchBound = "true";
-    button.addEventListener("click", event => {
-        const input = document.querySelector<HTMLInputElement>(TYPEAHEAD_INPUT_SELECTOR);
-        if (input?.value.trim()) return;
+    button.addEventListener(
+        "click",
+        event => {
+            const input = document.querySelector<HTMLInputElement>(TYPEAHEAD_INPUT_SELECTOR);
+            if (input?.value.trim()) return;
 
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        const mode = document.documentElement.dataset.edfHomeSearchMode ?? "buy";
-        window.location.assign(HOME_MODE_ROUTES[mode] ?? HOME_MODE_ROUTES.buy);
-    }, { capture: true, signal: context.signal });
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            const mode = document.documentElement.dataset.edfHomeSearchMode ?? "buy";
+            window.location.assign(HOME_MODE_ROUTES[mode] ?? HOME_MODE_ROUTES.buy);
+        },
+        { capture: true, signal: context.signal },
+    );
 }
 
 export function bindHomeSearch(context: PageContext): void {

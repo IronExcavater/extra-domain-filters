@@ -1,10 +1,6 @@
 import { OAuthCredential, type AuthCredential } from "firebase/auth/web-extension";
 
-import {
-    ACCOUNT_PROVIDER_TRANSPORTS,
-    type AccountProvider,
-    type ProviderTransport,
-} from "../domain/account/model";
+import { ACCOUNT_PROVIDER_TRANSPORTS, type AccountProvider, type ProviderTransport } from "../domain/account/model";
 import { getAuthBridgeCredential } from "./authBridge";
 
 async function getBridgeCredential(provider: AccountProvider): Promise<AuthCredential> {

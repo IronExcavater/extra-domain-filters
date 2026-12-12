@@ -13,7 +13,8 @@ export default defineContentScript({
     runAt: "document_start",
     main() {
         window.addEventListener("message", event => {
-            if (event.source !== window || event.origin !== window.location.origin || !isTabAuthResult(event.data)) return;
+            if (event.source !== window || event.origin !== window.location.origin || !isTabAuthResult(event.data))
+                return;
             void browser.runtime.sendMessage(event.data);
         });
     },

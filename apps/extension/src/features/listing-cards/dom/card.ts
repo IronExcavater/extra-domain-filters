@@ -21,21 +21,16 @@ const CARD_SELECTOR = [
     '[data-testid="similar-listing"]',
     '[data-testid="listing-details__other-listings-listing"]',
     'li[data-testid^="listing-"]',
-].join(',');
+].join(",");
 
 export const TOP_LEVEL_CARD_SELECTOR = [
     LISTING_CARD_CONTAINER_SELECTOR,
     AGENCY_CARD_SELECTOR,
     TOPSPOT_CAROUSEL_SELECTOR,
     'li[data-testid^="listing-"]',
-].join(',');
+].join(",");
 
-export type BlacklistCardKind =
-    | "standard"
-    | "carousel"
-    | "carousel-child"
-    | "project"
-    | "project-child";
+export type BlacklistCardKind = "standard" | "carousel" | "carousel-child" | "project" | "project-child";
 
 function scoreListingAnchor(anchor: HTMLAnchorElement): number {
     const url = new URL(anchor.href, window.location.origin);
@@ -60,7 +55,7 @@ function scoreListingAnchor(anchor: HTMLAnchorElement): number {
  * Featured cards commonly place an agency logo and agent profile before the
  * address, so DOM order alone can point blacklist actions at the wrong URL. */
 export function findListingAnchor(root: ParentNode): HTMLAnchorElement | undefined {
-    const anchors = [...root.querySelectorAll<HTMLAnchorElement>('a[href]')];
+    const anchors = [...root.querySelectorAll<HTMLAnchorElement>("a[href]")];
     const ranked = anchors
         .map((anchor, index) => ({ anchor, index, score: scoreListingAnchor(anchor) }))
         .sort((first, second) => second.score - first.score || first.index - second.index);
@@ -95,9 +90,7 @@ export function getBlacklistCardKind(card: Element, button?: Element): Blacklist
 
     if (card.matches('[data-testid="listing-card-child-listing"]')) {
         const projectCard = card.closest(PROJECT_CARD_SELECTOR);
-        return projectCard?.querySelector(PROJECT_MARKER_SELECTOR)
-            ? "project-child"
-            : "carousel-child";
+        return projectCard?.querySelector(PROJECT_MARKER_SELECTOR) ? "project-child" : "carousel-child";
     }
 
     return "standard";
@@ -108,9 +101,8 @@ export function getListingUrl(button: Element, card: Element): string | undefine
         (button as HTMLElement).dataset.blacklistScope === "project"
             ? card.querySelector<HTMLAnchorElement>('a[href*="/project/"]')
             : (button as HTMLElement).dataset.blacklistScope === "carousel-child"
-                ? findListingAnchor(card)
-            : button.closest<HTMLAnchorElement>("a[href]") ??
-                findListingAnchor(card);
+              ? findListingAnchor(card)
+              : (button.closest<HTMLAnchorElement>("a[href]") ?? findListingAnchor(card));
 
     if (!anchor) return undefined;
 
@@ -119,9 +111,11 @@ export function getListingUrl(button: Element, card: Element): string | undefine
 
 export function getTitle(card: Element): string {
     return (
-        card.querySelector('[data-testid="address-wrapper"], [data-testid*="address"], h2, h3')
-            ?.textContent?.trim() ??
-        card.querySelector<HTMLImageElement>("img")?.alt?.replace(/^Picture of\s+/i, "").trim() ??
+        card.querySelector('[data-testid="address-wrapper"], [data-testid*="address"], h2, h3')?.textContent?.trim() ??
+        card
+            .querySelector<HTMLImageElement>("img")
+            ?.alt?.replace(/^Picture of\s+/i, "")
+            .trim() ??
         card.querySelector('[data-testid="listing-card-price"]')?.textContent?.trim() ??
         "Domain listing"
     );
@@ -136,8 +130,7 @@ export function getThumbnailUrl(card: Element): string | undefined {
     if (listingPhoto) return listingPhoto.currentSrc || listingPhoto.src;
 
     const brandingImages = new Set(card.querySelectorAll<HTMLImageElement>(BRANDING_IMAGE_SELECTOR));
-    const images = [...card.querySelectorAll<HTMLImageElement>("img")]
-        .filter(image => !brandingImages.has(image));
+    const images = [...card.querySelectorAll<HTMLImageElement>("img")].filter(image => !brandingImages.has(image));
 
     return images
         .map(image => {
@@ -151,15 +144,11 @@ export function getThumbnailUrl(card: Element): string | undefined {
 
             return {
                 src,
-                score:
-                    (isListingPhoto ? 10_000 : 0) +
-                    (isLogo ? -10_000 : 0) +
-                    Math.max(renderedArea, naturalArea),
+                score: (isListingPhoto ? 10_000 : 0) + (isLogo ? -10_000 : 0) + Math.max(renderedArea, naturalArea),
             };
         })
         .sort((first, second) => second.score - first.score)
-        .find(candidate => candidate.src)
-        ?.src;
+        .find(candidate => candidate.src)?.src;
 }
 
 function getFeature(card: Element, pattern: RegExp): string | undefined {
@@ -176,10 +165,11 @@ function getFeature(card: Element, pattern: RegExp): string | undefined {
 function getPropertyType(card: Element): string | undefined {
     return [...card.querySelectorAll('[data-testid="property-features-feature"]')]
         .map(feature => feature.textContent?.trim().replace(/\s+/g, " "))
-        .find((text): text is string =>
-            text !== undefined &&
-            /^[a-z][a-z\s&/-]+$/i.test(text) &&
-            !/^(beds?|bath|parking|car|garage)\b/i.test(text),
+        .find(
+            (text): text is string =>
+                text !== undefined &&
+                /^[a-z][a-z\s&/-]+$/i.test(text) &&
+                !/^(beds?|bath|parking|car|garage)\b/i.test(text),
         );
 }
 
@@ -216,13 +206,17 @@ const BRANDING_SELECTOR = '[data-testid="listing-card-branding"]';
  * cover (featured listings, pages loaded client-side): the logo's alt ("Logo for …") and, where
  * the logo is served from Domain's agency image folder or links to the agency, its id.
  */
-function readCardBranding(card: Element, fallback?: Element): Pick<ListingSnapshot, "agencyId" | "agencyName" | "agentIds" | "agentNames"> {
+function readCardBranding(
+    card: Element,
+    fallback?: Element,
+): Pick<ListingSnapshot, "agencyId" | "agencyName" | "agentIds" | "agentNames"> {
     const branding = card.querySelector(BRANDING_SELECTOR) ?? fallback?.querySelector(BRANDING_SELECTOR);
     if (!branding) return {};
     const images = [...branding.querySelectorAll<HTMLImageElement>("img[alt]")];
     const logo = images.find(image => /^logo for /i.test(image.alt));
     const agencyLink = branding.querySelector<HTMLAnchorElement>('a[href*="/real-estate-agencies/"]');
-    const agencyId = (logo?.currentSrc || logo?.src)?.match(/\/agencys\/(\d+)\//i)?.[1] ??
+    const agencyId =
+        (logo?.currentSrc || logo?.src)?.match(/\/agencys\/(\d+)\//i)?.[1] ??
         agencyLink?.pathname.match(/-(\d+)\/?$/)?.[1];
     const agents = images.filter(image => /^agent\s*-/i.test(image.alt));
     const agentNames = agents.map(image => image.alt.replace(/^agent\s*-\s*/i, "").trim()).filter(Boolean);
@@ -236,11 +230,7 @@ function readCardBranding(card: Element, fallback?: Element): Pick<ListingSnapsh
     };
 }
 
-export function getListingSnapshot(
-    card: Element,
-    url: string,
-    options: ListingSnapshotOptions = {},
-): ListingSnapshot {
+export function getListingSnapshot(card: Element, url: string, options: ListingSnapshotOptions = {}): ListingSnapshot {
     const title = getTitle(card);
     const includeThumbnail = options.includeThumbnail ?? true;
 
@@ -254,8 +244,7 @@ export function getListingSnapshot(
             bedrooms: getFeature(card, /^(\d+)\s*Beds?/i),
             parking: getFeature(card, /^(\d+)\s*Parking/i),
         },
-        price: card.querySelector('[data-testid="listing-card-price"]')
-            ?.textContent?.trim(),
+        price: card.querySelector('[data-testid="listing-card-price"]')?.textContent?.trim(),
         propertyType: getPropertyType(card),
         thumbnailUrl: includeThumbnail ? getThumbnailUrl(card) : undefined,
         imageUrls: includeThumbnail ? getListingImageUrls(card) : undefined,

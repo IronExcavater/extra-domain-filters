@@ -2,17 +2,9 @@ import { onBodyMutations } from "../dom/bodyMutations";
 import { waitForHydration } from "../dom/wait";
 import { markOwned } from "../dom/ownership";
 import { createFrameReconciler } from "../dom/reconcile";
-import {
-    getSavedSearches,
-    removeSavedSearch,
-    saveSearch,
-    type SavedSearch,
-} from "../domain/searches/savedSearches";
+import { getSavedSearches, removeSavedSearch, saveSearch, type SavedSearch } from "../domain/searches/savedSearches";
 import { enableStickyHeader } from "../features/navigation";
-import {
-    createSavedSearchCollection,
-    type SavedSearchCollection,
-} from "../features/saved-searches/collection";
+import { createSavedSearchCollection, type SavedSearchCollection } from "../features/saved-searches/collection";
 import type { PageMount } from "../platform/router";
 import { onStorageChange } from "../platform/storage";
 import { domainAlertBridge } from "../site-dom/alerts";
@@ -51,28 +43,32 @@ const mountSavedSearchesPage: PageMount = context => {
     let collection: SavedSearchCollection | undefined;
     let hydrated = false;
 
-    const reconcile = createFrameReconciler(context.scope, async () => {
-        if (!hydrated) return;
-        const searches = await syncDomainSavedSearches(await getSavedSearches());
-        if (collection) {
-            collection.replaceItems(searches);
-            // React re-renders can drop our list while Domain's own entries stay concealed.
-            if (!collection.element.isConnected) attach(collection.element);
-            return;
-        }
-        collection = createSavedSearchCollection({
-            cardsClassName: "edf-saved-search-list",
-            className: "edf-saved-search-page-collection",
-            items: searches,
-            onNotify: showToast,
-            onRemove: removeSearch,
-            onSave: search => saveAlert(search, context.signal),
-            selectedIds: selectedSearchIds,
-            signal: context.signal,
-            title: "Saved searches",
-        });
-        attach(markOwned(collection.element, "saved-search-collection"));
-    }, error => context.logger.error("Could not render saved searches", error));
+    const reconcile = createFrameReconciler(
+        context.scope,
+        async () => {
+            if (!hydrated) return;
+            const searches = await syncDomainSavedSearches(await getSavedSearches());
+            if (collection) {
+                collection.replaceItems(searches);
+                // React re-renders can drop our list while Domain's own entries stay concealed.
+                if (!collection.element.isConnected) attach(collection.element);
+                return;
+            }
+            collection = createSavedSearchCollection({
+                cardsClassName: "edf-saved-search-list",
+                className: "edf-saved-search-page-collection",
+                items: searches,
+                onNotify: showToast,
+                onRemove: removeSearch,
+                onSave: search => saveAlert(search, context.signal),
+                selectedIds: selectedSearchIds,
+                signal: context.signal,
+                title: "Saved searches",
+            });
+            attach(markOwned(collection.element, "saved-search-collection"));
+        },
+        error => context.logger.error("Could not render saved searches", error),
+    );
     const attach = (element: HTMLElement): void => {
         const host = findDomainSavedSearchHost();
         const heading = host.querySelector("h1");
@@ -89,10 +85,13 @@ const mountSavedSearchesPage: PageMount = context => {
         restoreDomainSavedSearches();
         collection?.element.remove();
     });
-    void waitForHydration(context.signal).then(() => {
-        hydrated = true;
-        reconcile.schedule();
-    }, () => undefined);
+    void waitForHydration(context.signal).then(
+        () => {
+            hydrated = true;
+            reconcile.schedule();
+        },
+        () => undefined,
+    );
 };
 
 export default mountSavedSearchesPage;

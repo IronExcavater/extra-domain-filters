@@ -39,13 +39,16 @@ const PASSWORD_RULES: ReadonlyArray<{ label: string; test(value: string): boolea
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const COPY: Record<LoginMode, {
-    introduction: string;
-    submit: string;
-    switchAction: string;
-    switchPrompt: string;
-    title: string;
-}> = {
+const COPY: Record<
+    LoginMode,
+    {
+        introduction: string;
+        submit: string;
+        switchAction: string;
+        switchPrompt: string;
+        title: string;
+    }
+> = {
     login: {
         introduction: "Sync your searches, blacklist and filters across your browsers.",
         submit: "Log in",
@@ -75,7 +78,10 @@ const EASE = "cubic-bezier(0.2, 0, 0, 1)";
 function enter(element: HTMLElement, offset = 6): void {
     if (reducedMotion()) return;
     element.animate(
-        [{ opacity: 0, transform: `translateY(${offset}px)` }, { opacity: 1, transform: "none" }],
+        [
+            { opacity: 0, transform: `translateY(${offset}px)` },
+            { opacity: 1, transform: "none" },
+        ],
         { duration: 220, easing: EASE },
     );
 }
@@ -263,12 +269,14 @@ export function createLoginView(options: LoginViewOptions): HTMLElement {
     password.element.classList.add("edf-login-field-password");
     rules.className = "edf-login-rules";
     rules.ariaLabel = "Password requirements";
-    rules.append(...PASSWORD_RULES.map(rule => {
-        const item = document.createElement("li");
-        item.dataset.met = "false";
-        item.append(createSvgIcon(replaceWithCheckIcon, "edf-login-rule-icon"), rule.label);
-        return item;
-    }));
+    rules.append(
+        ...PASSWORD_RULES.map(rule => {
+            const item = document.createElement("li");
+            item.dataset.met = "false";
+            item.append(createSvgIcon(replaceWithCheckIcon, "edf-login-rule-icon"), rule.label);
+            return item;
+        }),
+    );
     password.element.append(rules);
     submit.className = "edf-login-submit";
     submit.type = "submit";
@@ -296,29 +304,37 @@ export function createLoginView(options: LoginViewOptions): HTMLElement {
         for (const field of [name, email, password, confirmation]) field.input.readOnly = busy;
         view.ariaBusy = String(busy);
     };
-    const visibleFields = (): Field[] => mode === "reset"
-        ? [email]
-        : mode === "sign-up" ? [name, email, password, confirmation] : [email, password];
+    const visibleFields = (): Field[] =>
+        mode === "reset" ? [email] : mode === "sign-up" ? [name, email, password, confirmation] : [email, password];
 
     const validators = new Map<Field, () => string | undefined>([
         [name, () => undefined],
-        [email, () => {
-            const value = email.input.value.trim();
-            if (!value) return "Enter your email.";
-            return EMAIL_PATTERN.test(value) ? undefined : "Enter a valid email, like name@example.com.";
-        }],
-        [password, () => {
-            const value = password.input.value;
-            if (!value) return mode === "sign-up" ? "Choose a password." : "Enter your password.";
-            if (mode !== "sign-up") return undefined;
-            return PASSWORD_RULES.every(rule => rule.test(value))
-                ? undefined
-                : "Your password needs every requirement below.";
-        }],
-        [confirmation, () => {
-            if (!confirmation.input.value) return "Repeat your password.";
-            return confirmation.input.value === password.input.value ? undefined : "The passwords don't match.";
-        }],
+        [
+            email,
+            () => {
+                const value = email.input.value.trim();
+                if (!value) return "Enter your email.";
+                return EMAIL_PATTERN.test(value) ? undefined : "Enter a valid email, like name@example.com.";
+            },
+        ],
+        [
+            password,
+            () => {
+                const value = password.input.value;
+                if (!value) return mode === "sign-up" ? "Choose a password." : "Enter your password.";
+                if (mode !== "sign-up") return undefined;
+                return PASSWORD_RULES.every(rule => rule.test(value))
+                    ? undefined
+                    : "Your password needs every requirement below.";
+            },
+        ],
+        [
+            confirmation,
+            () => {
+                if (!confirmation.input.value) return "Repeat your password.";
+                return confirmation.input.value === password.input.value ? undefined : "The passwords don't match.";
+            },
+        ],
     ]);
     const validate = (field: Field): boolean => field.setError(validators.get(field)?.());
     const renderRules = (): void => {
@@ -410,7 +426,12 @@ export function createLoginView(options: LoginViewOptions): HTMLElement {
             invalid[0].input.focus();
             if (!reducedMotion()) {
                 form.animate(
-                    [{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(0)" }],
+                    [
+                        { transform: "translateX(0)" },
+                        { transform: "translateX(-5px)" },
+                        { transform: "translateX(5px)" },
+                        { transform: "translateX(0)" },
+                    ],
                     { duration: 240, easing: "ease-in-out" },
                 );
             }

@@ -17,7 +17,8 @@
     position: relative;
 }
 
-.edf-listing-card-button-container:has(> [data-testid="listing-card-price"]):not(:has(> .edf-selection-checkbox)) > [data-testid^="listing-card-shortlist"] {
+.edf-listing-card-button-container:has(> [data-testid="listing-card-price"]):not(:has(> .edf-selection-checkbox))
+    > [data-testid^="listing-card-shortlist"] {
     left: auto !important;
     margin: 0 !important;
     position: absolute !important;
@@ -26,7 +27,8 @@
     transform: none !important;
 }
 
-.edf-listing-card-button-container:has(> [data-testid="listing-card-price"]):not(:has(> .edf-selection-checkbox)) > .edf-blacklist-action {
+.edf-listing-card-button-container:has(> [data-testid="listing-card-price"]):not(:has(> .edf-selection-checkbox))
+    > .edf-blacklist-action {
     left: auto;
     position: absolute;
     right: 0;
@@ -188,10 +190,10 @@
 }
 
 .edf-blacklist-action:is(
-    .edf-blacklist-action-listing-gallery,
-    .edf-blacklist-action-listing-lightbox,
-    .edf-blacklist-action-listing-sticky
-):focus-visible {
+        .edf-blacklist-action-listing-gallery,
+        .edf-blacklist-action-listing-lightbox,
+        .edf-blacklist-action-listing-sticky
+    ):focus-visible {
     outline: none;
 }
 
@@ -214,7 +216,9 @@
     fill: currentcolor;
     height: 24px;
     pointer-events: none;
-    transition: color 200ms ease-in-out, fill 200ms ease-in-out;
+    transition:
+        color 200ms ease-in-out,
+        fill 200ms ease-in-out;
     width: 24px;
 }
 
@@ -371,7 +375,9 @@
     min-height: 0;
     padding: 10px 12px;
     resize: none;
-    transition: border-color 0.2s ease-out, box-shadow 0.2s ease-out;
+    transition:
+        border-color 0.2s ease-out,
+        box-shadow 0.2s ease-out;
     width: 100%;
 }
 
@@ -472,7 +478,7 @@
 }
 
 [data-testid="listing-details__desktop-header"]:has(.edf-blacklist-action-listing-sticky)
-> :has(> [data-testid="listing-details__agency-sticky-header-logo"]) {
+    > :has(> [data-testid="listing-details__agency-sticky-header-logo"]) {
     flex: 0 1 auto !important;
     justify-content: center;
     min-width: 0;
@@ -481,7 +487,7 @@
 }
 
 [data-testid="listing-details__desktop-header"]:has(.edf-blacklist-action-listing-sticky)
-[data-testid="listing-details__agency-sticky-header-logo"] {
+    [data-testid="listing-details__agency-sticky-header-logo"] {
     max-width: 100%;
     object-fit: contain;
 }

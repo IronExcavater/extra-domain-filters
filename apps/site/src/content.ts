@@ -1,4 +1,4 @@
-export {  GITHUB_URL, SUPPORT_EMAIL } from "@extra-domain-filters/shared/config/links";
+export { GITHUB_URL, SUPPORT_EMAIL } from "@extra-domain-filters/shared/config/links";
 
 export type SiteRoute = "/" | "/support/" | "/privacy/" | "/terms/" | "/data-deletion/";
 
@@ -28,7 +28,7 @@ export const features: readonly Feature[] = [
         alt: "The extension's Filters page: excluded keywords, a strata limit of $1,200 a quarter, and property types",
         bullets: [
             "Could-haves like a pool or solar, or your own",
-            "Hide listings that mention words like \"tenanted\"",
+            'Hide listings that mention words like "tenanted"',
             "A strata limit, and property types that stay hidden",
         ],
     },
@@ -65,10 +65,7 @@ export const features: readonly Feature[] = [
         summary: "The same setup on every browser",
         shot: "sign-in",
         alt: "The extension's sign-in page, with Google, Apple, Facebook and email",
-        bullets: [
-            "Optional: it all works without an account",
-            "Google, Apple, Facebook or email",
-        ],
+        bullets: ["Optional: it all works without an account", "Google, Apple, Facebook or email"],
     },
 ];
 
@@ -112,7 +109,7 @@ export const EFFECTIVE_DATE = "12 August 2026";
 export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = {
     "/support/": {
         title: "Support",
-        intro: "Answers about filters, the blacklist, saved searches and your account. If yours isn't here, <a href=\"#contact\">contact us</a>.",
+        intro: 'Answers about filters, the blacklist, saved searches and your account. If yours isn\'t here, <a href="#contact">contact us</a>.',
         sections: [
             {
                 id: "getting-started",
@@ -133,7 +130,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                     },
                     {
                         question: "Which browsers does it work in?",
-                        answer: "Chrome, Edge, Firefox, Opera and Safari. Brave, Vivaldi, Arc and other Chromium browsers install it from the Chrome Web Store, as Edge and Opera can, and Zen, LibreWolf and other Firefox-based browsers from Firefox Add-ons. <a href=\"/#browsers\">Get it for your browser</a>.",
+                        answer: 'Chrome, Edge, Firefox, Opera and Safari. Brave, Vivaldi, Arc and other Chromium browsers install it from the Chrome Web Store, as Edge and Opera can, and Zen, LibreWolf and other Firefox-based browsers from Firefox Add-ons. <a href="/#browsers">Get it for your browser</a>.',
                     },
                 ],
             },
@@ -148,11 +145,11 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                     },
                     {
                         question: "How do the keyword and strata filters work?",
-                        answer: "Exclude keywords hides listings whose description mentions any of your words, such as \"tenanted\". The strata slider hides listings whose quarterly strata fee is above your maximum.",
+                        answer: 'Exclude keywords hides listings whose description mentions any of your words, such as "tenanted". The strata slider hides listings whose quarterly strata fee is above your maximum.',
                     },
                     {
                         question: "How is the property type filter different from Domain's?",
-                        answer: "Domain's goes by how a listing is tagged. The extension also hides listings whose description names a type you unticked, such as a \"3 bedroom townhouse\" tagged as a house.",
+                        answer: 'Domain\'s goes by how a listing is tagged. The extension also hides listings whose description names a type you unticked, such as a "3 bedroom townhouse" tagged as a house.',
                     },
                     {
                         question: "Will it slow Domain down?",
@@ -213,7 +210,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                     },
                     {
                         question: "Where is my data kept?",
-                        answer: "In your browser. If you sign in, it's also synced to your account so your other browsers can load it. The <a href=\"/privacy/\">privacy policy</a> has the details, and <a href=\"/data-deletion/\">data deletion</a> explains how to have it deleted.",
+                        answer: 'In your browser. If you sign in, it\'s also synced to your account so your other browsers can load it. The <a href="/privacy/">privacy policy</a> has the details, and <a href="/data-deletion/">data deletion</a> explains how to have it deleted.',
                     },
                 ],
             },
@@ -228,7 +225,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                     },
                     {
                         question: "Something stopped working.",
-                        answer: "Domain changes its website from time to time, which can break a feature until the extension is updated. <a href=\"#contact\">Contact us</a> with what happened and it'll be fixed sooner.",
+                        answer: 'Domain changes its website from time to time, which can break a feature until the extension is updated. <a href="#contact">Contact us</a> with what happened and it\'ll be fixed sooner.',
                     },
                 ],
             },
@@ -242,7 +239,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 id: "who-we-are",
                 title: "Who we are",
                 body: [
-                    "Extra Domain Filters is operated by Niclas Rogulski (we, us and our). You can <a href=\"/support/#contact\">contact us</a> about privacy at any time.",
+                    'Extra Domain Filters is operated by Niclas Rogulski (we, us and our). You can <a href="/support/#contact">contact us</a> about privacy at any time.',
                     "This policy applies to the Extra Domain Filters browser extension and this website. It does not apply to domain.com.au, Chrome, Firebase, Google, Meta, Apple or another third-party service, each of which has its own privacy practices.",
                 ],
             },
@@ -286,8 +283,8 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 title: "Your choices, access and correction",
                 body: [
                     "You can change many preferences in the extension, disable optional analytics or diagnostics in its settings, and remove local data by uninstalling the extension or using Chrome's extension-data controls.",
-                    "To request access to, correction of or deletion of personal information we hold, <a href=\"/support/#contact\">contact us</a>. For deletion, follow the <a href=\"/data-deletion/\">data deletion instructions</a>. We may need to verify that a request relates to your account before acting on it.",
-                    "If you believe we have mishandled personal information, please <a href=\"/support/#contact\">contact us</a> first so we can investigate. Privacy rights and complaint options may vary based on where you live.",
+                    'To request access to, correction of or deletion of personal information we hold, <a href="/support/#contact">contact us</a>. For deletion, follow the <a href="/data-deletion/">data deletion instructions</a>. We may need to verify that a request relates to your account before acting on it.',
+                    'If you believe we have mishandled personal information, please <a href="/support/#contact">contact us</a> first so we can investigate. Privacy rights and complaint options may vary based on where you live.',
                 ],
             },
             {
@@ -308,7 +305,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 id: "contact",
                 title: "Contact",
                 body: [
-                    "For privacy questions, access, correction, complaints or deletion requests, contact Niclas Rogulski using the <a href=\"/support/#contact\">contact details on the Support page</a>.",
+                    'For privacy questions, access, correction, complaints or deletion requests, contact Niclas Rogulski using the <a href="/support/#contact">contact details on the Support page</a>.',
                 ],
             },
         ],
@@ -337,7 +334,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 id: "accounts",
                 title: "Accounts and security",
                 body: [
-                    "Some features require an account. You are responsible for providing accurate information, safeguarding your credentials and activity performed through your account. <a href=\"/support/#contact\">Tell us</a> promptly if you believe your account has been accessed without permission.",
+                    'Some features require an account. You are responsible for providing accurate information, safeguarding your credentials and activity performed through your account. <a href="/support/#contact">Tell us</a> promptly if you believe your account has been accessed without permission.',
                     "Your use of Google, Facebook or Apple sign-in is also subject to the relevant provider's terms and policies.",
                 ],
             },
@@ -412,7 +409,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 id: "contact",
                 title: "Contact",
                 body: [
-                    "Send questions about these Terms to Niclas Rogulski using the <a href=\"/support/#contact\">contact details on the Support page</a>.",
+                    'Send questions about these Terms to Niclas Rogulski using the <a href="/support/#contact">contact details on the Support page</a>.',
                 ],
             },
         ],
@@ -425,7 +422,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 id: "make-a-request",
                 title: "How to make a request",
                 body: [
-                    "Email us at the address in <a href=\"/support/#contact\">Support's contact details</a>, from the email address used for your Extra Domain Filters account. Use the subject line: Extra Domain Filters data deletion request.",
+                    'Email us at the address in <a href="/support/#contact">Support\'s contact details</a>, from the email address used for your Extra Domain Filters account. Use the subject line: Extra Domain Filters data deletion request.',
                     "Include the account email address and, if relevant, any shared-search links you created. Do not include your password, recovery codes, OAuth tokens or other credentials in an email.",
                 ],
             },
@@ -441,7 +438,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 title: "What a verified request covers",
                 body: [
                     "A verified request can cover the Firebase Authentication account, synced Firestore settings, saved-search records, blacklist records, owned shared-search records where identifiable, and eligible telemetry held by the service. Some records may remain temporarily in backups or provider systems before being overwritten under their normal retention processes.",
-                    "Uninstalling the extension or using Chrome's extension-data controls removes data stored locally in Chrome on that device. It does not automatically remove cloud-synced data, so <a href=\"/support/#contact\">contact us</a> if you also want the account and synced data deleted.",
+                    'Uninstalling the extension or using Chrome\'s extension-data controls removes data stored locally in Chrome on that device. It does not automatically remove cloud-synced data, so <a href="/support/#contact">contact us</a> if you also want the account and synced data deleted.',
                 ],
             },
             {
@@ -455,7 +452,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 id: "contact",
                 title: "Contact",
                 body: [
-                    "For questions about a deletion request, contact Niclas Rogulski using the <a href=\"/support/#contact\">contact details on the Support page</a>.",
+                    'For questions about a deletion request, contact Niclas Rogulski using the <a href="/support/#contact">contact details on the Support page</a>.',
                 ],
             },
         ],

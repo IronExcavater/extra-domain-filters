@@ -1,11 +1,6 @@
 {
     "$schema": "./node_modules/oxlint/configuration_schema.json",
-    "plugins": [
-        "typescript",
-        "unicorn",
-        "oxc",
-        "import"
-    ],
+    "plugins": ["typescript", "unicorn", "oxc", "import"],
     "categories": {
         "correctness": "error"
     },
@@ -28,12 +23,6 @@
     "env": {
         "builtin": true
     },
-    "ignorePatterns": [
-        "**/dist/**",
-        "**/.output/**",
-        "**/.wxt/**"
-    ],
-    "jsPlugins": [
-        "eslint-plugin-compat"
-    ]
+    "ignorePatterns": ["**/dist/**", "**/.output/**", "**/.wxt/**"],
+    "jsPlugins": ["eslint-plugin-compat"]
 }

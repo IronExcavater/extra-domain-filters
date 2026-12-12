@@ -14,17 +14,16 @@ const claimScope = createClaimTracker<Element>();
 // The `pill-clear-button` substring matches Domain's generated CSS-module class name
 // (e.g. "PillClearButton-abc123") — brittle if Domain's build tooling changes its class
 // naming scheme, but there's no stable data-testid/aria-label alternative for this button today.
-const clearSelector = [
-    'button[aria-label="Clear all filter selections"]',
-    'button[class*="pill-clear-button"]',
-].join(', ');
+const clearSelector = ['button[aria-label="Clear all filter selections"]', 'button[class*="pill-clear-button"]'].join(
+    ", ",
+);
 
 const submitSelector = [
     'button[data-testid="submit-button"]',
     'button[type="submit"]',
     'button[aria-label*="Search" i]',
     'button[aria-label*="Apply" i]',
-].join(', ');
+].join(", ");
 
 export async function createDraftProperty<K extends PropertyKind>(
     element: Element,
@@ -89,29 +88,33 @@ function bindScope(scope: Element, drafts: Set<DraftEntry>): void {
         for (const draft of drafts) void draft.commit().catch(ignoreDraftError);
     };
 
-    scope.addEventListener('click', event => {
-        const target = event.target;
-        if (!(target instanceof Element)) return;
+    scope.addEventListener(
+        "click",
+        event => {
+            const target = event.target;
+            if (!(target instanceof Element)) return;
 
-        if (target.closest(submitSelector)) {
-            commit();
-            return;
-        }
+            if (target.closest(submitSelector)) {
+                commit();
+                return;
+            }
 
-        if (target.closest(clearSelector)) {
-            for (const draft of drafts) void draft.reset().catch(ignoreDraftError);
-        }
-    }, { capture: true });
+            if (target.closest(clearSelector)) {
+                for (const draft of drafts) void draft.reset().catch(ignoreDraftError);
+            }
+        },
+        { capture: true },
+    );
 
-    scope.addEventListener('submit', commit, { capture: true });
+    scope.addEventListener("submit", commit, { capture: true });
 
-    if (scope instanceof HTMLElement && scope.getAttribute('role') === 'dialog') {
+    if (scope instanceof HTMLElement && scope.getAttribute("role") === "dialog") {
         const observer = new MutationObserver(() => {
-            if (scope.getAttribute('aria-hidden') !== 'true') return;
+            if (scope.getAttribute("aria-hidden") !== "true") return;
 
             for (const draft of drafts) void draft.restore().catch(ignoreDraftError);
         });
 
-        observer.observe(scope, { attributes: true, attributeFilter: ['aria-hidden'] });
+        observer.observe(scope, { attributes: true, attributeFilter: ["aria-hidden"] });
     }
 }

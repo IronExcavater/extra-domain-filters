@@ -19,7 +19,10 @@ let creatingDocument: Promise<void> | undefined;
 let activeFlow: Promise<Record<string, unknown>> | undefined;
 
 export class AuthBridgeError extends Error {
-    constructor(message: string, readonly code?: string) {
+    constructor(
+        message: string,
+        readonly code?: string,
+    ) {
         super(message);
         this.name = "AuthBridgeError";
     }
@@ -36,13 +39,15 @@ async function hasOffscreenDocument(): Promise<boolean> {
 
 async function ensureOffscreenDocument(): Promise<void> {
     if (await hasOffscreenDocument()) return;
-    creatingDocument ??= browser.offscreen.createDocument({
-        justification: `Complete federated authentication through ${new URL(bridgeUrl).host}.`,
-        reasons: [browser.offscreen.Reason.IFRAME_SCRIPTING],
-        url: OFFSCREEN_PATH,
-    }).finally(() => {
-        creatingDocument = undefined;
-    });
+    creatingDocument ??= browser.offscreen
+        .createDocument({
+            justification: `Complete federated authentication through ${new URL(bridgeUrl).host}.`,
+            reasons: [browser.offscreen.Reason.IFRAME_SCRIPTING],
+            url: OFFSCREEN_PATH,
+        })
+        .finally(() => {
+            creatingDocument = undefined;
+        });
     await creatingDocument;
 }
 
@@ -101,12 +106,19 @@ async function runTabFlow(provider: FederatedAuthProvider): Promise<Record<strin
             };
             const onRemoved = (tabId: number): void => {
                 if (tabId !== tab.id) return;
-                finish(() => reject(new AuthBridgeError(
-                    "The sign-in tab was closed before sign-in finished.",
-                    "auth/popup-closed-by-user",
-                )));
+                finish(() =>
+                    reject(
+                        new AuthBridgeError(
+                            "The sign-in tab was closed before sign-in finished.",
+                            "auth/popup-closed-by-user",
+                        ),
+                    ),
+                );
             };
-            const timer = setTimeout(() => finish(() => reject(new AuthBridgeError("Sign-in timed out. Please try again."))), TAB_FLOW_TIMEOUT_MS);
+            const timer = setTimeout(
+                () => finish(() => reject(new AuthBridgeError("Sign-in timed out. Please try again."))),
+                TAB_FLOW_TIMEOUT_MS,
+            );
             browser.runtime.onMessage.addListener(onMessage);
             browser.tabs.onRemoved.addListener(onRemoved);
         });
@@ -123,8 +135,10 @@ async function runTabFlow(provider: FederatedAuthProvider): Promise<Record<strin
  * sign-in page knows), otherwise the sign-in tab.
  */
 function canUseOffscreen(): boolean {
-    return browser.offscreen !== undefined
-        && isAllowedExtensionOrigin(new URL(browser.runtime.getURL("/popup.html")).origin, mode);
+    return (
+        browser.offscreen !== undefined &&
+        isAllowedExtensionOrigin(new URL(browser.runtime.getURL("/popup.html")).origin, mode)
+    );
 }
 
 export function getAuthBridgeCredential(provider: FederatedAuthProvider): Promise<Record<string, unknown>> {

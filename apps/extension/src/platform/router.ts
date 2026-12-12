@@ -73,16 +73,8 @@ export interface Router {
     stop(): void;
 }
 
-export function createRouter(
-    routes: readonly Route[],
-    logger: Logger,
-): Router {
-    const routeLoggers = new Map(
-        routes.map(route => [
-            route.id,
-            logger.child(route.id),
-        ]),
-    );
+export function createRouter(routes: readonly Route[], logger: Logger): Router {
+    const routeLoggers = new Map(routes.map(route => [route.id, logger.child(route.id)]));
 
     let lifecycleScope: LifecycleScope | undefined;
     let activeScope: LifecycleScope | undefined;

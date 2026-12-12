@@ -130,12 +130,14 @@ export async function createRangeControl(
     field.className = "edf-filter-range-field";
     field.append(input);
     section.append(field);
-    await property.bindTwoWay(createSliderProperty(input, {
-        label: output,
-        max: config.max,
-        min: config.min,
-        snap: config.snap,
-    }));
+    await property.bindTwoWay(
+        createSliderProperty(input, {
+            label: output,
+            max: config.max,
+            min: config.min,
+            snap: config.snap,
+        }),
+    );
     return section;
 }
 

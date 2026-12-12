@@ -35,11 +35,15 @@ function createSettingsTab(context: PageContext): HTMLLIElement {
     item.dataset.extraDomainFiltersSettingsTab = "true";
     button.type = "button";
     button.textContent = "Extension preferences";
-    button.addEventListener("click", () => {
-        const url = new URL(window.location.href);
-        url.searchParams.set(SETTINGS_QUERY, SETTINGS_VALUE);
-        history.pushState({}, "", url);
-    }, { signal: context.signal });
+    button.addEventListener(
+        "click",
+        () => {
+            const url = new URL(window.location.href);
+            url.searchParams.set(SETTINGS_QUERY, SETTINGS_VALUE);
+            history.pushState({}, "", url);
+        },
+        { signal: context.signal },
+    );
     item.append(button);
     return item;
 }
@@ -69,14 +73,18 @@ function injectSettingsTab(context: PageContext): void {
 
     const tab = createSettingsTab(context);
     hosts.navigationList.append(tab);
-    hosts.navigationList.addEventListener("click", event => {
-        const target = event.target;
-        if (!(target instanceof Element) || target.closest(TAB_SELECTOR)) return;
-        const url = new URL(window.location.href);
-        if (!url.searchParams.has(SETTINGS_QUERY)) return;
-        url.searchParams.delete(SETTINGS_QUERY);
-        history.pushState({}, "", url);
-    }, { signal: context.signal });
+    hosts.navigationList.addEventListener(
+        "click",
+        event => {
+            const target = event.target;
+            if (!(target instanceof Element) || target.closest(TAB_SELECTOR)) return;
+            const url = new URL(window.location.href);
+            if (!url.searchParams.has(SETTINGS_QUERY)) return;
+            url.searchParams.delete(SETTINGS_QUERY);
+            history.pushState({}, "", url);
+        },
+        { signal: context.signal },
+    );
     updateTabState();
 }
 
@@ -88,15 +96,19 @@ function mountStandaloneSettings(context: PageContext): void {
     if (!isSettingsView()) return;
     const main = document.querySelector<HTMLElement>("main") ?? document.body;
     const panel = markOwned(document.createElement("div"), "profile-settings");
-    const replaced = [...main.children].filter((child): child is HTMLElement =>
-        child instanceof HTMLElement && !isOwnedNode(child));
+    const replaced = [...main.children].filter(
+        (child): child is HTMLElement => child instanceof HTMLElement && !isOwnedNode(child),
+    );
 
     panel.className = "edf-settings-panel edf-settings-standalone";
     panel.dataset.extraDomainFiltersSettings = "true";
-    replaced.forEach(child => { child.dataset.edfReplaced = "true"; });
+    replaced.forEach(child => {
+        child.dataset.edfReplaced = "true";
+    });
     main.prepend(panel);
-    void renderSettings(panel, context.signal)
-        .catch(error => context.logger.warn("Could not render extension preferences", error));
+    void renderSettings(panel, context.signal).catch(error =>
+        context.logger.warn("Could not render extension preferences", error),
+    );
     context.scope.add(() => {
         panel.remove();
         replaced.forEach(child => delete child.dataset.edfReplaced);
@@ -130,9 +142,7 @@ export async function mountProfileSettings(context: PageContext): Promise<void> 
         resolve: () => {
             if (!isSettingsView()) return undefined;
             const hosts = findDomainProfileHosts();
-            return hosts
-                ? { host: hosts.contentHost, native: hosts.nativeContent }
-                : undefined;
+            return hosts ? { host: hosts.contentHost, native: hosts.nativeContent } : undefined;
         },
     });
 

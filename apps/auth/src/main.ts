@@ -55,8 +55,8 @@ function readCredential(
     return provider === "facebook"
         ? FacebookAuthProvider.credentialFromResult(result)
         : provider === "google"
-            ? GoogleAuthProvider.credentialFromResult(result)
-        : OAuthProvider.credentialFromResult(result);
+          ? GoogleAuthProvider.credentialFromResult(result)
+          : OAuthProvider.credentialFromResult(result);
 }
 
 function send(target: Window, origin: string, response: AuthResponse): void {
@@ -66,7 +66,11 @@ function send(target: Window, origin: string, response: AuthResponse): void {
 /** Signs in with the provider's popup and returns the credential for the extension to reuse. */
 async function authenticate(request: AuthPageRequest): Promise<AuthResponse> {
     if (!auth) {
-        return { message: "Firebase is not configured on the hosted authentication bridge.", ok: false, requestId: request.requestId };
+        return {
+            message: "Firebase is not configured on the hosted authentication bridge.",
+            ok: false,
+            requestId: request.requestId,
+        };
     }
     try {
         await setPersistence(auth, inMemoryPersistence);
@@ -76,9 +80,10 @@ async function authenticate(request: AuthPageRequest): Promise<AuthResponse> {
         return { credential: credential.toJSON() as Record<string, unknown>, ok: true, requestId: request.requestId };
     } catch (error) {
         return {
-            code: error && typeof error === "object" && "code" in error && typeof error.code === "string"
-                ? error.code
-                : undefined,
+            code:
+                error && typeof error === "object" && "code" in error && typeof error.code === "string"
+                    ? error.code
+                    : undefined,
             message: error instanceof Error ? error.message : "Login did not complete.",
             ok: false,
             requestId: request.requestId,
@@ -122,7 +127,10 @@ function startTabFlow(params: URLSearchParams): boolean {
         button.disabled = true;
         status.textContent = `Finish signing in with ${name} in the window that opened.`;
         const response = await authenticate({ provider, requestId: state, type: "federated-auth:start" });
-        window.postMessage({ response, type: "federated-auth:tab-result" } satisfies TabAuthResult, window.location.origin);
+        window.postMessage(
+            { response, type: "federated-auth:tab-result" } satisfies TabAuthResult,
+            window.location.origin,
+        );
         if (response.ok) {
             status.textContent = "You're signed in. This tab closes by itself.";
         } else {
@@ -137,9 +145,12 @@ function startTabFlow(params: URLSearchParams): boolean {
 startTabFlow(new URLSearchParams(window.location.search));
 
 window.addEventListener("message", event => {
-    if (event.source !== window.parent
-        || !isAllowedExtensionOrigin(event.origin, runtime.mode)
-        || !isAuthPageRequest(event.data)) return;
+    if (
+        event.source !== window.parent ||
+        !isAllowedExtensionOrigin(event.origin, runtime.mode) ||
+        !isAuthPageRequest(event.data)
+    )
+        return;
     void handleAuth(event.data, window.parent, event.origin);
 });
 

@@ -107,7 +107,10 @@
     height: 34px;
     line-height: 20px;
     padding: 0 12px 0 10px;
-    transition: background-color 0.2s linear, border-color 0.2s linear, color 0.2s linear;
+    transition:
+        background-color 0.2s linear,
+        border-color 0.2s linear,
+        color 0.2s linear;
 }
 
 .edf-toast-action svg {
@@ -179,7 +182,6 @@
     background: var(--edf-color-surface-muted, #f6f7f5);
     color: var(--edf-color-heading, #131212);
 }
-
 
 .edf-toast-close-icon {
     height: 18px;

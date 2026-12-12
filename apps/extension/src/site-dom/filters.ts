@@ -20,25 +20,26 @@ const FILTER_ACTION_ANCHOR_SELECTOR = [
 
 export function findDomainFilterHosts(root: ParentNode = document): DomainFilterHosts {
     return {
-        featureSections: [...root.querySelectorAll<HTMLElement>(
-            '[data-testid="dynamic-search-filters__feature-options"]',
-        )],
-        keywordSections: [...root.querySelectorAll<HTMLDivElement>(
-            '[data-testid="dynamic-search-filters__keywords"]',
-        )],
-        priceSections: [...root.querySelectorAll<HTMLDivElement>(
-            '[data-testid="dynamic-search-filters__price-range"]',
-        )],
-        propertyTypeSections: [...root.querySelectorAll<HTMLDivElement>(
-            '[data-testid="dynamic-search-filters__property-types"]',
-        )],
+        featureSections: [
+            ...root.querySelectorAll<HTMLElement>('[data-testid="dynamic-search-filters__feature-options"]'),
+        ],
+        keywordSections: [...root.querySelectorAll<HTMLDivElement>('[data-testid="dynamic-search-filters__keywords"]')],
+        priceSections: [
+            ...root.querySelectorAll<HTMLDivElement>('[data-testid="dynamic-search-filters__price-range"]'),
+        ],
+        propertyTypeSections: [
+            ...root.querySelectorAll<HTMLDivElement>('[data-testid="dynamic-search-filters__property-types"]'),
+        ],
     };
 }
 
 function findDomainPropertyAlertButton(root: ParentNode = document): HTMLButtonElement | undefined {
-    return root.querySelector<HTMLButtonElement>('button[name="property-alert"]') ??
-        [...root.querySelectorAll<HTMLButtonElement>("button")]
-            .find(button => /^(?:create|edit) alert$/i.test(button.textContent?.trim() ?? ""));
+    return (
+        root.querySelector<HTMLButtonElement>('button[name="property-alert"]') ??
+        [...root.querySelectorAll<HTMLButtonElement>("button")].find(button =>
+            /^(?:create|edit) alert$/i.test(button.textContent?.trim() ?? ""),
+        )
+    );
 }
 
 export function findDomainFilterActionPlacement(root: ParentNode = document): DomainFilterActionPlacement | undefined {
@@ -56,9 +57,7 @@ export function readExcludedPropertyTypes(section: HTMLElement): string[] {
     if (checkboxes.some(checkbox => checkbox.checked && checkbox.name.toLowerCase() === "all")) return [];
 
     const checkedParentNames = new Set(
-        checkboxes
-            .filter(checkbox => checkbox.value === "" && checkbox.checked)
-            .map(checkbox => checkbox.name),
+        checkboxes.filter(checkbox => checkbox.value === "" && checkbox.checked).map(checkbox => checkbox.name),
     );
 
     return checkboxes

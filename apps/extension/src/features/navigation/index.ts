@@ -62,9 +62,9 @@ export function enableNavigationChevronAnimation(context: PageContext): void {
                 menuVisualStates.delete(binding.identity);
                 delete binding.carrier.dataset.edfNavigationOpen;
                 delete binding.carrier.dataset.edfNavigationReady;
-                binding.carrier.querySelectorAll<SVGElement>(
-                    '[data-edf-navigation-chevron="true"]',
-                ).forEach(chevron => delete chevron.dataset.edfNavigationChevron);
+                binding.carrier
+                    .querySelectorAll<SVGElement>('[data-edf-navigation-chevron="true"]')
+                    .forEach(chevron => delete chevron.dataset.edfNavigationChevron);
             });
         }
     };
@@ -126,13 +126,9 @@ export function enableStickyHeader(context: PageContext): void {
         if (placeholder && placeholder.style.height !== `${height}px`) placeholder.style.height = `${height}px`;
 
         const candidates = new Set<HTMLElement>();
-        const agencyBar = document.querySelector<HTMLElement>(
-            '[data-testid="listing-details__agency-sticky-header"]',
-        );
+        const agencyBar = document.querySelector<HTMLElement>('[data-testid="listing-details__agency-sticky-header"]');
         if (agencyBar) candidates.add(agencyBar);
-        for (const seed of document.querySelectorAll<HTMLElement>(
-            '[role="tablist"], [data-testid*="sticky" i]',
-        )) {
+        for (const seed of document.querySelectorAll<HTMLElement>('[role="tablist"], [data-testid*="sticky" i]')) {
             const bar = findStickyAncestor(seed);
             if (bar) candidates.add(bar);
         }
@@ -206,8 +202,9 @@ export function enableStickyHeader(context: PageContext): void {
         // flow. Becoming "stuck" then changes nothing about layout, so the page (and its
         // scrollbar) never jumps the way switching sticky → fixed mid-scroll did.
         const style = getComputedStyle(nextHost);
-        const height = Math.ceil(nextHost.getBoundingClientRect().height +
-            parseFloat(style.marginTop) + parseFloat(style.marginBottom));
+        const height = Math.ceil(
+            nextHost.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom),
+        );
         placeholder = markOwned(document.createElement("span"), "sticky-placeholder");
         placeholder.ariaHidden = "true";
         placeholder.style.cssText = `display:block;height:${height}px;margin:0;pointer-events:none;`;
@@ -224,10 +221,13 @@ export function enableStickyHeader(context: PageContext): void {
     // The placeholder goes into Domain's server-rendered header markup; adding it before React
     // hydrates makes React adopt it. At the top of the page the switch is invisible anyway.
     let hydrated = false;
-    void waitForHydration(context.signal).then(() => {
-        hydrated = true;
-        reconcile();
-    }, () => undefined);
+    void waitForHydration(context.signal).then(
+        () => {
+            hydrated = true;
+            reconcile();
+        },
+        () => undefined,
+    );
     onBodyMutations(() => {
         if (!hydrated) return;
         reconcile();

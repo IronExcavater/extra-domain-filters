@@ -55,11 +55,12 @@ function applySize(size: PopupSize): void {
 }
 
 function createHandleIcon(handle: HandleInfo): SVGSVGElement {
-    const render = handle.name === "bottom-left"
-        ? replaceWithGripCornerIcon
-        : handle.name === "bottom"
-            ? replaceWithGripHorizontalIcon
-            : replaceWithGripVerticalIcon;
+    const render =
+        handle.name === "bottom-left"
+            ? replaceWithGripCornerIcon
+            : handle.name === "bottom"
+              ? replaceWithGripHorizontalIcon
+              : replaceWithGripVerticalIcon;
     const icon = createSvgIcon(render, "edf-popup-resize-handle-icon");
 
     // GripCorner points bottom-right in its source asset; rotate it to point bottom-left,

@@ -278,7 +278,10 @@
     gap: 8px;
     height: 38px;
     padding: 0 14px 0 12px;
-    transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        opacity 150ms ease;
 }
 
 .edf-settings-provider:disabled {
@@ -483,7 +486,11 @@
     line-height: 20px;
     max-width: 100%;
     min-height: 34px;
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease,
+        opacity 150ms ease;
 }
 
 .edf-filters-chip[data-selected="true"] {
@@ -518,12 +525,13 @@ button.edf-filters-chip-label {
     cursor: pointer;
 }
 
-
 .edf-filters-chip-check {
     flex: 0 0 auto;
     height: 14px;
     margin-left: -4px;
-    transition: width 150ms ease, opacity 150ms ease;
+    transition:
+        width 150ms ease,
+        opacity 150ms ease;
     width: 0;
 }
 
@@ -551,7 +559,9 @@ button.edf-filters-chip-label {
     margin-right: 4px;
     opacity: 0.6;
     padding: 0;
-    transition: opacity 150ms ease, background-color 150ms ease;
+    transition:
+        opacity 150ms ease,
+        background-color 150ms ease;
 }
 
 .edf-filters-chip-remove .domain-icon {
@@ -609,7 +619,9 @@ button.edf-filters-chip-label {
     gap: 4px;
     height: 38px;
     padding: 0 14px 0 10px;
-    transition: background-color 150ms ease, border-color 150ms ease;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
 }
 
 .edf-filters-add .domain-icon {

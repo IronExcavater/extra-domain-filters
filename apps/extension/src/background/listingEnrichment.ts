@@ -1,9 +1,6 @@
 import { browser } from "wxt/browser";
 import { cacheListing, getCachedListingEntries } from "../domain/listings/cache";
-import {
-    enrichListingSnapshot,
-    type ListingEnrichmentStatus,
-} from "../domain/listings/detail";
+import { enrichListingSnapshot, type ListingEnrichmentStatus } from "../domain/listings/detail";
 import {
     ENRICHMENT_ALARM_DELAY_MS,
     ENRICHMENT_BLOCK_DURATION_MS,
@@ -15,11 +12,7 @@ import {
 import { normalizeListingUrl } from "../domain/listings/url";
 import type { ListingSnapshot } from "../domain/matching";
 import { getSettings } from "../state/settings";
-import {
-    compactEnrichmentStore,
-    updateEnrichmentStore,
-    type EnrichmentQueueEntry,
-} from "./listingEnrichmentStore";
+import { compactEnrichmentStore, updateEnrichmentStore, type EnrichmentQueueEntry } from "./listingEnrichmentStore";
 
 const ALARM_NAME = "extra-domain-filters-listing-enrichment";
 let draining = false;
@@ -112,9 +105,7 @@ async function claimReadyEntries(): Promise<ReadyEntries> {
         }
 
         const leaseUntil = now + limits.timeoutMs + limits.minSpacingMs;
-        const ready = current.queue
-            .filter(entry => entry.nextAttemptAt <= now)
-            .slice(0, limits.concurrency);
+        const ready = current.queue.filter(entry => entry.nextAttemptAt <= now).slice(0, limits.concurrency);
         entries = ready.map(entry => ({ ...entry, leaseId: crypto.randomUUID() }));
         const leaseIds = new Map(entries.map(entry => [normalizeListingUrl(entry.listing.url), entry.leaseId]));
 
@@ -150,9 +141,10 @@ async function settleEntry(
     const now = Date.now();
     await updateEnrichmentStore(store => {
         const current = compactEnrichmentStore(store, now);
-        const index = current.queue.findIndex(candidate =>
-            normalizeListingUrl(candidate.listing.url) === normalizeListingUrl(entry.listing.url) &&
-            candidate.leaseId === entry.leaseId,
+        const index = current.queue.findIndex(
+            candidate =>
+                normalizeListingUrl(candidate.listing.url) === normalizeListingUrl(entry.listing.url) &&
+                candidate.leaseId === entry.leaseId,
         );
         if (index === -1) return current;
 
@@ -179,11 +171,7 @@ async function settleEntry(
     });
 }
 
-async function enrichEntry(
-    entry: EnrichmentQueueEntry,
-    index: number,
-    limits: EnrichmentQueueLimits,
-): Promise<void> {
+async function enrichEntry(entry: EnrichmentQueueEntry, index: number, limits: EnrichmentQueueLimits): Promise<void> {
     if (index > 0) await new Promise(resolve => setTimeout(resolve, limits.minSpacingMs * index));
 
     const controller = new AbortController();

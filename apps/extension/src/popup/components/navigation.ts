@@ -166,7 +166,10 @@ function formatCheckedAt(checkedAt: number | undefined): string {
 type DomainState = "connected" | "offline" | "signed-out" | "syncing";
 
 /** Domain sync, as the menu's first row: what it says, a note, and its icon. */
-function describeDomain(session: DomainSessionState, syncing: boolean): {
+function describeDomain(
+    session: DomainSessionState,
+    syncing: boolean,
+): {
     icon: IconRenderer;
     label: string;
     note?: string;
@@ -174,7 +177,12 @@ function describeDomain(session: DomainSessionState, syncing: boolean): {
 } {
     if (syncing) return { icon: replaceWithSyncIcon, label: "Syncing with Domain\u2026", state: "syncing" };
     if (session.status === "signed-in") {
-        return { icon: replaceWithConnectedIcon, label: "Synced with Domain", note: formatCheckedAt(session.checkedAt), state: "connected" };
+        return {
+            icon: replaceWithConnectedIcon,
+            label: "Synced with Domain",
+            note: formatCheckedAt(session.checkedAt),
+            state: "connected",
+        };
     }
     if (session.status === "signed-out") {
         return { icon: replaceWithDisconnectedIcon, label: "Sign in to Domain", note: "to sync", state: "signed-out" };
@@ -231,9 +239,13 @@ export function createNavigation(options: NavigationOptions): Navigation {
     navigation.append(...tabs);
 
     account.className = "edf-popup-account";
-    document.addEventListener("pointerdown", event => {
-        if (open && !account.contains(event.target as Node)) setOpen(false);
-    }, { capture: true });
+    document.addEventListener(
+        "pointerdown",
+        event => {
+            if (open && !account.contains(event.target as Node)) setOpen(false);
+        },
+        { capture: true },
+    );
     document.addEventListener("keydown", event => {
         if (event.key === "Escape" && open) setOpen(false);
     });
@@ -254,32 +266,41 @@ export function createNavigation(options: NavigationOptions): Navigation {
         const identity = data.account ? createIdentity(data.account) : undefined;
         if (identity) items.push(identity);
         const domain = describeDomain(data.domainSession, syncing);
-        const domainItem = createMenuItem(domain.label, domain.icon, () => {
-            if (domain.state === "signed-out") {
-                void browser.tabs.create({ url: DOMAIN_SIGN_IN_URL });
-                setOpen(false);
-            } else {
-                options.onSyncDomain();
-            }
-        }, domain.note);
+        const domainItem = createMenuItem(
+            domain.label,
+            domain.icon,
+            () => {
+                if (domain.state === "signed-out") {
+                    void browser.tabs.create({ url: DOMAIN_SIGN_IN_URL });
+                    setOpen(false);
+                } else {
+                    options.onSyncDomain();
+                }
+            },
+            domain.note,
+        );
         domainItem.classList.add("edf-popup-domain-item");
         domainItem.dataset.state = domain.state;
         domainItem.disabled = domain.state === "syncing";
         const domainDivider = document.createElement("hr");
         domainDivider.className = "edf-popup-account-menu-divider";
         items.push(domainItem, domainDivider);
-        items.push(createMenuItem(
-            "My searches",
-            replaceWithPopupSavedSearchIcon,
-            () => closeAndNavigate("saved-searches"),
-            data.savedSearches.length,
-            activeView === "saved-searches",
-        ));
+        items.push(
+            createMenuItem(
+                "My searches",
+                replaceWithPopupSavedSearchIcon,
+                () => closeAndNavigate("saved-searches"),
+                data.savedSearches.length,
+                activeView === "saved-searches",
+            ),
+        );
         if (data.domainSession.status === "signed-in") {
-            items.push(createMenuItem("Shortlist", replaceWithPopupStarIcon, () => {
-                void browser.tabs.create({ url: "https://www.domain.com.au/user/shortlist" });
-                setOpen(false);
-            }));
+            items.push(
+                createMenuItem("Shortlist", replaceWithPopupStarIcon, () => {
+                    void browser.tabs.create({ url: "https://www.domain.com.au/user/shortlist" });
+                    setOpen(false);
+                }),
+            );
         }
         items.push(
             createMenuItem(
@@ -305,23 +326,27 @@ export function createNavigation(options: NavigationOptions): Navigation {
             ),
         );
 
-        const sessionItem = createMenuItem(signedIn ? "Log out of sync" : "Sign in to sync", replaceWithPopupDoorIcon, async () => {
-            if (!signedIn) {
-                closeAndNavigate("login");
-                return;
-            }
-            sessionItem.disabled = true;
-            try {
-                await signOut();
-                setOpen(false);
-                showPopupToast("Logged out");
-                options.onSessionChange();
-            } catch (error) {
-                showPopupToast(error instanceof Error ? error.message : "Unable to sign out.");
-            } finally {
-                sessionItem.disabled = false;
-            }
-        });
+        const sessionItem = createMenuItem(
+            signedIn ? "Log out of sync" : "Sign in to sync",
+            replaceWithPopupDoorIcon,
+            async () => {
+                if (!signedIn) {
+                    closeAndNavigate("login");
+                    return;
+                }
+                sessionItem.disabled = true;
+                try {
+                    await signOut();
+                    setOpen(false);
+                    showPopupToast("Logged out");
+                    options.onSessionChange();
+                } catch (error) {
+                    showPopupToast(error instanceof Error ? error.message : "Unable to sign out.");
+                } finally {
+                    sessionItem.disabled = false;
+                }
+            },
+        );
         sessionItem.disabled = data.account?.status === "unavailable";
         const divider = document.createElement("hr");
         divider.className = "edf-popup-account-menu-divider";
@@ -344,17 +369,20 @@ export function createNavigation(options: NavigationOptions): Navigation {
             if (previous && next && previous !== next) slideUnderline(previous, next);
 
             const user = data.account;
-            const nextTriggerKey = user?.status === "signed-in"
-                ? `avatar:${user.profile?.photoUrl ?? user.profile?.displayName ?? user.profile?.email ?? ""}`
-                : "signed-out";
+            const nextTriggerKey =
+                user?.status === "signed-in"
+                    ? `avatar:${user.profile?.photoUrl ?? user.profile?.displayName ?? user.profile?.email ?? ""}`
+                    : "signed-out";
             if (nextTriggerKey !== triggerKey) {
                 triggerKey = nextTriggerKey;
                 trigger.replaceChildren(createAvatar(user), chevron);
             }
 
             // The avatar carries a dot while Domain needs attention (signed out, unreachable).
-            trigger.dataset.domainAttention = String(data.domainSession.status === "signed-out"
-                || (data.domainSession.status === "unavailable" && data.domainSession.checkedAt !== undefined));
+            trigger.dataset.domainAttention = String(
+                data.domainSession.status === "signed-out" ||
+                    (data.domainSession.status === "unavailable" && data.domainSession.checkedAt !== undefined),
+            );
             lastState = state;
             renderMenu(state);
         },

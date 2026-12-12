@@ -53,15 +53,39 @@ function ticks(items: readonly string[]): string {
  * that page, as the real popup would. Positions are fractions of the capture.
  */
 const HERO_TABS = [
-    { label: "My Searches", left: 50.8, width: 14.4, shot: "saved-searches", alt: "Your saved searches, each with its new listings and email alerts" },
-    { label: "Filters", left: 66.4, width: 8.4, shot: "filters", alt: "Filters: could-haves such as a pool, a gym and a dishwasher" },
-    { label: "Blacklist", left: 76.2, width: 10, shot: "blacklist", alt: "Your blacklist, with tabs for properties, agencies and agents" },
+    {
+        label: "My Searches",
+        left: 50.8,
+        width: 14.4,
+        shot: "saved-searches",
+        alt: "Your saved searches, each with its new listings and email alerts",
+    },
+    {
+        label: "Filters",
+        left: 66.4,
+        width: 8.4,
+        shot: "filters",
+        alt: "Filters: could-haves such as a pool, a gym and a dishwasher",
+    },
+    {
+        label: "Blacklist",
+        left: 76.2,
+        width: 10,
+        shot: "blacklist",
+        alt: "Your blacklist, with tabs for properties, agencies and agents",
+    },
 ] as const;
 
 /** The hero's picture: Domain in the address bar, and the popup open under the extension's button. */
 function heroArt(): string {
-    const shots = HERO_TABS.map(tab => `<img src="${SHOTS[tab.shot]}" alt="${tab.alt}" width="760" height="600" data-hero-shot="${tab.shot}"${tab.shot === "filters" ? ' data-active fetchpriority="high"' : ' loading="lazy"'}>`).join("");
-    const tabs = HERO_TABS.map(tab => `<button class="site-hero-tab" type="button" role="tab" aria-selected="${tab.shot === "filters"}" data-hero-tab="${tab.shot}" style="left:${tab.left}%;width:${tab.width}%"><span class="site-visually-hidden">${tab.label}</span></button>`).join("");
+    const shots = HERO_TABS.map(
+        tab =>
+            `<img src="${SHOTS[tab.shot]}" alt="${tab.alt}" width="760" height="600" data-hero-shot="${tab.shot}"${tab.shot === "filters" ? ' data-active fetchpriority="high"' : ' loading="lazy"'}>`,
+    ).join("");
+    const tabs = HERO_TABS.map(
+        tab =>
+            `<button class="site-hero-tab" type="button" role="tab" aria-selected="${tab.shot === "filters"}" data-hero-tab="${tab.shot}" style="left:${tab.left}%;width:${tab.width}%"><span class="site-visually-hidden">${tab.label}</span></button>`,
+    ).join("");
     return `
         <div class="site-hero-art">
             <div class="site-toolbar" aria-hidden="true">
@@ -96,7 +120,9 @@ function hero(): string {
 
 /** The toolbar popup: pick a feature to read its details and see its page in the popup. */
 function tour(): string {
-    const items = features.map((feature, index) => `
+    const items = features
+        .map(
+            (feature, index) => `
         <li class="site-tour-item"${index === 0 ? " data-active" : ""}>
             <button class="site-tour-button" type="button" aria-expanded="${index === 0}" aria-controls="tour-${feature.id}" data-tour="${feature.id}">
                 <span class="site-tour-icon">${ICONS[feature.icon]}</span>
@@ -104,9 +130,15 @@ function tour(): string {
                 ${CHEVRON}
             </button>
             <div class="site-tour-detail" id="tour-${feature.id}"><div>${ticks(feature.bullets)}</div></div>
-        </li>`).join("");
-    const shots = features.map((feature, index) => `
-        <img src="${SHOTS[feature.shot]}" alt="${feature.alt}" width="760" height="600" loading="lazy" decoding="async" data-shot="${feature.id}"${index === 0 ? " data-active" : ""}>`).join("");
+        </li>`,
+        )
+        .join("");
+    const shots = features
+        .map(
+            (feature, index) => `
+        <img src="${SHOTS[feature.shot]}" alt="${feature.alt}" width="760" height="600" loading="lazy" decoding="async" data-shot="${feature.id}"${index === 0 ? " data-active" : ""}>`,
+        )
+        .join("");
     return `
         <section class="site-section site-section-mist" id="toolbar">
             <div class="site-shell">
@@ -120,7 +152,8 @@ function tour(): string {
 }
 
 // The extension's could-have tag sparkle (extension: listing-cards/render/preferenceTags.ts).
-const SPARKLE = '<svg viewBox="0 0 16 13" aria-hidden="true"><path fill="currentColor" d="M8 1.5l1.4 3.6 3.6 1.4-3.6 1.4L8 11.5 6.6 7.9 3 6.5l3.6-1.4L8 1.5Z"/></svg>';
+const SPARKLE =
+    '<svg viewBox="0 0 16 13" aria-hidden="true"><path fill="currentColor" d="M8 1.5l1.4 3.6 3.6 1.4-3.6 1.4L8 11.5 6.6 7.9 3 6.5l3.6-1.4L8 1.5Z"/></svg>';
 const CLOSE = icon(closeSvg, "site-icon");
 
 /**
@@ -165,12 +198,16 @@ const PLACE_ART: Record<Place["id"], string> = {
 };
 
 function onDomain(): string {
-    const items = places.map(place => `
+    const items = places
+        .map(
+            place => `
         <li class="site-place">
             <div class="site-place-art site-place-art-${place.id}" aria-hidden="true">${PLACE_ART[place.id]}</div>
             <h3>${place.title}</h3>
             <p>${place.text}</p>
-        </li>`).join("");
+        </li>`,
+        )
+        .join("");
     return `
         <section class="site-section site-shell" id="features">
             <h2 class="site-section-title">Right inside Domain</h2>
@@ -186,13 +223,19 @@ function browsers(): string {
     const visitor = detectBrowser();
     const rows = STORES.map(store => {
         const isCurrent = store === visitor.store;
-        const names = store.browsers.map(item => item.id === visitor.browser.id
-            ? `<strong class="site-store-browser">${item.logo}${item.name}<span class="site-visually-hidden"> (your browser)</span></strong>`
-            : `<span class="site-store-browser">${item.logo}${item.name}</span>`);
+        const names = store.browsers.map(item =>
+            item.id === visitor.browser.id
+                ? `<strong class="site-store-browser">${item.logo}${item.name}<span class="site-visually-hidden"> (your browser)</span></strong>`
+                : `<span class="site-store-browser">${item.logo}${item.name}</span>`,
+        );
         const list = store.others
             ? `${names.join(", ")} ${store.others}`
-            : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
-        const action = store.browsers.some(item => item.id === visitor.browser.id) ? visitor.browser.action : store.browsers[0].action;
+            : names.length > 1
+              ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+              : names[0];
+        const action = store.browsers.some(item => item.id === visitor.browser.id)
+            ? visitor.browser.action
+            : store.browsers[0].action;
         return `
         <li class="site-store"${isCurrent ? " data-current" : ""}>
             <span class="site-store-icon">${store.icon}</span>

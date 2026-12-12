@@ -78,7 +78,7 @@ export const DEFAULT_SETTINGS: Settings = {
         strataMaxDollars: STRATA_MAX,
         couldHaveOptions: DEFAULT_COULD_HAVES.map(option => ({ ...option })),
         couldHaveRuleIds: [],
-        customPreferenceText: '',
+        customPreferenceText: "",
         excludePropertyKeywords: [],
         enabled: {
             couldHaves: true,
@@ -112,21 +112,18 @@ export const DEFAULT_SETTINGS: Settings = {
         analyticsEnabled: true,
         diagnosticsEnabled: true,
     },
-}
+};
 
 const settingsRepository = createStorageRepository<Settings>({
     key: "settings",
     version: 4,
     createDefault: () => structuredClone(DEFAULT_SETTINGS),
-    normalize: value => applyPatch(
-        DEFAULT_SETTINGS,
-        isPlainObject(value) ? value as DeepPartial<Settings> : {},
-    ),
+    normalize: value => applyPatch(DEFAULT_SETTINGS, isPlainObject(value) ? (value as DeepPartial<Settings>) : {}),
     // v3: detail enrichment became on-by-default (it only runs while a text filter is set);
     // the stored `false` from earlier versions was the old default, not a user choice.
     // v4: typed could-haves (one comma-separated string) became ticked options.
     migrate: (value, fromVersion) => {
-        let settings = applyPatch(DEFAULT_SETTINGS, isPlainObject(value) ? value as DeepPartial<Settings> : {});
+        let settings = applyPatch(DEFAULT_SETTINGS, isPlainObject(value) ? (value as DeepPartial<Settings>) : {});
         if (fromVersion < 3) settings = applyPatch(settings, { filters: { enrichListingDetails: true } });
         return migrateCustomCouldHaves(settings);
     },
@@ -163,9 +160,7 @@ export async function updateSettings(patch: DeepPartial<Settings>, current?: Set
 }
 
 function toggleListId(ids: string[], id: string, checked: boolean): string[] {
-    return checked
-        ? [...new Set([...ids, id])]
-        : ids.filter(existing => existing !== id);
+    return checked ? [...new Set([...ids, id])] : ids.filter(existing => existing !== id);
 }
 
 export interface BlacklistEntry {
@@ -185,7 +180,9 @@ export async function addCouldHave(text: string, select = true): Promise<CouldHa
         const exists = settings.filters.couldHaveOptions.some(existing => existing.id === option.id);
         return applyPatch(settings, {
             filters: {
-                couldHaveOptions: exists ? settings.filters.couldHaveOptions : [...settings.filters.couldHaveOptions, option],
+                couldHaveOptions: exists
+                    ? settings.filters.couldHaveOptions
+                    : [...settings.filters.couldHaveOptions, option],
                 couldHaveRuleIds: select
                     ? toggleListId(settings.filters.couldHaveRuleIds, option.id, true)
                     : settings.filters.couldHaveRuleIds,
@@ -196,18 +193,22 @@ export async function addCouldHave(text: string, select = true): Promise<CouldHa
 }
 
 export async function removeCouldHave(id: string): Promise<void> {
-    await settingsRepository.update(settings => applyPatch(settings, {
-        filters: {
-            couldHaveOptions: settings.filters.couldHaveOptions.filter(option => option.id !== id),
-            couldHaveRuleIds: settings.filters.couldHaveRuleIds.filter(existing => existing !== id),
-        },
-    }));
+    await settingsRepository.update(settings =>
+        applyPatch(settings, {
+            filters: {
+                couldHaveOptions: settings.filters.couldHaveOptions.filter(option => option.id !== id),
+                couldHaveRuleIds: settings.filters.couldHaveRuleIds.filter(existing => existing !== id),
+            },
+        }),
+    );
 }
 
 export async function setCouldHaveSelected(id: string, selected: boolean): Promise<void> {
-    await settingsRepository.update(settings => applyPatch(settings, {
-        filters: { couldHaveRuleIds: toggleListId(settings.filters.couldHaveRuleIds, id, selected) },
-    }));
+    await settingsRepository.update(settings =>
+        applyPatch(settings, {
+            filters: { couldHaveRuleIds: toggleListId(settings.filters.couldHaveRuleIds, id, selected) },
+        }),
+    );
 }
 
 /** Back to the built-in list. Ticks on built-ins survive; the user's own could-haves go. */
@@ -224,7 +225,11 @@ export async function resetCouldHaves(): Promise<void> {
 }
 
 export function isDefaultCouldHaveList(options: readonly CouldHaveOption[]): boolean {
-    return options.length === DEFAULT_COULD_HAVES.length &&
-        options.every((option, index) =>
-            option.id === DEFAULT_COULD_HAVES[index].id && option.label === DEFAULT_COULD_HAVES[index].label);
+    return (
+        options.length === DEFAULT_COULD_HAVES.length &&
+        options.every(
+            (option, index) =>
+                option.id === DEFAULT_COULD_HAVES[index].id && option.label === DEFAULT_COULD_HAVES[index].label,
+        )
+    );
 }

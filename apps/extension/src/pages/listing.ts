@@ -1,23 +1,12 @@
-import {
-    addOrReplaceBlacklistEntry,
-    getBlacklist,
-    removeBlacklistUrls,
-} from "../domain/blacklist/store";
+import { addOrReplaceBlacklistEntry, getBlacklist, removeBlacklistUrls } from "../domain/blacklist/store";
 import { matchListing, type BlacklistEntry } from "../domain/matching";
 import { bindListingCards } from "../features/listing-cards";
-import {
-    createBlacklistAction,
-    setBlacklistActionState,
-} from "../features/listing-cards/actions/blacklistAction";
+import { createBlacklistAction, setBlacklistActionState } from "../features/listing-cards/actions/blacklistAction";
 import { enableStickyHeader } from "../features/navigation";
 import { onBodyMutations } from "../dom/bodyMutations";
 import { PageMount } from "../platform/router";
 import { onStorageChange } from "../platform/storage";
-import {
-    consumeInternalShortlistRemoval,
-    isShortlisted,
-    removeFromShortlist,
-} from "../site-dom/shortlist";
+import { consumeInternalShortlistRemoval, isShortlisted, removeFromShortlist } from "../site-dom/shortlist";
 import { getSettings } from "../state/settings";
 
 const SHORTLIST_SELECTOR = [
@@ -59,17 +48,18 @@ function getAddress(): string {
 }
 
 function getThumbnailUrl(): string | undefined {
-    return document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content ??
+    return (
+        document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content ??
         document.querySelector<HTMLImageElement>("img")?.currentSrc ??
-        document.querySelector<HTMLImageElement>("img")?.src;
+        document.querySelector<HTMLImageElement>("img")?.src
+    );
 }
 
 async function isListingBlacklisted(url: string): Promise<boolean> {
-    return matchListing(
-        { url, title: "", text: "" },
-        await getSettings(),
-        await getBlacklist(),
-    ).exclusionReason === "blacklisted";
+    return (
+        matchListing({ url, title: "", text: "" }, await getSettings(), await getBlacklist()).exclusionReason ===
+        "blacklisted"
+    );
 }
 
 async function syncButton(button: HTMLButtonElement, url: string): Promise<void> {
@@ -86,10 +76,12 @@ function findShortlistButtons(): HTMLButtonElement[] {
 function findDetailActionHosts(): { anchor: HTMLElement; appearance: ListingActionAppearance; host: HTMLElement }[] {
     return NATIVE_TOOLBARS.flatMap(({ anchor: selector, appearance }) =>
         [...document.querySelectorAll<HTMLElement>(selector)].flatMap(anchor =>
-            anchor.parentElement ? [{ anchor, appearance, host: anchor.parentElement }] : []));
+            anchor.parentElement ? [{ anchor, appearance, host: anchor.parentElement }] : [],
+        ),
+    );
 }
 
-const mountListingPage: PageMount = async (context) => {
+const mountListingPage: PageMount = async context => {
     enableStickyHeader(context);
     bindListingCards(context, { showBlacklistedView: false });
     const url = `${context.url.origin}${context.url.pathname}`.replace(/\/+$/, "");
@@ -129,13 +121,17 @@ const mountListingPage: PageMount = async (context) => {
     const bindShortlistButton = (shortlistButton: HTMLButtonElement): void => {
         if (boundShortlistButtons.has(shortlistButton)) return;
         boundShortlistButtons.add(shortlistButton);
-        shortlistButton.addEventListener("click", () => {
-            if (consumeInternalShortlistRemoval(shortlistButton)) return;
-            requestAnimationFrame(async () => {
-                if (!isShortlisted(shortlistButton)) return;
-                await removeBlacklistUrls(url);
-            });
-        }, { signal: context.signal });
+        shortlistButton.addEventListener(
+            "click",
+            () => {
+                if (consumeInternalShortlistRemoval(shortlistButton)) return;
+                requestAnimationFrame(async () => {
+                    if (!isShortlisted(shortlistButton)) return;
+                    await removeBlacklistUrls(url);
+                });
+            },
+            { signal: context.signal },
+        );
     };
 
     const reconcile = (): void => {
@@ -159,10 +155,12 @@ const mountListingPage: PageMount = async (context) => {
     onBodyMutations(reconcile, context.signal);
     await Promise.all([...buttons.values()].map(button => syncButton(button, url)));
 
-    context.scope.add(onStorageChange<BlacklistEntry[]>(
-        "blacklist",
-        () => void Promise.all([...buttons.values()].map(button => syncButton(button, url))),
-    ));
+    context.scope.add(
+        onStorageChange<BlacklistEntry[]>(
+            "blacklist",
+            () => void Promise.all([...buttons.values()].map(button => syncButton(button, url))),
+        ),
+    );
     context.scope.add(() => buttons.forEach(button => button.remove()));
 };
 

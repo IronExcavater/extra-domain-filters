@@ -1,6 +1,11 @@
 import { removeBlacklistUrls } from "../../../domain/blacklist/store";
 import { type ExclusionReason } from "../../../domain/matching";
-import { replaceWithEyeIcon, replaceWithEyeOffIcon, replaceWithFilledBinIcon, replaceWithUnbinIcon } from "../../../ui/icons";
+import {
+    replaceWithEyeIcon,
+    replaceWithEyeOffIcon,
+    replaceWithFilledBinIcon,
+    replaceWithUnbinIcon,
+} from "../../../ui/icons";
 import { setTooltipText } from "../../../ui/tooltip";
 import { getBlacklistCardKind, getPropertyCount, getTitle, type BlacklistCardKind } from "../dom/card";
 import { reveal, unreveal } from "./reveal";
@@ -160,8 +165,8 @@ export function setHiddenRowState(
 }
 
 export function getExclusionRow(card: Element): HTMLElement {
-    const existing = card.querySelector<HTMLElement>(`:scope > ${ROW_SELECTOR}`) ??
-        card.querySelector<HTMLElement>(ROW_SELECTOR);
+    const existing =
+        card.querySelector<HTMLElement>(`:scope > ${ROW_SELECTOR}`) ?? card.querySelector<HTMLElement>(ROW_SELECTOR);
     if (existing) return existing;
 
     const row = createHiddenRow();
@@ -184,11 +189,7 @@ export function updateExclusionRow(
     });
 }
 
-export function applyExclusionState(
-    card: Element,
-    button: HTMLButtonElement,
-    reason: ExclusionReason,
-): void {
+export function applyExclusionState(card: Element, button: HTMLButtonElement, reason: ExclusionReason): void {
     const kind: BlacklistCardKind = getBlacklistCardKind(card, button);
     const element = card as HTMLElement;
     const kindClass = `edf-exclusion-kind-${kind}`;

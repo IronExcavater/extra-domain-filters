@@ -1,14 +1,7 @@
 import { markOwned } from "../../dom/ownership";
-import {
-    getBlacklistListing,
-    type BlacklistEntry,
-} from "../../domain/matching";
+import { getBlacklistListing, type BlacklistEntry } from "../../domain/matching";
 import { createSvgIcon } from "../../ui/elements";
-import {
-    replaceWithBathIcon,
-    replaceWithBedIcon,
-    replaceWithParkingIcon,
-} from "../../ui/icons";
+import { replaceWithBathIcon, replaceWithBedIcon, replaceWithParkingIcon } from "../../ui/icons";
 import { createSelectionCheckbox } from "../../ui/selection";
 import { createBlacklistAction } from "../listing-cards/actions/blacklistAction";
 
@@ -21,11 +14,7 @@ export interface BlacklistCardOptions {
     signal?: AbortSignal;
 }
 
-function configureLink(
-    link: HTMLAnchorElement,
-    url: string,
-    openInNewTab: boolean,
-): void {
+function configureLink(link: HTMLAnchorElement, url: string, openInNewTab: boolean): void {
     link.href = url;
     if (!openInNewTab) return;
 
@@ -49,10 +38,7 @@ function createFeature(
     return item;
 }
 
-export function createBlacklistCard(
-    entry: BlacklistEntry,
-    options: BlacklistCardOptions,
-): HTMLElement {
+export function createBlacklistCard(entry: BlacklistEntry, options: BlacklistCardOptions): HTMLElement {
     const listing = getBlacklistListing(entry);
     const active = options.active ?? true;
     const card = document.createElement("article");
@@ -103,11 +89,13 @@ export function createBlacklistCard(
     address.textContent = listing.displayAddress ?? listing.title;
     configureLink(address, listing.url, options.openLinksInNewTab ?? false);
     features.className = "edf-blacklist-card-features";
-    features.append(...[
-        createFeature(listing.features?.bedrooms, "bedrooms", replaceWithBedIcon),
-        createFeature(listing.features?.bathrooms, "bathrooms", replaceWithBathIcon),
-        createFeature(listing.features?.parking, "parking spaces", replaceWithParkingIcon),
-    ].filter((feature): feature is HTMLElement => feature !== undefined));
+    features.append(
+        ...[
+            createFeature(listing.features?.bedrooms, "bedrooms", replaceWithBedIcon),
+            createFeature(listing.features?.bathrooms, "bathrooms", replaceWithBathIcon),
+            createFeature(listing.features?.parking, "parking spaces", replaceWithParkingIcon),
+        ].filter((feature): feature is HTMLElement => feature !== undefined),
+    );
 
     body.append(heading, address);
     if (features.childElementCount > 0) body.append(features);

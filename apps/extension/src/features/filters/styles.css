@@ -237,7 +237,9 @@
     font-size: var(--type-body-size, 16px);
     line-height: var(--type-body-line-height, 24px);
     padding: 8px;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
     width: 100%;
 }
 
@@ -322,7 +324,9 @@
     justify-content: center;
     opacity: 0;
     padding: 0;
-    transition: opacity 150ms ease, background-color 150ms ease;
+    transition:
+        opacity 150ms ease,
+        background-color 150ms ease;
 }
 
 .edf-filter-could-have-remove svg {
@@ -371,7 +375,9 @@
     gap: 4px;
     height: 40px;
     padding: 0 14px 0 10px;
-    transition: background-color 150ms ease, border-color 150ms ease;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
 }
 
 .edf-filter-could-have-add svg {
@@ -508,7 +514,8 @@ article:has(> a[data-testid="recent-search-item"]) > .edf-property-alert-trigger
 }
 
 .edf-recent-search-card > .edf-property-alert-trigger[data-edf-alert-icon-only="true"]:hover,
-article:has(> a[data-testid="recent-search-item"]) > .edf-property-alert-trigger[data-edf-alert-icon-only="true"]:hover {
+article:has(> a[data-testid="recent-search-item"])
+    > .edf-property-alert-trigger[data-edf-alert-icon-only="true"]:hover {
     border-radius: 50%;
 }
 

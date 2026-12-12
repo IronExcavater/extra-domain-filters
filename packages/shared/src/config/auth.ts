@@ -13,9 +13,7 @@ const PRODUCTION_BRIDGE_URL = "https://extra-domain-filters.web.app/auth/";
  * ID; add the Edge Add-ons and Opera add-ons IDs here once those listings exist (Firefox and
  * Safari have no offscreen documents, so they sign in by email instead).
  */
-const PRODUCTION_EXTENSION_ORIGINS: readonly string[] = [
-    "chrome-extension://opblibcobnkicpdjkinngfcbjjnjldkg",
-];
+const PRODUCTION_EXTENSION_ORIGINS: readonly string[] = ["chrome-extension://opblibcobnkicpdjkinngfcbjjnjldkg"];
 const DEVELOPMENT_EXTENSION_ORIGIN = /^chrome-extension:\/\/[a-p]{32}$/;
 
 export interface AuthRuntimeConfig {

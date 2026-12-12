@@ -43,7 +43,7 @@ function pageTitle(route: SiteRoute): string {
 
 export function normalizeSiteRoute(pathname: string): SiteRoute {
     const normalized = pathname.endsWith("/") ? pathname : `${pathname}/`;
-    return PAGE_ROUTES.has(normalized as SiteRoute) ? normalized as SiteRoute : "/";
+    return PAGE_ROUTES.has(normalized as SiteRoute) ? (normalized as SiteRoute) : "/";
 }
 
 /**
@@ -52,7 +52,7 @@ export function normalizeSiteRoute(pathname: string): SiteRoute {
  */
 function navigation(route: SiteRoute): string {
     const home = route === "/" ? "" : "/";
-    const current = (on: boolean) => on ? ' aria-current="page"' : "";
+    const current = (on: boolean) => (on ? ' aria-current="page"' : "");
     return `
         <header class="site-header">
             <div class="site-shell site-header-inner">
@@ -89,9 +89,21 @@ function footer(): string {
                     </div>
                     <nav class="site-footer-nav" aria-label="Site pages">
                         ${group("Extension", ['<a href="/#features">Features</a>', '<a href="/#toolbar">Toolbar popup</a>', '<a href="/#browsers">Browsers</a>'])}
-                        ${group("Get it", STORES.map(store => externalLink(store.href, `${store.browsers[0].logo}${store.browsers[0].name}`, "site-footer-browser")))}
+                        ${group(
+                            "Get it",
+                            STORES.map(store =>
+                                externalLink(
+                                    store.href,
+                                    `${store.browsers[0].logo}${store.browsers[0].name}`,
+                                    "site-footer-browser",
+                                ),
+                            ),
+                        )}
                         ${group("Help", ['<a href="/support/">Questions</a>', '<a href="/support/#contact">Contact</a>', externalLink(ISSUES_URL, "Report a problem"), externalLink(GITHUB_URL, "Source code")])}
-                        ${group("Legal", LEGAL_TABS.map(([href, , label]) => `<a href="${href}">${label}</a>`))}
+                        ${group(
+                            "Legal",
+                            LEGAL_TABS.map(([href, , label]) => `<a href="${href}">${label}</a>`),
+                        )}
                     </nav>
                 </div>
                 <p class="site-footer-bottom">© ${new Date().getFullYear()} Extra Domain Filters. An independent extension, not affiliated with Domain.</p>
@@ -100,10 +112,12 @@ function footer(): string {
 }
 
 // The asset clips to its own box, which icon() would collapse by dropping sizes: no clip needed.
-const GITHUB = icon(githubSvg
-    .replace(/<defs>[\s\S]*?<\/defs>/, "")
-    .replace(/\sclip-path="[^"]*"/, "")
-    .replace('fill="black"', 'fill="currentColor"'));
+const GITHUB = icon(
+    githubSvg
+        .replace(/<defs>[\s\S]*?<\/defs>/, "")
+        .replace(/\sclip-path="[^"]*"/, "")
+        .replace('fill="black"', 'fill="currentColor"'),
+);
 
 /**
  * Support's contact details, beside the questions (under the contents list) on wide screens and
@@ -143,13 +157,19 @@ function legalTabs(route: SiteRoute): string {
 
 /** Support and the legal pages. Their copy is trusted HTML from content.ts, which may hold links. */
 function legalPage(route: PageRoute, page: LegalPage): string {
-    const toc = page.sections.map(section => `<li><a href="#${section.id}" data-toc="${section.id}">${section.title}</a></li>`).join("");
-    const sections = page.sections.map(section => `
+    const toc = page.sections
+        .map(section => `<li><a href="#${section.id}" data-toc="${section.id}">${section.title}</a></li>`)
+        .join("");
+    const sections = page.sections
+        .map(
+            section => `
         <section id="${section.id}" class="site-legal-section">
             <h2>${section.title}</h2>
             ${section.body.map(paragraph => `<p>${paragraph}</p>`).join("")}
             ${section.questions ? faqList(section.questions) : ""}
-        </section>`).join("");
+        </section>`,
+        )
+        .join("");
     const isLegal = LEGAL_ROUTES.has(route);
 
     return `
@@ -190,18 +210,21 @@ function moveNavBar(root: HTMLElement): void {
 function bindScrollSpy(root: HTMLElement): void {
     const links = [...root.querySelectorAll<HTMLAnchorElement>(".site-nav-link[data-section]")];
     const visible = new Set<string>();
-    const observer = new IntersectionObserver(entries => {
-        for (const entry of entries) {
-            if (entry.isIntersecting) visible.add(entry.target.id);
-            else visible.delete(entry.target.id);
-        }
-        const section = SECTIONS.find(item => item.ids.some(id => visible.has(id)));
-        for (const link of links) {
-            if (section && link.dataset.section === section.ids[0]) link.setAttribute("aria-current", "location");
-            else link.removeAttribute("aria-current");
-        }
-        moveNavBar(root);
-    }, { rootMargin: "-45% 0px -50% 0px" });
+    const observer = new IntersectionObserver(
+        entries => {
+            for (const entry of entries) {
+                if (entry.isIntersecting) visible.add(entry.target.id);
+                else visible.delete(entry.target.id);
+            }
+            const section = SECTIONS.find(item => item.ids.some(id => visible.has(id)));
+            for (const link of links) {
+                if (section && link.dataset.section === section.ids[0]) link.setAttribute("aria-current", "location");
+                else link.removeAttribute("aria-current");
+            }
+            moveNavBar(root);
+        },
+        { rootMargin: "-45% 0px -50% 0px" },
+    );
     SECTIONS.flatMap(section => section.ids).forEach(id => {
         const element = document.getElementById(id);
         if (element) observer.observe(element);
@@ -217,7 +240,9 @@ function bindToc(root: HTMLElement): void {
 
     // Open beside the page on wide screens; a collapsed list above it on narrow ones.
     const wide = window.matchMedia("(width > 860px)");
-    const fit = (): void => { toc.open = wide.matches; };
+    const fit = (): void => {
+        toc.open = wide.matches;
+    };
     wide.addEventListener("change", fit);
     fit();
 
@@ -231,12 +256,16 @@ function bindToc(root: HTMLElement): void {
         bar.style.transform = `translateY(${current.offsetTop}px)`;
         bar.style.height = `${current.offsetHeight}px`;
     };
-    const sections = links.map(link => document.getElementById(link.dataset.toc ?? "")).filter(section => section !== null);
+    const sections = links
+        .map(link => document.getElementById(link.dataset.toc ?? ""))
+        .filter(section => section !== null);
     const update = (): void => {
         // The last section whose heading has passed the top third of the screen.
         const line = window.innerHeight / 3;
         const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-        const current = atEnd ? sections.at(-1) : sections.findLast(section => section.getBoundingClientRect().top <= line) ?? sections[0];
+        const current = atEnd
+            ? sections.at(-1)
+            : (sections.findLast(section => section.getBoundingClientRect().top <= line) ?? sections[0]);
         if (current) setCurrent(current.id);
     };
     window.addEventListener("scroll", update, { passive: true });
@@ -255,18 +284,21 @@ function bindCopy(root: HTMLElement): void {
     for (const button of root.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
         let reset: number | undefined;
         button.addEventListener("click", () => {
-            navigator.clipboard.writeText(button.dataset.copy ?? "").then(() => {
-                button.dataset.copied = "";
-                if (status) status.textContent = "Email address copied";
-                window.clearTimeout(reset);
-                reset = window.setTimeout(() => {
-                    delete button.dataset.copied;
-                    if (status) status.textContent = "";
-                }, 1800);
-            }, () => {
-                const address = button.parentElement?.querySelector("a span");
-                if (address) window.getSelection()?.selectAllChildren(address);
-            });
+            navigator.clipboard.writeText(button.dataset.copy ?? "").then(
+                () => {
+                    button.dataset.copied = "";
+                    if (status) status.textContent = "Email address copied";
+                    window.clearTimeout(reset);
+                    reset = window.setTimeout(() => {
+                        delete button.dataset.copied;
+                        if (status) status.textContent = "";
+                    }, 1800);
+                },
+                () => {
+                    const address = button.parentElement?.querySelector("a span");
+                    if (address) window.getSelection()?.selectAllChildren(address);
+                },
+            );
         });
     }
 }

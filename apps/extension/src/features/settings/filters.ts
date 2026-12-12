@@ -35,7 +35,12 @@ function formatStrata(value: number): string {
         : `Up to ${value.toLocaleString("en-AU", { currency: "AUD", maximumFractionDigits: 0, style: "currency" })} a quarter`;
 }
 
-function createCard(title: string, description: string, icon: IconRenderer, level: "h2" | "h3"): {
+function createCard(
+    title: string,
+    description: string,
+    icon: IconRenderer,
+    level: "h2" | "h3",
+): {
     actions: HTMLElement;
     body: HTMLElement;
     card: HTMLElement;
@@ -179,7 +184,9 @@ export function createFiltersView(options: FiltersViewOptions): HTMLElement {
     const strictHost = document.createElement("div");
     couldHaves.body.append(
         couldHaveChips,
-        createAdder("Add a could-have, e.g. solar or ocean view / sea view", "Add a could-have", text => apply(addCouldHave(text))),
+        createAdder("Add a could-have, e.g. solar or ocean view / sea view", "Add a could-have", text =>
+            apply(addCouldHave(text)),
+        ),
         strictHost,
     );
 
@@ -223,8 +230,10 @@ export function createFiltersView(options: FiltersViewOptions): HTMLElement {
         strataInput.style.setProperty("--edf-range-progress", `${(value / STRATA_MAX) * 100}%`);
     };
     strataInput.addEventListener("input", renderStrata);
-    strataInput.addEventListener("change", () =>
-        void apply(updateSettings({ filters: { strataMaxDollars: Number(strataInput.value) } })));
+    strataInput.addEventListener(
+        "change",
+        () => void apply(updateSettings({ filters: { strataMaxDollars: Number(strataInput.value) } })),
+    );
     strata.body.append(strataValue, strataInput);
 
     // Property types
@@ -241,43 +250,72 @@ export function createFiltersView(options: FiltersViewOptions): HTMLElement {
     const render = (): void => {
         const { filters } = settings;
         const selected = new Set(filters.couldHaveRuleIds);
-        couldHaveChips.replaceChildren(...filters.couldHaveOptions.map(option => createChip({
-            label: option.label,
-            onRemove: () => apply(removeCouldHave(option.id)),
-            onToggle: () => apply(setCouldHaveSelected(option.id, !selected.has(option.id))),
-            selected: selected.has(option.id),
-        })));
+        couldHaveChips.replaceChildren(
+            ...filters.couldHaveOptions.map(option =>
+                createChip({
+                    label: option.label,
+                    onRemove: () => apply(removeCouldHave(option.id)),
+                    onToggle: () => apply(setCouldHaveSelected(option.id, !selected.has(option.id))),
+                    selected: selected.has(option.id),
+                }),
+            ),
+        );
         if (filters.couldHaveOptions.length === 0) {
             couldHaveChips.append(createEmpty("No could-haves yet. Add one below, or reset to the defaults."));
         }
         reset.hidden = isDefaultCouldHaveList(filters.couldHaveOptions);
-        strictHost.replaceChildren(createSettingRow({
-            description: "Only show listings that mention at least one ticked could-have.",
-            kind: "toggle",
-            read: current => current.filters.excludeWhenNoCouldHaveMatch,
-            title: "Hide listings with none of them",
-            write: excludeWhenNoCouldHaveMatch => ({ filters: { excludeWhenNoCouldHaveMatch } }),
-        }, settings));
+        strictHost.replaceChildren(
+            createSettingRow(
+                {
+                    description: "Only show listings that mention at least one ticked could-have.",
+                    kind: "toggle",
+                    read: current => current.filters.excludeWhenNoCouldHaveMatch,
+                    title: "Hide listings with none of them",
+                    write: excludeWhenNoCouldHaveMatch => ({ filters: { excludeWhenNoCouldHaveMatch } }),
+                },
+                settings,
+            ),
+        );
 
-        keywordChips.replaceChildren(...filters.excludeKeywords.map(keyword => createChip({
-            label: keyword,
-            onRemove: () => apply(updateSettings({
-                filters: { excludeKeywords: settings.filters.excludeKeywords.filter(existing => existing !== keyword) },
-            })),
-        })));
+        keywordChips.replaceChildren(
+            ...filters.excludeKeywords.map(keyword =>
+                createChip({
+                    label: keyword,
+                    onRemove: () =>
+                        apply(
+                            updateSettings({
+                                filters: {
+                                    excludeKeywords: settings.filters.excludeKeywords.filter(
+                                        existing => existing !== keyword,
+                                    ),
+                                },
+                            }),
+                        ),
+                }),
+            ),
+        );
         if (filters.excludeKeywords.length === 0) keywordChips.append(createEmpty("Nothing excluded."));
 
         if (document.activeElement !== strataInput) strataInput.value = String(filters.strataMaxDollars);
         renderStrata();
 
-        typeChips.replaceChildren(...filters.excludePropertyKeywords.map(type => createChip({
-            label: type,
-            onRemove: () => apply(updateSettings({
-                filters: {
-                    excludePropertyKeywords: settings.filters.excludePropertyKeywords.filter(existing => existing !== type),
-                },
-            })),
-        })));
+        typeChips.replaceChildren(
+            ...filters.excludePropertyKeywords.map(type =>
+                createChip({
+                    label: type,
+                    onRemove: () =>
+                        apply(
+                            updateSettings({
+                                filters: {
+                                    excludePropertyKeywords: settings.filters.excludePropertyKeywords.filter(
+                                        existing => existing !== type,
+                                    ),
+                                },
+                            }),
+                        ),
+                }),
+            ),
+        );
         if (filters.excludePropertyKeywords.length === 0) {
             typeChips.append(createEmpty("Every property type is shown."));
         }

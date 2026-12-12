@@ -1,6 +1,6 @@
 const SCALES = [
-    { threshold: 1_000_000, divisor: 1_000_000, suffix: 'm' },
-    { threshold: 1_000, divisor: 1_000, suffix: 'k' },
+    { threshold: 1_000_000, divisor: 1_000_000, suffix: "m" },
+    { threshold: 1_000, divisor: 1_000, suffix: "k" },
 ];
 
 function scaleFor(value: number) {

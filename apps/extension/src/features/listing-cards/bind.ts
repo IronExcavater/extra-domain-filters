@@ -4,11 +4,7 @@ import { consumeInternalShortlistRemoval, isShortlisted } from "../../site-dom/s
 import { getSettings } from "../../state/settings";
 import { createBlacklistAction } from "./actions/blacklistAction";
 import { toggleBlacklist } from "./blacklist/toggle";
-import {
-    bindCarouselCard,
-    disposeCarouselControls,
-    disposeDetachedCarouselControls,
-} from "./cards/carousel";
+import { bindCarouselCard, disposeCarouselControls, disposeDetachedCarouselControls } from "./cards/carousel";
 import { bindProjectCard } from "./cards/project";
 import {
     getCard,
@@ -20,10 +16,7 @@ import {
 } from "./dom/card";
 import { updateListingCards } from "./update";
 
-function bindBlacklistButton(
-    shortlistButton: HTMLButtonElement,
-    context: PageContext,
-): void {
+function bindBlacklistButton(shortlistButton: HTMLButtonElement, context: PageContext): void {
     const card = getCard(shortlistButton);
     if (!card) return;
     const kind = getBlacklistCardKind(card, shortlistButton);
@@ -50,28 +43,28 @@ function bindBlacklistButton(
     shortlistButton.parentElement?.classList.add("edf-listing-card-button-container");
     shortlistButton.after(button);
 
-    shortlistButton.addEventListener("click", () => {
-        if (consumeInternalShortlistRemoval(shortlistButton)) return;
-        requestAnimationFrame(async () => {
-            if (!isShortlisted(shortlistButton)) return;
+    shortlistButton.addEventListener(
+        "click",
+        () => {
+            if (consumeInternalShortlistRemoval(shortlistButton)) return;
+            requestAnimationFrame(async () => {
+                if (!isShortlisted(shortlistButton)) return;
 
-            const blacklist = await getBlacklist();
-            if (blacklist.some(entry => entry.url.replace(/\/$/, "") === url.replace(/\/$/, "") && !entry.removedAt)) {
-                await removeBlacklistUrls(url);
-            }
-        });
-    }, { signal: context.signal });
+                const blacklist = await getBlacklist();
+                if (
+                    blacklist.some(entry => entry.url.replace(/\/$/, "") === url.replace(/\/$/, "") && !entry.removedAt)
+                ) {
+                    await removeBlacklistUrls(url);
+                }
+            });
+        },
+        { signal: context.signal },
+    );
 }
 
-export async function injectListingCards(
-    context: PageContext,
-    showBlacklistedView = true,
-): Promise<void> {
+export async function injectListingCards(context: PageContext, showBlacklistedView = true): Promise<void> {
     disposeDetachedCarouselControls();
-    const [settings, blacklist = []] = await Promise.all([
-        getSettings(),
-        getBlacklist(),
-    ]);
+    const [settings, blacklist = []] = await Promise.all([getSettings(), getBlacklist()]);
 
     if (settings.flags.enableBlacklist) {
         for (const projectCard of document.querySelectorAll<HTMLElement>(PROJECT_CARD_SELECTOR)) {

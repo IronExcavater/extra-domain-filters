@@ -9,10 +9,7 @@ import { createLogger } from "../platform/logging";
 import { createRouter } from "../platform/router";
 import { onStorageChange } from "../platform/storage";
 import type { DomainPageResult } from "../site-dom/action";
-import {
-    domainAlertBridge,
-    isDomainAlertApplyMessage,
-} from "../site-dom/alerts";
+import { domainAlertBridge, isDomainAlertApplyMessage } from "../site-dom/alerts";
 import {
     findDomainSavedSearchAlertTrigger,
     findDomainSavedSearchEntry,
@@ -33,34 +30,40 @@ browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) 
         !isDomainAlertApplyMessage(message) &&
         !isDomainSavedSearchRemoveMessage(message) &&
         !isDomainSavedSearchSyncMessage(message)
-    ) return false;
+    )
+        return false;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 15_000);
     const operation: Promise<DomainPageResult> = isDomainAlertApplyMessage(message)
-        ? waitForElement(() => message.domainId
-            ? findDomainSavedSearchAlertTrigger(message.domainId)
-            : document.querySelector<HTMLButtonElement>('button[name="property-alert"]') ?? undefined,
-        controller.signal, {
-            timeoutMessage: "Domain's alert control is unavailable.",
-            timeoutMs: 10_000,
-        }).then(trigger => domainAlertBridge.apply({
-                frequency: message.frequency,
-                signal: controller.signal,
-                trigger,
-            }))
+        ? waitForElement(
+              () =>
+                  message.domainId
+                      ? findDomainSavedSearchAlertTrigger(message.domainId)
+                      : (document.querySelector<HTMLButtonElement>('button[name="property-alert"]') ?? undefined),
+              controller.signal,
+              {
+                  timeoutMessage: "Domain's alert control is unavailable.",
+                  timeoutMs: 10_000,
+              },
+          ).then(trigger =>
+              domainAlertBridge.apply({
+                  frequency: message.frequency,
+                  signal: controller.signal,
+                  trigger,
+              }),
+          )
         : isDomainSavedSearchRemoveMessage(message)
-            ? waitForElement(() => findDomainSavedSearchEntry(message.domainId), controller.signal, {
-            timeoutMessage: "Domain's saved search entry is unavailable.",
-            timeoutMs: 10_000,
-        })
-            .then(async () => {
+          ? waitForElement(() => findDomainSavedSearchEntry(message.domainId), controller.signal, {
+                timeoutMessage: "Domain's saved search entry is unavailable.",
+                timeoutMs: 10_000,
+            }).then(async () => {
                 await removeDomainSavedSearch(message.domainId, {
                     confirmAutomatically: true,
                     signal: controller.signal,
                 });
                 return { ok: true };
             })
-            : waitForElement(
+          : waitForElement(
                 () => document.querySelector<HTMLElement>("#savedSearches") ?? undefined,
                 controller.signal,
                 { timeoutMessage: "Domain's saved searches are unavailable.", timeoutMs: 10_000 },
@@ -70,11 +73,13 @@ browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) 
             });
     void operation
         .then(sendResponse)
-        .catch(error => sendResponse({
-            message: error instanceof Error ? error.message : "Could not update the Domain alert.",
-            ok: false,
-            reason: "unavailable",
-        } satisfies DomainPageResult))
+        .catch(error =>
+            sendResponse({
+                message: error instanceof Error ? error.message : "Could not update the Domain alert.",
+                ok: false,
+                reason: "unavailable",
+            } satisfies DomainPageResult),
+        )
         .finally(() => window.clearTimeout(timeout));
     return true;
 });
@@ -97,7 +102,7 @@ void (async () => {
     ]);
     if (!settings.flags.enableExtension || appScope.disposed) return;
 
-    router.start((error) => {
+    router.start(error => {
         logger.error("Unhandled routing error", error);
     });
     appScope.add(() => router.stop());
@@ -122,11 +127,12 @@ void (async () => {
     }
 })().catch(error => logger.warn("Failed to start content script", error));
 
-appScope.add(onStorageChange<Settings>("settings", (next, previous) => {
-    if (!next || !previous || next.flags.enableExtension === previous.flags.enableExtension) return;
-    document.documentElement.dataset.edfExtensionReload = "true";
-    window.location.reload();
-}));
+appScope.add(
+    onStorageChange<Settings>("settings", (next, previous) => {
+        if (!next || !previous || next.flags.enableExtension === previous.flags.enableExtension) return;
+        document.documentElement.dataset.edfExtensionReload = "true";
+        window.location.reload();
+    }),
+);
 
 window.addEventListener("pagehide", () => appScope.dispose(), { once: true });
-

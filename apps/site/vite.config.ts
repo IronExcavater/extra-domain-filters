@@ -18,7 +18,11 @@ function sitemap(): Plugin {
                 source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
                 type: "asset",
             });
-            this.emitFile({ fileName: "robots.txt", source: `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`, type: "asset" });
+            this.emitFile({
+                fileName: "robots.txt",
+                source: `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`,
+                type: "asset",
+            });
         },
     };
 }
@@ -33,7 +37,8 @@ export default defineConfig({
             // a page is drawn (and cross-faded into) only once its content is in.
             name: "site-render-blocking-entry",
             transformIndexHtml: {
-                handler: html => html.replace(/<script type="module"(?![^>]*blocking)/, '<script type="module" blocking="render"'),
+                handler: html =>
+                    html.replace(/<script type="module"(?![^>]*blocking)/, '<script type="module" blocking="render"'),
                 order: "post",
             },
         },

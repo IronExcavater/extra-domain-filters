@@ -18,13 +18,15 @@ function textOf(element: Element): string {
 
 /** The profile's own Call/Email pair (the hero bar comes before any team member's). */
 function findContactAnchor(): { anchor: HTMLElement; template: HTMLElement } | undefined {
-    const controls = [...document.querySelectorAll<HTMLElement>("button, a")]
-        .filter(element => !isOwnedNode(element) && element.getClientRects().length > 0);
+    const controls = [...document.querySelectorAll<HTMLElement>("button, a")].filter(
+        element => !isOwnedNode(element) && element.getClientRects().length > 0,
+    );
     const call = controls.find(element => /^call$/i.test(textOf(element)));
     if (!call) return undefined;
     const group = call.parentElement?.parentElement ?? call.parentElement;
-    const email = controls.find(element =>
-        element !== call && group?.contains(element) && /^email$/i.test(textOf(element)));
+    const email = controls.find(
+        element => element !== call && group?.contains(element) && /^email$/i.test(textOf(element)),
+    );
     return { anchor: email ?? call, template: call };
 }
 
@@ -49,8 +51,10 @@ function bindProfileBlacklist(context: PageContext): void {
     const parsed = parseProfileUrl(window.location.href);
     if (!parsed) return;
 
-    const getProfile = (): BlacklistProfile =>
-        ({ ...parsed, name: textOf(document.querySelector("h1") ?? document.body) || parsed.name });
+    const getProfile = (): BlacklistProfile => ({
+        ...parsed,
+        name: textOf(document.querySelector("h1") ?? document.body) || parsed.name,
+    });
     const sync = async (): Promise<void> => {
         const button = document.querySelector<HTMLButtonElement>(`[data-testid="${BUTTON_TEST_ID}"]`);
         if (button) render(button, getProfile(), findProfileEntry(await getBlacklist(), parsed) !== undefined);
@@ -75,9 +79,11 @@ function bindProfileBlacklist(context: PageContext): void {
                 const logo = document.querySelector<HTMLImageElement>('img[alt*="logo" i]')?.src;
                 const active = await toggleBlacklistProfile(profile, { thumbnailUrl: logo });
                 render(button, profile, active);
-                showToast(active
-                    ? `Listings from ${profile.name} are now hidden in your searches`
-                    : `Listings from ${profile.name} are shown again`);
+                showToast(
+                    active
+                        ? `Listings from ${profile.name} are now hidden in your searches`
+                        : `Listings from ${profile.name} are shown again`,
+                );
             } finally {
                 button.disabled = false;
             }

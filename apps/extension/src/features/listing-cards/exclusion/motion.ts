@@ -55,8 +55,10 @@ function fadeOutCopy(card: HTMLElement, rect: DOMRect, host: HTMLElement): void 
         zIndex: "1",
     });
     host.append(markOwned(ghost, "listing-exit-copy"));
-    void ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DURATION_MS, easing: "ease-out", fill: "forwards" })
-        .finished.catch(() => undefined).then(() => ghost.remove());
+    void ghost
+        .animate([{ opacity: 1 }, { opacity: 0 }], { duration: DURATION_MS, easing: "ease-out", fill: "forwards" })
+        .finished.catch(() => undefined)
+        .then(() => ghost.remove());
 }
 
 /**
@@ -71,8 +73,10 @@ function collapseOut(card: HTMLElement, rect: DOMRect): void {
     spacer.className = "edf-listing-exit-spacer";
     card.before(spacer);
     fadeOutCopy(card, rect, spacer);
-    void spacer.animate([{ height: `${height}px` }, { height: "0px" }], { duration: DURATION_MS, easing: EASING })
-        .finished.catch(() => undefined).then(() => spacer.remove());
+    void spacer
+        .animate([{ height: `${height}px` }, { height: "0px" }], { duration: DURATION_MS, easing: EASING })
+        .finished.catch(() => undefined)
+        .then(() => spacer.remove());
 }
 
 /**

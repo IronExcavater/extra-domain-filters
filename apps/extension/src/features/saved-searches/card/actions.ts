@@ -55,17 +55,25 @@ function openShareOptions(
     heading.textContent = "Share this search";
     copy.classList.add("edf-share-options-action");
     email.classList.add("edf-share-options-action");
-    copy.addEventListener("click", () => {
-        void onCopy().then(() => popover.close());
-    }, { signal });
-    email.addEventListener("click", () => {
-        window.open(
-            `mailto:?subject=${encodeURIComponent(data.title)}&body=${encodeURIComponent(data.url)}`,
-            "_blank",
-            "noopener,noreferrer",
-        );
-        popover.close();
-    }, { signal });
+    copy.addEventListener(
+        "click",
+        () => {
+            void onCopy().then(() => popover.close());
+        },
+        { signal },
+    );
+    email.addEventListener(
+        "click",
+        () => {
+            window.open(
+                `mailto:?subject=${encodeURIComponent(data.title)}&body=${encodeURIComponent(data.url)}`,
+                "_blank",
+                "noopener,noreferrer",
+            );
+            popover.close();
+        },
+        { signal },
+    );
     titleRow.append(createSvgIcon(replaceWithSavedSearchShareIcon), heading);
     content.append(titleRow, copy, email);
     const popover = openPopover({ anchor, content, label: "Share this search", signal });
@@ -111,26 +119,30 @@ export function createNotificationButton(
     button.dataset.testid = active
         ? "saved-searches__entry--notification-on"
         : "saved-searches__entry--notification-off";
-    button.addEventListener("click", event => {
-        event.preventDefault();
-        event.stopPropagation();
-        void trackTelemetry({ name: "feature_used", feature: "saved_search_frequency" });
-        if (actions.onEditAlert) {
-            void actions.onEditAlert(search, button);
-            return;
-        }
-        void openSavedSearchAlertPopover({
-            anchor: button,
-            mode: "edit",
-            onDelete: async () => {
-                await removeSearch(search, actions);
-                notify(actions, "Saved search deleted");
-            },
-            onSave: frequency => saveFrequency(search, frequency, actions),
-            search,
-            signal,
-        });
-    }, { signal });
+    button.addEventListener(
+        "click",
+        event => {
+            event.preventDefault();
+            event.stopPropagation();
+            void trackTelemetry({ name: "feature_used", feature: "saved_search_frequency" });
+            if (actions.onEditAlert) {
+                void actions.onEditAlert(search, button);
+                return;
+            }
+            void openSavedSearchAlertPopover({
+                anchor: button,
+                mode: "edit",
+                onDelete: async () => {
+                    await removeSearch(search, actions);
+                    notify(actions, "Saved search deleted");
+                },
+                onSave: frequency => saveFrequency(search, frequency, actions),
+                search,
+                signal,
+            });
+        },
+        { signal },
+    );
     return button;
 }
 
@@ -148,19 +160,23 @@ export function createDeleteButton(
         variant: "icon",
     });
 
-    button.addEventListener("click", () => {
-        void trackTelemetry({ name: "feature_used", feature: "saved_search_delete" });
-        button.disabled = true;
-        void removeSearch(search, actions)
-            .then(() => notify(actions, "Saved search deleted"))
-            .catch(error => {
-                const message = error instanceof Error ? error.message : "Could not delete saved search";
-                if (!/cancelled/i.test(message)) notify(actions, message);
-            })
-            .finally(() => {
-                button.disabled = false;
-            });
-    }, { signal });
+    button.addEventListener(
+        "click",
+        () => {
+            void trackTelemetry({ name: "feature_used", feature: "saved_search_delete" });
+            button.disabled = true;
+            void removeSearch(search, actions)
+                .then(() => notify(actions, "Saved search deleted"))
+                .catch(error => {
+                    const message = error instanceof Error ? error.message : "Could not delete saved search";
+                    if (!/cancelled/i.test(message)) notify(actions, message);
+                })
+                .finally(() => {
+                    button.disabled = false;
+                });
+        },
+        { signal },
+    );
     return button;
 }
 
@@ -179,25 +195,26 @@ export function createShareButton(
     });
 
     button.dataset.testid = "saved-searches__share";
-    button.addEventListener("click", async () => {
-        void trackTelemetry({ name: "feature_used", feature: "saved_search_share" });
-        button.disabled = true;
-        try {
-            const url = await createSearchShareUrl(
-                search.url,
-                new URLSearchParams(search.filterParams),
-            );
-            const copyLink = async (): Promise<void> => {
-                await writeClipboardText(url);
-                notify(actions, "Search link copied");
-            };
-            const shareData: NativeShareData = { title: search.title, url };
-            if (canUseNativeShare(shareData) && await tryNativeShare(shareData)) return;
-            openShareOptions(button, shareData, signal, copyLink);
-        } finally {
-            button.disabled = false;
-            button.blur();
-        }
-    }, { signal });
+    button.addEventListener(
+        "click",
+        async () => {
+            void trackTelemetry({ name: "feature_used", feature: "saved_search_share" });
+            button.disabled = true;
+            try {
+                const url = await createSearchShareUrl(search.url, new URLSearchParams(search.filterParams));
+                const copyLink = async (): Promise<void> => {
+                    await writeClipboardText(url);
+                    notify(actions, "Search link copied");
+                };
+                const shareData: NativeShareData = { title: search.title, url };
+                if (canUseNativeShare(shareData) && (await tryNativeShare(shareData))) return;
+                openShareOptions(button, shareData, signal, copyLink);
+            } finally {
+                button.disabled = false;
+                button.blur();
+            }
+        },
+        { signal },
+    );
     return button;
 }

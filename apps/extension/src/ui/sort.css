@@ -40,7 +40,6 @@
         box-shadow 160ms ease;
 }
 
-
 .edf-sort-dropdown-button:hover {
     background: var(--edf-color-surface-muted);
     border-color: var(--edf-color-border);

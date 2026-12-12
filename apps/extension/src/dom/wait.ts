@@ -47,14 +47,17 @@ export function waitForElement<T>(
             cleanup();
             resolve(element);
         });
-        const timeout = timeoutMs !== undefined
-            ? window.setTimeout(() => {
-                if (settled) return;
-                settled = true;
-                cleanup();
-                reject(timeoutMessage ? new Error(timeoutMessage) : new DOMException("Timed out", "TimeoutError"));
-            }, timeoutMs)
-            : undefined;
+        const timeout =
+            timeoutMs !== undefined
+                ? window.setTimeout(() => {
+                      if (settled) return;
+                      settled = true;
+                      cleanup();
+                      reject(
+                          timeoutMessage ? new Error(timeoutMessage) : new DOMException("Timed out", "TimeoutError"),
+                      );
+                  }, timeoutMs)
+                : undefined;
         observer.observe(root, observe);
         signal.addEventListener("abort", onAbort, { once: true });
     });

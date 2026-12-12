@@ -68,11 +68,7 @@ function getToastTray(scope: ToastScope): HTMLElement {
     return tray;
 }
 
-export function showToast(
-    message: string,
-    scope: ToastScope = "page",
-    options: ToastOptions = {},
-): ToastHandle {
+export function showToast(message: string, scope: ToastScope = "page", options: ToastOptions = {}): ToastHandle {
     const tray = getToastTray(scope);
     const transition = document.createElement("div");
     const clip = document.createElement("div");
@@ -130,9 +126,10 @@ export function showToast(
         transition.addEventListener("transitionend", event => {
             if (event.target === transition && event.propertyName === "grid-template-rows") finishRemoval();
         });
-        window.setTimeout(finishRemoval, window.matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? 0
-            : TOAST_EXIT_MS + 80);
+        window.setTimeout(
+            finishRemoval,
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : TOAST_EXIT_MS + 80,
+        );
     };
     const startTimeout = (): void => {
         if (removed) return;

@@ -12,9 +12,7 @@ const BRANDING_SELECTOR = '[data-testid="listing-card-branding"]';
 const ACTION_TEST_ID = "extra-domain-filters-profile-action";
 
 function titleCase(text: string): string {
-    return text === text.toUpperCase()
-        ? text.toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase())
-        : text;
+    return text === text.toUpperCase() ? text.toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase()) : text;
 }
 
 /**
@@ -24,16 +22,18 @@ function titleCase(text: string): string {
  */
 function readProfiles(branding: HTMLElement, listing: ListingSnapshot): BlacklistProfile[] {
     const images = [...branding.querySelectorAll<HTMLImageElement>("img[alt]")];
-    const agencyName = images.map(image => image.alt.match(/^logo for (.+)$/i)?.[1]?.trim()).find(Boolean) ??
+    const agencyName =
+        images.map(image => image.alt.match(/^logo for (.+)$/i)?.[1]?.trim()).find(Boolean) ??
         (listing.agencyName && titleCase(listing.agencyName));
     const cardAgents = images.flatMap(image => {
         const name = image.alt.match(/^agent\s*-\s*(.+)$/i)?.[1]?.trim();
         const id = (image.currentSrc || image.src).match(/\/contact_(\d+)\./i)?.[1];
         return name ? [createProfile("agent", name, id)] : [];
     });
-    const agents = cardAgents.length > 0
-        ? cardAgents
-        : [...new Set(listing.agentNames ?? [])].map(name => createProfile("agent", titleCase(name)));
+    const agents =
+        cardAgents.length > 0
+            ? cardAgents
+            : [...new Set(listing.agentNames ?? [])].map(name => createProfile("agent", titleCase(name)));
     return [
         ...(listing.agencyId && agencyName ? [createProfile("agency", agencyName, listing.agencyId)] : []),
         ...agents,
@@ -62,7 +62,9 @@ function createMenu(profiles: BlacklistProfile[], logo: string | undefined, clos
         item.append(name, kind);
         item.addEventListener("click", async () => {
             item.disabled = true;
-            const hidden = await toggleBlacklistProfile(profile, { thumbnailUrl: profile.kind === "agency" ? logo : undefined });
+            const hidden = await toggleBlacklistProfile(profile, {
+                thumbnailUrl: profile.kind === "agency" ? logo : undefined,
+            });
             close();
             if (!hidden) return;
             showToast(`Listings from ${profile.name} are hidden`, "page", {

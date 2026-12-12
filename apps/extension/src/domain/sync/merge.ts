@@ -42,10 +42,7 @@ function latestClock<T>(first: ClockedValue<T>, second: ClockedValue<T>): Clocke
     return compareClocks(first.clock, second.clock) >= 0 ? first : second;
 }
 
-export function mergeClockedFields(
-    local: ClockedFields,
-    remote: ClockedFields,
-): ClockedFields {
+export function mergeClockedFields(local: ClockedFields, remote: ClockedFields): ClockedFields {
     const merged: ClockedFields = { ...local };
 
     for (const [field, incoming] of Object.entries(remote)) {
@@ -58,19 +55,13 @@ export function mergeClockedFields(
 
 function effectiveClock<T>(record: SyncRecord<T>): LogicalClock {
     if (!record.deleted) return record.updated;
-    return compareClocks(record.deleted, record.updated) >= 0
-        ? record.deleted
-        : record.updated;
+    return compareClocks(record.deleted, record.updated) >= 0 ? record.deleted : record.updated;
 }
 
 export function mergeSyncRecord<T>(local: SyncRecord<T>, remote: SyncRecord<T>): SyncRecord<T> {
-    return compareClocks(effectiveClock(local), effectiveClock(remote)) >= 0
-        ? local
-        : remote;
+    return compareClocks(effectiveClock(local), effectiveClock(remote)) >= 0 ? local : remote;
 }
 
 export function isDeleted<T>(record: SyncRecord<T>): boolean {
-    return Boolean(
-        record.deleted && compareClocks(record.deleted, record.updated) >= 0,
-    );
+    return Boolean(record.deleted && compareClocks(record.deleted, record.updated) >= 0);
 }

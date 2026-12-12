@@ -84,9 +84,11 @@ function refreshDomainSavedSearches(force = false): void {
             navigation.update({ activeView, data });
             navigation.setSyncing(false);
         }
-    })().catch(() => undefined).finally(() => {
-        domainSessionPromise = undefined;
-    });
+    })()
+        .catch(() => undefined)
+        .finally(() => {
+            domainSessionPromise = undefined;
+        });
 }
 
 function navigate(view: PopupView): void {
@@ -105,15 +107,18 @@ async function createPreferencesView(): Promise<HTMLElement> {
     title.className = "edf-collection-heading";
     title.textContent = "Preferences";
     header.append(title);
-    content.append(header, createSettingsContent(await getSettings(), {
-        // Filter toggles live on the Filters page.
-        excludeSections: ["filters"],
-        includeIntroduction: false,
-        onEmailSignIn: () => navigate("login"),
-        sectionHeading: "h2",
-        titleHeading: "h1",
-        toastScope: "popup",
-    }));
+    content.append(
+        header,
+        createSettingsContent(await getSettings(), {
+            // Filter toggles live on the Filters page.
+            excludeSections: ["filters"],
+            includeIntroduction: false,
+            onEmailSignIn: () => navigate("login"),
+            sectionHeading: "h2",
+            titleHeading: "h1",
+            toastScope: "popup",
+        }),
+    );
 
     return content;
 }
@@ -150,24 +155,24 @@ async function render(animate = true): Promise<void> {
             signal,
         });
     } else {
-        view = createSavedSearchesView(
-            data.savedSearches,
-            selectedSavedSearchIds,
-            signal,
-            animate,
-            data.domainSession,
-        );
+        view = createSavedSearchesView(data.savedSearches, selectedSavedSearchIds, signal, animate, data.domainSession);
     }
     if (signal.aborted) return;
     // A data re-render of the same view (e.g. after unblacklisting) keeps the scroll position.
-    const scrollTop = renderedView === activeView ? viewHost.firstElementChild?.scrollTop ?? 0 : 0;
+    const scrollTop = renderedView === activeView ? (viewHost.firstElementChild?.scrollTop ?? 0) : 0;
     viewHost.replaceChildren(view);
     if (scrollTop) view.scrollTop = scrollTop;
     // Switching views eases the new one in; data re-renders of the same view swap in place.
-    if (renderedView !== undefined && renderedView !== activeView
-        && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (
+        renderedView !== undefined &&
+        renderedView !== activeView &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
         view.animate(
-            [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
+            [
+                { opacity: 0, transform: "translateY(6px)" },
+                { opacity: 1, transform: "none" },
+            ],
             { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" },
         );
     }

@@ -121,7 +121,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
             {
                 kind: "toggle",
                 title: "Read listing details",
-                description: "Read each listing's description in the background, so could-haves, keywords and strata can match.",
+                description:
+                    "Read each listing's description in the background, so could-haves, keywords and strata can match.",
                 read: settings => settings.filters.enrichListingDetails,
                 write: (enrichListingDetails: boolean) => ({ filters: { enrichListingDetails } }),
             },
@@ -137,9 +138,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
                 read: settings => settings.queue.enrichmentPace,
                 write: (enrichmentPace: string) => ({
                     queue: {
-                        enrichmentPace: enrichmentPace === "balanced" || enrichmentPace === "fast"
-                            ? enrichmentPace
-                            : "efficient",
+                        enrichmentPace:
+                            enrichmentPace === "balanced" || enrichmentPace === "fast" ? enrichmentPace : "efficient",
                     },
                 }),
             },

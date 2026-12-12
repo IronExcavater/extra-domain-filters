@@ -16,7 +16,11 @@ export interface BlacklistProfile {
 const PROFILE_PATH = /^\/(real-estate-agencies|real-estate-agent)\/([a-z0-9-]+?)(?:-(\d+))?\/?$/i;
 
 function titleCase(slug: string): string {
-    return slug.split("-").filter(Boolean).map(word => word[0].toUpperCase() + word.slice(1)).join(" ");
+    return slug
+        .split("-")
+        .filter(Boolean)
+        .map(word => word[0].toUpperCase() + word.slice(1))
+        .join(" ");
 }
 
 function normalizeName(name: string): string {
@@ -24,7 +28,11 @@ function normalizeName(name: string): string {
 }
 
 function slugify(name: string): string {
-    return normalizeName(name).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "agent";
+    return (
+        normalizeName(name)
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "") || "agent"
+    );
 }
 
 /** Domain profile URLs end in the agency/agent id: /real-estate-agencies/raywhiteyamba-14981/. */
@@ -97,7 +105,11 @@ export function findBlacklistedProfile(
     if (profiles.length === 0) return undefined;
     const agentNames = new Set(listing.agentNames?.map(normalizeName));
     const agencyName = listing.agencyName && normalizeName(listing.agencyName);
-    return profiles.find(profile => profile.kind === "agency"
-        ? listing.agencyId ? listing.agencyId === profile.id : agencyName === normalizeName(profile.name)
-        : listing.agentIds?.includes(profile.id) || agentNames.has(normalizeName(profile.name)));
+    return profiles.find(profile =>
+        profile.kind === "agency"
+            ? listing.agencyId
+                ? listing.agencyId === profile.id
+                : agencyName === normalizeName(profile.name)
+            : listing.agentIds?.includes(profile.id) || agentNames.has(normalizeName(profile.name)),
+    );
 }

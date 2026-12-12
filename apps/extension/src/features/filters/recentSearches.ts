@@ -17,9 +17,7 @@ const MAX_VISIBLE_RECENT_SEARCHES = 3;
 
 function getSearchTitle(search: ExtensionRecentSearch): string {
     const searchUrl = new URL(search.url, window.location.origin);
-    const pathParts = searchUrl.pathname
-        .split("/")
-        .filter(Boolean);
+    const pathParts = searchUrl.pathname.split("/").filter(Boolean);
     const locationSlug = pathParts[1];
     if (locationSlug) {
         const location = locationSlug
@@ -54,9 +52,7 @@ function describeFilters(search: ExtensionRecentSearch): string[] {
     return labels.length > 0 ? labels : ["Custom filters"];
 }
 
-function createRecentSearchCard(
-    search: ExtensionRecentSearch,
-): HTMLElement {
+function createRecentSearchCard(search: ExtensionRecentSearch): HTMLElement {
     const card = document.createElement("article");
     const link = document.createElement("a");
     const content = document.createElement("span");
@@ -79,12 +75,14 @@ function createRecentSearchCard(
     titleElement.textContent = title;
     description.className = "edf-recent-search-description";
     // One small chip per extra filter, rather than a dot-joined line.
-    description.append(...describeFilters(search).map(label => {
-        const chip = document.createElement("span");
-        chip.className = "edf-recent-search-chip";
-        chip.textContent = label;
-        return chip;
-    }));
+    description.append(
+        ...describeFilters(search).map(label => {
+            const chip = document.createElement("span");
+            chip.className = "edf-recent-search-chip";
+            chip.textContent = label;
+            return chip;
+        }),
+    );
     alert.classList.add("edf-recent-search-alert");
     alert.dataset.testid = "edf-recent-search-alert";
     alert.dataset.edfAlertIconOnly = "true";
@@ -102,14 +100,16 @@ async function renderRecentSearches(): Promise<void> {
     const host = sources[0]?.closest("article")?.parentElement;
     if (!host) return;
     host.dataset.edfRecentSearchHost = "true";
-    const nativeUrls = new Set(sources.map(link => {
-        const url = new URL(link.href, window.location.origin);
-        url.searchParams.delete("lastsearchdate");
-        url.searchParams.delete("page");
-        url.searchParams.delete("pageNumber");
-        url.searchParams.sort();
-        return url.href;
-    }));
+    const nativeUrls = new Set(
+        sources.map(link => {
+            const url = new URL(link.href, window.location.origin);
+            url.searchParams.delete("lastsearchdate");
+            url.searchParams.delete("page");
+            url.searchParams.delete("pageNumber");
+            url.searchParams.sort();
+            return url.href;
+        }),
+    );
     const visibleSearches = searches
         .filter(search => !nativeUrls.has(search.url))
         .slice(0, Math.max(0, MAX_VISIBLE_RECENT_SEARCHES - nativeUrls.size));
@@ -150,8 +150,12 @@ export function bindRecentSearches(context: PageContext): void {
 
     onBodyMutations(render, context.signal);
     bindPropertyAlertControls(context);
-    context.signal.addEventListener("abort", () => {
-        if (frame !== undefined) cancelAnimationFrame(frame);
-    }, { once: true });
+    context.signal.addEventListener(
+        "abort",
+        () => {
+            if (frame !== undefined) cancelAnimationFrame(frame);
+        },
+        { once: true },
+    );
     render();
 }

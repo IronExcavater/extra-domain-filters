@@ -1,20 +1,9 @@
 import type { SavedSearch } from "../../../domain/searches/savedSearches";
 import { createSvgIcon } from "../../../ui/elements";
-import {
-    replaceWithBathIcon,
-    replaceWithBedIcon,
-    replaceWithParkingIcon,
-} from "../../../ui/icons";
-import {
-    getSearchTitle,
-    type SearchFilterSummary,
-} from "./summary";
+import { replaceWithBathIcon, replaceWithBedIcon, replaceWithParkingIcon } from "../../../ui/icons";
+import { getSearchTitle, type SearchFilterSummary } from "./summary";
 
-function createFeature(
-    label: string,
-    value: string,
-    icon: (target: SVGElement) => void,
-): HTMLElement {
+function createFeature(label: string, value: string, icon: (target: SVGElement) => void): HTMLElement {
     const item = document.createElement("span");
     const text = document.createElement("span");
 
@@ -90,12 +79,14 @@ export function createFilterChips(chips: readonly string[]): HTMLElement | undef
 
     const row = document.createElement("div");
     row.className = "edf-saved-search-filter-chips";
-    row.append(...chips.map(chip => {
-        const element = document.createElement("span");
-        element.className = "edf-saved-search-filter-chip";
-        element.textContent = chip;
-        return element;
-    }));
+    row.append(
+        ...chips.map(chip => {
+            const element = document.createElement("span");
+            element.className = "edf-saved-search-filter-chip";
+            element.textContent = chip;
+            return element;
+        }),
+    );
 
     return row;
 }

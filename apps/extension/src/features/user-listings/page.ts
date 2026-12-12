@@ -9,9 +9,7 @@ const SORT_SELECTOR = '[data-testid="listing-tabs__filters-sort-by"]';
 
 function findUserListingsContainer(): HTMLElement | undefined {
     const root = document.querySelector(SHORTLIST_ROOT_SELECTOR);
-    return root?.firstElementChild instanceof HTMLElement
-        ? root.firstElementChild
-        : undefined;
+    return root?.firstElementChild instanceof HTMLElement ? root.firstElementChild : undefined;
 }
 
 async function waitForUserListingsContainer(signal: AbortSignal): Promise<HTMLElement> {
@@ -29,15 +27,12 @@ export function getUserListingUrl(card: HTMLElement): string | undefined {
 }
 
 export function getUserListingUrls(cards: readonly HTMLElement[]): string[] {
-    return cards
-        .map(getUserListingUrl)
-        .filter((url): url is string => url !== undefined);
+    return cards.map(getUserListingUrl).filter((url): url is string => url !== undefined);
 }
 
 const MESSAGE_WRAPPER_SELECTOR = '[data-testid="shortlist__message_wrapper"]';
 const SUBTITLE_TEST_ID = "extra-domain-filters-listings-subtitle";
-export const SHORTLIST_SUBTITLE =
-    "Want to Shortlist with someone? Download the Domain app to Shortlist Together.";
+export const SHORTLIST_SUBTITLE = "Want to Shortlist with someone? Download the Domain app to Shortlist Together.";
 
 /**
  * An owned subtitle under the page title. Domain only renders its shortlist message on some
@@ -66,10 +61,7 @@ export type ListingsInstall = (container: HTMLElement, signal: AbortSignal) => P
  * that container is replaced. The content script starts before Domain renders (and then
  * hydrates) the page, so a one-off lookup either finds nothing or a node that is about to go.
  */
-export async function keepListingsPageMounted(
-    signal: AbortSignal,
-    install: ListingsInstall,
-): Promise<void> {
+export async function keepListingsPageMounted(signal: AbortSignal, install: ListingsInstall): Promise<void> {
     let current: { container: HTMLElement; controller: AbortController; teardown: () => void } | undefined;
     let pending: Promise<void> | undefined;
 
@@ -96,10 +88,14 @@ export async function keepListingsPageMounted(
     onBodyMutations(() => {
         if (current && !current.container.isConnected) remount();
     }, signal);
-    signal.addEventListener("abort", () => {
-        current?.controller.abort();
-        current?.teardown();
-    }, { once: true });
+    signal.addEventListener(
+        "abort",
+        () => {
+            current?.controller.abort();
+            current?.teardown();
+        },
+        { once: true },
+    );
 }
 
 export function overridePageTitle(
@@ -199,7 +195,10 @@ export function replaceUserListingTabs(
     const tabs = markOwned(document.createElement("div"), "listing-tabs");
     const originalHidden = native.hidden;
     const readNative = (): string | undefined =>
-        nativeTabs.find(tab => tab.ariaSelected === "true")?.textContent?.trim().toLowerCase();
+        nativeTabs
+            .find(tab => tab.ariaSelected === "true")
+            ?.textContent?.trim()
+            .toLowerCase();
     // With our own tabs the hidden native ones never change, so the selection is ours;
     // otherwise Domain's tabs drive it.
     let selected = own?.selected ?? readNative() ?? "all";
@@ -213,34 +212,40 @@ export function replaceUserListingTabs(
 
     tabs.className = "edf-collection-tabs edf-listing-tabs";
     tabs.setAttribute("role", "tablist");
-    const entries = own?.options ?? nativeTabs.flatMap(nativeTab => {
-        const filter = nativeTab.textContent?.trim().toLowerCase();
-        return filter ? [[filter, filter] as const] : [];
-    });
+    const entries =
+        own?.options ??
+        nativeTabs.flatMap(nativeTab => {
+            const filter = nativeTab.textContent?.trim().toLowerCase();
+            return filter ? [[filter, filter] as const] : [];
+        });
     for (const [value, label] of entries) {
         const tab = document.createElement("button");
         tab.className = "edf-collection-tab edf-listing-tab";
         tab.dataset.filter = value;
         tab.setAttribute("role", "tab");
         tab.textContent = label;
-        tab.addEventListener("click", () => {
-            selected = value;
-            if (own) own.onChange(value);
-            else nativeTabs.find(nativeTab => nativeTab.textContent?.trim().toLowerCase() === value)?.click();
-            sync();
-        }, { signal });
+        tab.addEventListener(
+            "click",
+            () => {
+                selected = value;
+                if (own) own.onChange(value);
+                else nativeTabs.find(nativeTab => nativeTab.textContent?.trim().toLowerCase() === value)?.click();
+                sync();
+            },
+            { signal },
+        );
         tabs.append(tab);
     }
 
     const actionsParent = actions?.parentNode;
     const actionsNextSibling = actions?.nextSibling;
-    const toolbar = actions
-        ? markOwned(document.createElement("div"), "listing-toolbar")
-        : undefined;
+    const toolbar = actions ? markOwned(document.createElement("div"), "listing-toolbar") : undefined;
     // The tabs sit on the right of the page title, as in the popup: the container becomes a
     // grid whose first row holds Domain's title and our tabs (features/user-listings/styles.css).
     // Domain's own nodes stay where React put them.
-    const title = container.querySelector<HTMLElement>(':scope > [data-testid="shortlist__title"], :scope > h1, :scope > h2');
+    const title = container.querySelector<HTMLElement>(
+        ':scope > [data-testid="shortlist__title"], :scope > h1, :scope > h2',
+    );
     tabs.classList.add("edf-listing-title-tabs");
     if (title) {
         container.dataset.edfListingLayout = "true";
@@ -256,20 +261,24 @@ export function replaceUserListingTabs(
     native.hidden = true;
     const observer = new MutationObserver(sync);
     observer.observe(native, { attributes: true, childList: true, subtree: true });
-    signal.addEventListener("abort", () => {
-        observer.disconnect();
-        if (actions && actionsParent) {
-            if (actionsNextSibling?.parentNode === actionsParent) {
-                actionsParent.insertBefore(actions, actionsNextSibling);
-            } else {
-                actionsParent.append(actions);
+    signal.addEventListener(
+        "abort",
+        () => {
+            observer.disconnect();
+            if (actions && actionsParent) {
+                if (actionsNextSibling?.parentNode === actionsParent) {
+                    actionsParent.insertBefore(actions, actionsNextSibling);
+                } else {
+                    actionsParent.append(actions);
+                }
             }
-        }
-        toolbar?.remove();
-        tabs.remove();
-        delete container.dataset.edfListingLayout;
-        native.hidden = originalHidden;
-    }, { once: true });
+            toolbar?.remove();
+            tabs.remove();
+            delete container.dataset.edfListingLayout;
+            native.hidden = originalHidden;
+        },
+        { once: true },
+    );
     sync();
 
     return () => {

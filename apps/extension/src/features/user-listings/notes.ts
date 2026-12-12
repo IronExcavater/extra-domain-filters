@@ -43,7 +43,7 @@ function noteFor(notes: ShortlistNotes, key: string): string {
 }
 
 async function writeNote(key: string, text: string): Promise<void> {
-    const notes = { ...await readNotes() };
+    const notes = { ...(await readNotes()) };
     // An empty entry hides a Domain note the user cleared; otherwise drop the key.
     if (text || readDomainNotes().has(key)) notes[key] = { text, updatedAt: Date.now() };
     else delete notes[key];
@@ -62,13 +62,18 @@ function formatSaved(updatedAt: number | undefined): string {
     if (!updatedAt) return "Saves as you type";
     const date = new Date(updatedAt);
     const today = new Date().toDateString() === date.toDateString();
-    return `Saved ${today
-        ? date.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })
-        : date.toLocaleDateString("en-AU", { day: "numeric", month: "short" })}`;
+    return `Saved ${
+        today
+            ? date.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })
+            : date.toLocaleDateString("en-AU", { day: "numeric", month: "short" })
+    }`;
 }
 
 /** The note overlay: covers the whole card with a title, when it was saved, the note, and Done. */
-function createNoteView(key: string, onClose: () => void): { element: HTMLElement; field: HTMLTextAreaElement; status: HTMLElement } {
+function createNoteView(
+    key: string,
+    onClose: () => void,
+): { element: HTMLElement; field: HTMLTextAreaElement; status: HTMLElement } {
     const element = markOwned(document.createElement("section"), "shortlist-note");
     const head = document.createElement("div");
     const heading = document.createElement("div");
@@ -126,11 +131,13 @@ function createNoteView(key: string, onClose: () => void): { element: HTMLElemen
 
 /** Domain's notes button on a shortlist card ("Add notes", "Edit note", "Notes"…), not ours. */
 function findNotesButton(card: HTMLElement): HTMLElement | undefined {
-    return [...card.querySelectorAll<HTMLElement>("button, a[role='button']")]
-        .find(candidate => !candidate.closest(`[data-testid="${NOTE_VIEW_TEST_ID}"]`) &&
+    return [...card.querySelectorAll<HTMLElement>("button, a[role='button']")].find(
+        candidate =>
+            !candidate.closest(`[data-testid="${NOTE_VIEW_TEST_ID}"]`) &&
             (candidate.dataset.edfNotesBound === "true" ||
                 NOTES_LABEL.test(candidate.textContent?.trim() ?? "") ||
-                NOTES_LABEL.test(candidate.getAttribute("aria-label") ?? "")));
+                NOTES_LABEL.test(candidate.getAttribute("aria-label") ?? "")),
+    );
 }
 
 /**
@@ -191,11 +198,15 @@ export function bindShortlistNotes(card: HTMLElement, url: string): void {
         for (const type of ["pointerdown", "mousedown", "touchstart"] as const) {
             button.addEventListener(type, event => event.stopImmediatePropagation(), { capture: true });
         }
-        button.addEventListener("click", event => {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            setOpen(!open());
-        }, { capture: true });
+        button.addEventListener(
+            "click",
+            event => {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                setOpen(!open());
+            },
+            { capture: true },
+        );
     }
     sync();
 }

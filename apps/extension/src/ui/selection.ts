@@ -29,14 +29,8 @@ function prefersReducedMotion(): boolean {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function getControlButton(
-    controls: HTMLElement,
-    key: string,
-    className: string,
-): HTMLButtonElement {
-    const existing = controls.querySelector<HTMLButtonElement>(
-        `[data-edf-selection-control="${CSS.escape(key)}"]`,
-    );
+function getControlButton(controls: HTMLElement, key: string, className: string): HTMLButtonElement {
+    const existing = controls.querySelector<HTMLButtonElement>(`[data-edf-selection-control="${CSS.escape(key)}"]`);
     if (existing) return existing;
     const button = createButton("", className);
     button.dataset.edfSelectionControl = key;
@@ -193,16 +187,11 @@ export function renderSelectionControls(options: SelectionControlOptions): void 
     const clearButton = getControlButton(options.controls, "clear", options.buttonClassName);
 
     const toggleVisibleSelection = (): void => {
-        options.onSelectionChange(
-            selectedVisibleCount === visible.length
-                ? []
-                : visible,
-        );
+        options.onSelectionChange(selectedVisibleCount === visible.length ? [] : visible);
     };
 
-    const selectAllState: SelectAllState = selectedVisibleCount === 0
-        ? "none"
-        : selectedVisibleCount === visible.length ? "all" : "some";
+    const selectAllState: SelectAllState =
+        selectedVisibleCount === 0 ? "none" : selectedVisibleCount === visible.length ? "all" : "some";
     selectAllButton.ariaPressed = selectAllState === "some" ? "mixed" : String(selectAllState === "all");
     setControlLabel(selectAllButton, selectAllState === "all" ? "Deselect all" : "Select all");
     setControlVisible(selectAllButton, visible.length > 0);
@@ -245,10 +234,9 @@ export function renderSelectionControls(options: SelectionControlOptions): void 
         return button;
     });
 
-    options.controls.querySelectorAll<HTMLButtonElement>('[data-edf-selection-control^="action-"]')
-        .forEach(button => {
-            if (!actionButtons.includes(button)) button.remove();
-        });
+    options.controls.querySelectorAll<HTMLButtonElement>('[data-edf-selection-control^="action-"]').forEach(button => {
+        if (!actionButtons.includes(button)) button.remove();
+    });
     // Select all stays first, on the left; the actions for a selection unfold after it.
     // Only nodes out of place move, so running animations aren't cut off.
     [selectAllButton, ...actionButtons, clearButton].forEach((button, index) => {

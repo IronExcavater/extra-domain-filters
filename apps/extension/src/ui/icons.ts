@@ -39,14 +39,8 @@ import linkedInSvg from "../../../../packages/assets/icons/support/linked-in.svg
 
 type SvgAttributes = Record<string, string | number>;
 
-function setSvgIcon(
-    target: SVGElement,
-    rawSvg: string,
-    attributes: SvgAttributes = {},
-): void {
-    const source = new DOMParser()
-        .parseFromString(rawSvg, "image/svg+xml")
-        .documentElement;
+function setSvgIcon(target: SVGElement, rawSvg: string, attributes: SvgAttributes = {}): void {
+    const source = new DOMParser().parseFromString(rawSvg, "image/svg+xml").documentElement;
 
     const viewBox = source.getAttribute("viewBox");
 
@@ -54,12 +48,7 @@ function setSvgIcon(
         target.setAttribute("viewBox", viewBox);
     }
 
-    target.replaceChildren(
-        ...Array.from(
-            source.childNodes,
-            node => document.importNode(node, true),
-        ),
-    );
+    target.replaceChildren(...Array.from(source.childNodes, node => document.importNode(node, true)));
 
     for (const [name, value] of Object.entries(attributes)) {
         target.setAttribute(name, String(value));

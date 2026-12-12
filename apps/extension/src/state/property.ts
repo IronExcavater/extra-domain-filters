@@ -31,9 +31,7 @@ interface PropertyChange<K extends PropertyKind> {
     readonly newValue: PropertyValue<K>;
 }
 
-export type PropertyObserver<K extends PropertyKind> = (
-    change: PropertyChange<K>,
-) => MaybePromise<void>;
+export type PropertyObserver<K extends PropertyKind> = (change: PropertyChange<K>) => MaybePromise<void>;
 
 export interface PropertyAdapter<T> {
     get(): MaybePromise<T>;
@@ -65,17 +63,11 @@ export class Property<K extends PropertyKind> {
         this.stopAdapter = adapter?.observe?.(value => this.receive(value)) ?? noop;
     }
 
-    static value<K extends PropertyKind>(
-        kind: K,
-        initialValue: PropertyValue<K>,
-    ): Property<K> {
+    static value<K extends PropertyKind>(kind: K, initialValue: PropertyValue<K>): Property<K> {
         return new Property(kind, initialValue);
     }
 
-    static from<K extends PropertyKind>(
-        kind: K,
-        adapter: PropertyAdapter<PropertyValue<K>>,
-    ): Property<K> {
+    static from<K extends PropertyKind>(kind: K, adapter: PropertyAdapter<PropertyValue<K>>): Property<K> {
         return new Property(kind, adapter.get(), adapter);
     }
 
@@ -113,10 +105,7 @@ export class Property<K extends PropertyKind> {
 
         let syncing = false;
 
-        const sync = async (
-            target: Property<K>,
-            value: PropertyValue<K>,
-        ): Promise<void> => {
+        const sync = async (target: Property<K>, value: PropertyValue<K>): Promise<void> => {
             if (syncing) return;
 
             syncing = true;
@@ -139,10 +128,7 @@ export class Property<K extends PropertyKind> {
     unbindTwoWay(other: Property<K>): void {
         // oxlint-disable-next-line unicorn/no-useless-spread -- snapshot before unbind() mutates this.links
         for (const link of [...this.links]) {
-            if (
-                (link.source === this && link.target === other) ||
-                (link.source === other && link.target === this)
-            ) {
+            if ((link.source === this && link.target === other) || (link.source === other && link.target === this)) {
                 link.unbind();
             }
         }
@@ -167,10 +153,7 @@ export class Property<K extends PropertyKind> {
         await this.update(value);
     }
 
-    private async update(
-        newValue: PropertyValue<K>,
-        write?: () => MaybePromise<void>,
-    ): Promise<void> {
+    private async update(newValue: PropertyValue<K>, write?: () => MaybePromise<void>): Promise<void> {
         const oldValue = await this.current;
 
         if (Object.is(oldValue, newValue)) return;
@@ -196,10 +179,7 @@ export class Property<K extends PropertyKind> {
         }
     }
 
-    private link(
-        target: Property<K>,
-        ...subscriptions: Disposer[]
-    ): Disposer {
+    private link(target: Property<K>, ...subscriptions: Disposer[]): Disposer {
         const link: PropertyLink = {
             source: this,
             target,

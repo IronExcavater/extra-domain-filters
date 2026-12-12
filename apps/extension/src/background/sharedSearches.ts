@@ -1,11 +1,4 @@
-import {
-    collection,
-    doc,
-    getDoc,
-    serverTimestamp,
-    setDoc,
-    Timestamp,
-} from "firebase/firestore/lite";
+import { collection, doc, getDoc, serverTimestamp, setDoc, Timestamp } from "firebase/firestore/lite";
 
 import type { SharedSearch } from "../domain/searches/model";
 import { getFirebaseServices } from "../infrastructure/firebase/client";
@@ -15,9 +8,7 @@ const SHARE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
 function readTimestamp(value: unknown): number | undefined {
     if (typeof value === "number") return value;
-    return isPlainObject(value) && typeof value.toMillis === "function"
-        ? value.toMillis()
-        : undefined;
+    return isPlainObject(value) && typeof value.toMillis === "function" ? value.toMillis() : undefined;
 }
 
 function normalizeSharedSearch(id: string, value: unknown): SharedSearch | undefined {
@@ -29,7 +20,8 @@ function normalizeSharedSearch(id: string, value: unknown): SharedSearch | undef
         expiresAt === undefined ||
         typeof value.params !== "string" ||
         expiresAt <= Date.now()
-    ) return undefined;
+    )
+        return undefined;
     return { createdAt, expiresAt, id, params: value.params };
 }
 
@@ -38,10 +30,7 @@ export async function createSharedSearch(params: string): Promise<SharedSearch> 
     const user = services?.auth.currentUser;
     if (!services || !user) throw new Error("Log in to create a hosted share link.");
 
-    const reference = doc(collection(
-        services.firestore,
-        "sharedSearches",
-    ));
+    const reference = doc(collection(services.firestore, "sharedSearches"));
     const createdAt = Date.now();
     const sharedSearch = {
         createdAt,
@@ -64,10 +53,6 @@ export async function getSharedSearch(id: string): Promise<SharedSearch | undefi
     const services = await getFirebaseServices();
     if (!services) return undefined;
 
-    const snapshot = await getDoc(doc(
-        services.firestore,
-        "sharedSearches",
-        id,
-    ));
+    const snapshot = await getDoc(doc(services.firestore, "sharedSearches", id));
     return snapshot.exists() ? normalizeSharedSearch(snapshot.id, snapshot.data()) : undefined;
 }

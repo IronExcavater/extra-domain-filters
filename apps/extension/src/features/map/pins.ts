@@ -41,7 +41,7 @@ async function getListingsByPosition(): Promise<Map<string, ListingSnapshot[]>> 
             ? mergeSearchSnapshot({ ...listing.snapshot, text: detail.text }, listing)
             : listing.snapshot;
         const key = positionKey(listing.lat, listing.lng);
-        byPosition.set(key, [...byPosition.get(key) ?? [], snapshot]);
+        byPosition.set(key, [...(byPosition.get(key) ?? []), snapshot]);
     }
     return byPosition;
 }
@@ -53,7 +53,8 @@ function getPinState(
     blacklist: readonly BlacklistEntry[],
 ): PinState | undefined {
     const matches = listings.map(listing =>
-        matchListing(listing, settings, blacklist, { isFilteredListingRevealed: isRevealed }));
+        matchListing(listing, settings, blacklist, { isFilteredListingRevealed: isRevealed }),
+    );
     const shown = matches.filter(match => match.exclusionReason === "none");
     if (shown.length === 0) return "hidden";
     return shown.some(match => match.matchedPreferences.length > 0) ? "match" : undefined;
@@ -110,9 +111,14 @@ export function bindMapPins(context: PageContext): void {
     };
 
     onBodyMutations(mutations => {
-        const relevant = mutations.some(mutation => [...mutation.addedNodes].some(node =>
-            node instanceof Element && (node.matches(`${MARKER_SELECTOR}, #__NEXT_DATA__`) ||
-                node.querySelector(MARKER_SELECTOR) !== null)));
+        const relevant = mutations.some(mutation =>
+            [...mutation.addedNodes].some(
+                node =>
+                    node instanceof Element &&
+                    (node.matches(`${MARKER_SELECTOR}, #__NEXT_DATA__`) ||
+                        node.querySelector(MARKER_SELECTOR) !== null),
+            ),
+        );
         if (relevant) schedule();
     }, scope.signal);
     window.addEventListener(REVEAL_CHANGE_EVENT, schedule, { signal: scope.signal });

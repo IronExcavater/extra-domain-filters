@@ -5,14 +5,7 @@ import { showToast } from "../../../ui/toast";
 import { attachTooltip, removeTooltip, setTooltipText } from "../../../ui/tooltip";
 
 type BlacklistActionAppearance =
-    | "card"
-    | "carousel"
-    | "listing-gallery"
-    | "listing-lightbox"
-    | "listing-sticky"
-    | "popup"
-    | "project"
-    | "shortlist";
+    "card" | "carousel" | "listing-gallery" | "listing-lightbox" | "listing-sticky" | "popup" | "project" | "shortlist";
 
 export interface BlacklistActionState {
     active: boolean;
@@ -36,10 +29,7 @@ function getActionLabel(active: boolean, label?: string): string {
     return label ?? "Add to blacklist";
 }
 
-export function setBlacklistActionState(
-    button: HTMLButtonElement,
-    state: BlacklistActionState,
-): void {
+export function setBlacklistActionState(button: HTMLButtonElement, state: BlacklistActionState): void {
     const label = state.label ?? button.dataset.edfLabel;
     const actionLabel = getActionLabel(state.active, label);
     const icon = button.querySelector<SVGSVGElement>("svg");
@@ -95,49 +85,51 @@ export function createBlacklistAction(options: BlacklistActionOptions): HTMLButt
     // Keep our semantic state separate from Domain's generated classes: copying those classes
     // also copies the native shortlist yellow, which is the wrong state colour for blacklist.
     button.classList.add("edf-blacklist-action", `edf-blacklist-action-${options.appearance}`);
-    button.dataset.blacklistScope = options.appearance.startsWith("listing-")
-        ? "listing-details"
-        : options.appearance;
+    button.dataset.blacklistScope = options.appearance.startsWith("listing-") ? "listing-details" : options.appearance;
     button.dataset.testid = "listing-card-blacklist";
     setBlacklistActionState(button, options);
-    button.addEventListener("click", async event => {
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        if (button.disabled) return;
+    button.addEventListener(
+        "click",
+        async event => {
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            if (button.disabled) return;
 
-        const active = button.getAttribute("aria-pressed") === "true";
-        const nextActive = !active;
-        setBlacklistActionState(button, { active, busy: true, label: options.label });
-        try {
-            await options.onToggle(button, nextActive);
-            setBlacklistActionState(button, { active: nextActive, label: options.label });
-            showToast(
-                nextActive ? "Added to blacklist" : "Removed from blacklist",
-                options.appearance === "popup" ? "popup" : "page",
-                {
-                    action: {
-                        label: "Undo",
-                        onClick: async () => {
-                            setBlacklistActionState(button, {
-                                active: nextActive,
-                                busy: true,
-                                label: options.label,
-                            });
-                            await options.onToggle(button, active);
-                            setBlacklistActionState(button, { active, label: options.label });
+            const active = button.getAttribute("aria-pressed") === "true";
+            const nextActive = !active;
+            setBlacklistActionState(button, { active, busy: true, label: options.label });
+            try {
+                await options.onToggle(button, nextActive);
+                setBlacklistActionState(button, { active: nextActive, label: options.label });
+                showToast(
+                    nextActive ? "Added to blacklist" : "Removed from blacklist",
+                    options.appearance === "popup" ? "popup" : "page",
+                    {
+                        action: {
+                            label: "Undo",
+                            onClick: async () => {
+                                setBlacklistActionState(button, {
+                                    active: nextActive,
+                                    busy: true,
+                                    label: options.label,
+                                });
+                                await options.onToggle(button, active);
+                                setBlacklistActionState(button, { active, label: options.label });
+                            },
                         },
                     },
-                },
-            );
-        } catch (error) {
-            setBlacklistActionState(button, { active, label: options.label });
-            showToast(
-                error instanceof Error ? error.message : "Could not update blacklist",
-                options.appearance === "popup" ? "popup" : "page",
-            );
-        }
-    }, { capture: true, signal: options.signal });
+                );
+            } catch (error) {
+                setBlacklistActionState(button, { active, label: options.label });
+                showToast(
+                    error instanceof Error ? error.message : "Could not update blacklist",
+                    options.appearance === "popup" ? "popup" : "page",
+                );
+            }
+        },
+        { capture: true, signal: options.signal },
+    );
 
     return markOwned(button, "listing-blacklist-action");
 }

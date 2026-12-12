@@ -3,10 +3,7 @@ import type { SavedSearch, SearchNotificationFrequency } from "../domain/searche
 import { isDomainPageResult, type DomainPageResult } from "../site-dom/action";
 import { getFromStorage, setInStorage } from "./storage";
 import type { DomainAlertApplyMessage } from "../site-dom/alerts";
-import type {
-    DomainSavedSearchRemoveMessage,
-    DomainSavedSearchSyncMessage,
-} from "../site-dom/savedSearches";
+import type { DomainSavedSearchRemoveMessage, DomainSavedSearchSyncMessage } from "../site-dom/savedSearches";
 
 const SAVED_SEARCHES_URL = "https://www.domain.com.au/user/saved-searches";
 
@@ -64,7 +61,10 @@ async function sendToDomainPage(
                 throw new Error(result.message);
             } catch (error) {
                 lastError = error;
-                if (error instanceof Error && !/receiving end does not exist|message port closed/i.test(error.message)) {
+                if (
+                    error instanceof Error &&
+                    !/receiving end does not exist|message port closed/i.test(error.message)
+                ) {
                     throw error;
                 }
                 await delay(TAB_READY_POLL_INTERVAL_MS);
@@ -101,9 +101,7 @@ async function checkDomainSession(): Promise<DomainSessionState> {
         const result = await sendToDomainPage(SAVED_SEARCHES_URL, {
             type: "edf:domain-saved-search:sync",
         });
-        const count = result.ok
-            ? (result as unknown as { count?: unknown }).count
-            : undefined;
+        const count = result.ok ? (result as unknown as { count?: unknown }).count : undefined;
         return {
             count: typeof count === "number" ? count : undefined,
             status: "signed-in",
@@ -115,7 +113,7 @@ async function checkDomainSession(): Promise<DomainSessionState> {
 
 /** Syncs saved searches through a hidden Domain tab and remembers the outcome. */
 export async function syncDomainSavedSearchesFromExtensionPage(): Promise<DomainSessionState> {
-    const session = { ...await checkDomainSession(), checkedAt: Date.now() };
+    const session = { ...(await checkDomainSession()), checkedAt: Date.now() };
     await setInStorage(SESSION_KEY, session);
     return session;
 }

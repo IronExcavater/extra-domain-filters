@@ -22,10 +22,7 @@ function once(disposer: Disposer): Disposer {
     };
 }
 
-export function createLifecycleScope(
-    parentSignal?: AbortSignal,
-    label = "scope",
-): LifecycleScope {
+export function createLifecycleScope(parentSignal?: AbortSignal, label = "scope"): LifecycleScope {
     const controller = new AbortController();
     const disposers: Disposer[] = [];
 
@@ -76,10 +73,11 @@ export function createLifecycleScope(
             disposers.length = 0;
             activeScopes.delete(scope);
 
-            if (errors.length > 0) console.error(
-                `[Extra Domain Filters] Failed to dispose lifecycle scope "${label}"`,
-                new AggregateError(errors),
-            );
+            if (errors.length > 0)
+                console.error(
+                    `[Extra Domain Filters] Failed to dispose lifecycle scope "${label}"`,
+                    new AggregateError(errors),
+                );
         },
     };
 

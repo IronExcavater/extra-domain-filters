@@ -82,12 +82,23 @@ export const STORES: readonly Store[] = [
         others: "and other Firefox-based browsers",
     },
     { id: "edge-add-ons", browsers: [EDGE], href: STORE_LINKS.edge, icon: EDGE.logo, name: "Edge Add-ons" },
-    { id: "opera-add-ons", browsers: [OPERA, OPERA_GX], href: STORE_LINKS.opera, icon: OPERA.logo, name: "Opera add-ons" },
+    {
+        id: "opera-add-ons",
+        browsers: [OPERA, OPERA_GX],
+        href: STORE_LINKS.opera,
+        icon: OPERA.logo,
+        name: "Opera add-ons",
+    },
     { id: "app-store", browsers: [SAFARI], href: STORE_LINKS.safari, icon: image(appStoreIcon), name: "App Store" },
 ];
 
 /** Where each browser installs from first: its own store. */
-const HOME_STORE: Readonly<Record<string, string>> = { edge: "edge-add-ons", firefox: "firefox-add-ons", opera: "opera-add-ons", safari: "app-store" };
+const HOME_STORE: Readonly<Record<string, string>> = {
+    edge: "edge-add-ons",
+    firefox: "firefox-add-ons",
+    opera: "opera-add-ons",
+    safari: "app-store",
+};
 
 export interface Visitor {
     browser: Browser;
@@ -97,15 +108,21 @@ export interface Visitor {
 /** The browser this page is open in and the store it installs from, so install buttons can name it. Chrome otherwise. */
 export function detectBrowser(userAgent = navigator.userAgent): Visitor {
     // Brave and Vivaldi send Chrome's user agent; Brave says so on navigator.
-    const id = /Edg\//.test(userAgent) ? "edge"
-        : /OPR\/|Opera/.test(userAgent) ? "opera"
-        : /Firefox\//.test(userAgent) ? "firefox"
-        : /Safari\//.test(userAgent) && !/Chrome|Chromium|CriOS|Android/.test(userAgent) ? "safari"
-        : "brave" in navigator ? "brave"
-        : "chrome";
-    const store = STORES.find(candidate => candidate.id === HOME_STORE[id])
-        ?? STORES.find(candidate => candidate.browsers.some(item => item.id === id))
-        ?? STORES[0];
+    const id = /Edg\//.test(userAgent)
+        ? "edge"
+        : /OPR\/|Opera/.test(userAgent)
+          ? "opera"
+          : /Firefox\//.test(userAgent)
+            ? "firefox"
+            : /Safari\//.test(userAgent) && !/Chrome|Chromium|CriOS|Android/.test(userAgent)
+              ? "safari"
+              : "brave" in navigator
+                ? "brave"
+                : "chrome";
+    const store =
+        STORES.find(candidate => candidate.id === HOME_STORE[id]) ??
+        STORES.find(candidate => candidate.browsers.some(item => item.id === id)) ??
+        STORES[0];
     return { browser: store.browsers.find(item => item.id === id) ?? store.browsers[0], store };
 }
 

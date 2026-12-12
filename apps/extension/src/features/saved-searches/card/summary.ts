@@ -104,8 +104,8 @@ export function getFilterSummary(search: SavedSearch): SearchFilterSummary {
     const categoryKind = url.pathname.includes("/rent")
         ? "For Rent"
         : url.pathname.includes("/sale")
-            ? "For Sale"
-            : "Search";
+          ? "For Sale"
+          : "Search";
     const price = formatPriceRange(getFirstParam(params, ["price", "priceRange"]));
     const chips: string[] = [];
     const inlineDetails: string[] = [];

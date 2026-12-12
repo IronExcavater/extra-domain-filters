@@ -1,6 +1,6 @@
 name: Bug report
 description: Tell us about something that does not work as it should.
-title: 'fix: '
+title: "fix: "
 labels: [bug]
 body:
     - type: textarea
@@ -45,7 +45,7 @@ body:
       attributes:
           label: Signed in
           description: Sync and saved searches across devices need an account.
-          options: ['No', 'Yes']
+          options: ["No", "Yes"]
     - type: input
       id: version
       attributes:

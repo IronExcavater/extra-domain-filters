@@ -7,15 +7,17 @@ import { bindMapPins } from "../features/map/pins";
 import { PageMount } from "../platform/router";
 import { getSettings } from "../state/settings";
 
-const mountSearchPage: PageMount = async (context) => {
+const mountSearchPage: PageMount = async context => {
     await applySharedFilterParams(context.url);
     bindFilterTriggers(
-        ['allfilters', 'mode', 'price', 'bedrooms', 'propertyTypes'].map(id => `button#${id}`),
+        ["allfilters", "mode", "price", "bedrooms", "propertyTypes"].map(id => `button#${id}`),
         context,
     );
     bindRecentSearchCapture(context);
     bindListingCards(context);
-    void bindSearchShareButton(context).catch(error => context.logger.warn("Failed to bind search share button", error));
+    void bindSearchShareButton(context).catch(error =>
+        context.logger.warn("Failed to bind search share button", error),
+    );
     if ((await getSettings()).flags.enableMapPins) bindMapPins(context);
 };
 

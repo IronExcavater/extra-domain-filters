@@ -1,8 +1,4 @@
-import {
-    doc,
-    Timestamp,
-    writeBatch,
-} from "firebase/firestore/lite";
+import { doc, Timestamp, writeBatch } from "firebase/firestore/lite";
 import PQueue from "p-queue";
 
 import { getDeviceId } from "../domain/sync/device";
@@ -21,25 +17,22 @@ const telemetryRepository = createStorageRepository<TelemetryEvent[]>({
     key: "telemetryQueue",
     version: 1,
     createDefault: () => [],
-    normalize: value => Array.isArray(value) ? value as TelemetryEvent[] : [],
+    normalize: value => (Array.isArray(value) ? (value as TelemetryEvent[]) : []),
 });
 
 const flushQueue = new PQueue({ concurrency: 1 });
 
 function isEnabled(event: TelemetryEventInput, settings: Settings): boolean {
-    return event.name === "diagnostic"
-        ? settings.telemetry.diagnosticsEnabled
-        : settings.telemetry.analyticsEnabled;
+    return event.name === "diagnostic" ? settings.telemetry.diagnosticsEnabled : settings.telemetry.analyticsEnabled;
 }
 
 export async function trackTelemetry(event: TelemetryEventInput): Promise<void> {
     const settings = await getSettings();
     if (!isEnabled(event, settings)) return;
 
-    await telemetryRepository.update(events => [
-        ...events,
-        { id: crypto.randomUUID(), createdAt: Date.now(), input: event },
-    ].slice(-MAX_QUEUED_EVENTS));
+    await telemetryRepository.update(events =>
+        [...events, { id: crypto.randomUUID(), createdAt: Date.now(), input: event }].slice(-MAX_QUEUED_EVENTS),
+    );
     await requestTelemetryFlush();
 }
 

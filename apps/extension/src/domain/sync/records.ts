@@ -1,9 +1,5 @@
 import { isPlainObject } from "../../utils/types";
-import {
-    mergeSyncRecord,
-    normalizeLogicalClock,
-    type SyncRecord,
-} from "./merge";
+import { mergeSyncRecord, normalizeLogicalClock, type SyncRecord } from "./merge";
 
 export interface SyncRecordState<T> {
     lastSyncedAt?: number;
@@ -21,17 +17,11 @@ export function normalizeSyncRecord<T>(
     if (!isPlainObject(value)) return undefined;
 
     const updated = normalizeLogicalClock(value.updated);
-    const deleted = value.deleted === undefined
-        ? undefined
-        : normalizeLogicalClock(value.deleted);
+    const deleted = value.deleted === undefined ? undefined : normalizeLogicalClock(value.deleted);
     const normalizedValue = normalizeValue(value.value);
 
-    if (
-        typeof value.id !== "string" ||
-        !updated ||
-        !normalizedValue ||
-        (value.deleted !== undefined && !deleted)
-    ) return undefined;
+    if (typeof value.id !== "string" || !updated || !normalizedValue || (value.deleted !== undefined && !deleted))
+        return undefined;
 
     return {
         id: value.id,
@@ -63,9 +53,7 @@ export function normalizeSyncRecordState<T>(
 
     return {
         records: normalizeSyncRecordMap(value.records, normalizeRecord),
-        lastSyncedAt: typeof value.lastSyncedAt === "number"
-            ? value.lastSyncedAt
-            : undefined,
+        lastSyncedAt: typeof value.lastSyncedAt === "number" ? value.lastSyncedAt : undefined,
     };
 }
 
@@ -79,4 +67,3 @@ export function mergeSyncRecordMaps<T>(
     }
     return merged;
 }
-

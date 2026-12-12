@@ -1,8 +1,7 @@
 const internalShortlistRemovals = new WeakSet<HTMLButtonElement>();
 
 export function isShortlisted(button: HTMLButtonElement): boolean {
-    return button.dataset.testid?.includes("shortlisted") === true
-        || /^remove\b/i.test(button.ariaLabel ?? "");
+    return button.dataset.testid?.includes("shortlisted") === true || /^remove\b/i.test(button.ariaLabel ?? "");
 }
 
 export function removeFromShortlist(button: HTMLButtonElement): void {

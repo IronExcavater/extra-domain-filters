@@ -100,7 +100,9 @@
     justify-content: center;
     margin-left: -8px;
     padding: 0;
-    transition: background-color 150ms ease, color 150ms ease;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease;
 
     /* Optical: line up with the wordmark's "Extra Filters" text, which sits below its box's middle. */
     translate: 0 3px;
@@ -183,7 +185,6 @@
         opacity 150ms ease;
 }
 
-
 .edf-login-provider:disabled {
     cursor: progress;
     opacity: 0.5;
@@ -208,7 +209,9 @@
 
 .edf-login-provider-mark > * {
     grid-area: 1 / 1;
-    transition: opacity 150ms ease, transform 200ms cubic-bezier(0.2, 0, 0, 1);
+    transition:
+        opacity 150ms ease,
+        transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .edf-login-provider-mark svg {
@@ -302,7 +305,9 @@
     font-size: 15px;
     height: 42px;
     padding: 9px 12px;
-    transition: border-color 150ms ease, box-shadow 150ms ease;
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease;
     width: 100%;
 }
 
@@ -355,7 +360,9 @@
     position: absolute;
     right: 4px;
     top: 4px;
-    transition: background-color 150ms ease, color 150ms ease;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease;
     width: 34px;
 }
 
@@ -367,7 +374,9 @@
 .edf-login-visibility > svg {
     grid-area: 1 / 1;
     height: 18px;
-    transition: opacity 160ms ease, transform 220ms cubic-bezier(0.2, 0, 0, 1);
+    transition:
+        opacity 160ms ease,
+        transform 220ms cubic-bezier(0.2, 0, 0, 1);
     width: 18px;
 }
 
@@ -429,7 +438,10 @@
     flex: 0 0 auto;
     height: 16px;
     padding: 3px;
-    transition: background-color 160ms ease, color 160ms ease, transform 220ms cubic-bezier(0.2, 0, 0, 1);
+    transition:
+        background-color 160ms ease,
+        color 160ms ease,
+        transform 220ms cubic-bezier(0.2, 0, 0, 1);
     width: 16px;
 }
 
@@ -458,10 +470,12 @@
     height: 44px;
     justify-content: center;
     margin-top: 4px;
-    transition: background-color 150ms ease, gap 200ms ease, opacity 150ms ease;
+    transition:
+        background-color 150ms ease,
+        gap 200ms ease,
+        opacity 150ms ease;
     width: 100%;
 }
-
 
 .edf-login-submit:disabled {
     cursor: progress;
@@ -489,7 +503,9 @@
 }
 
 .edf-login-submit .edf-login-spinner {
-    transition: opacity 150ms ease, width 200ms ease;
+    transition:
+        opacity 150ms ease,
+        width 200ms ease;
     width: 0;
 }
 
@@ -672,7 +688,6 @@
         min-width: 0;
     }
 }
-
 
 /* Shown above saved searches only while signed out of Domain (views/savedSearches.ts). */
 .edf-popup-domain-notice {

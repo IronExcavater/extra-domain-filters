@@ -81,7 +81,6 @@
     width: 24px;
 }
 
-
 .edf-blacklist-card-toggle.edf-blacklist-action-popup:hover:not(:disabled) {
     background: transparent;
     color: var(--edf-color-shortlist-hover);
@@ -100,7 +99,9 @@
     fill: currentcolor;
     height: 24px;
     pointer-events: none;
-    transition: color 200ms ease-in-out, fill 200ms ease-in-out;
+    transition:
+        color 200ms ease-in-out,
+        fill 200ms ease-in-out;
     width: 24px;
 }
 
@@ -284,7 +285,9 @@ li:is(:hover, :focus-within) .edf-card-profile-action {
     grid-template-columns: 44px minmax(0, 1fr) auto;
     min-height: 72px;
     padding: 12px 12px 12px 14px;
-    transition: opacity 150ms ease, border-color 150ms ease;
+    transition:
+        opacity 150ms ease,
+        border-color 150ms ease;
 }
 
 .edf-profile-card:hover {
@@ -365,7 +368,9 @@ li:is(:hover, :focus-within) .edf-card-profile-action {
     font-weight: 700;
     height: 32px;
     padding: 0 12px;
-    transition: background-color 150ms ease, border-color 150ms ease;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
     white-space: nowrap;
 }
 

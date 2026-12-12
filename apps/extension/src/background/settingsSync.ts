@@ -1,31 +1,14 @@
-import {
-    doc,
-    getDoc,
-    setDoc,
-} from "firebase/firestore/lite";
+import { doc, getDoc, setDoc } from "firebase/firestore/lite";
 import PQueue from "p-queue";
 
 import { nextLogicalClock, observeLogicalClocks } from "../domain/sync/device";
-import {
-    mergeClockedFields,
-    normalizeLogicalClock,
-    type ClockedFields,
-} from "../domain/sync/merge";
-import {
-    clockSettings,
-    materializeSettings,
-    recordSettingsChanges,
-} from "../domain/sync/settings";
+import { mergeClockedFields, normalizeLogicalClock, type ClockedFields } from "../domain/sync/merge";
+import { clockSettings, materializeSettings, recordSettingsChanges } from "../domain/sync/settings";
 import { getFirebaseServices } from "../infrastructure/firebase/client";
 import { createLogger } from "../platform/logging";
 import { createStorageRepository } from "../platform/repository";
 import { onStorageChange } from "../platform/storage";
-import {
-    DEFAULT_SETTINGS,
-    getSettings,
-    setSettings,
-    type Settings,
-} from "../state/settings";
+import { DEFAULT_SETTINGS, getSettings, setSettings, type Settings } from "../state/settings";
 import { isPlainObject } from "../utils/types";
 
 interface SettingsSyncState {
@@ -41,9 +24,7 @@ const syncRepository = createStorageRepository<SettingsSyncState>({
         if (!isPlainObject(value)) return { fields: {} };
         return {
             fields: normalizeRemoteFields(value.fields),
-            lastSyncedAt: typeof value.lastSyncedAt === "number"
-                ? value.lastSyncedAt
-                : undefined,
+            lastSyncedAt: typeof value.lastSyncedAt === "number" ? value.lastSyncedAt : undefined,
         };
     },
 });
@@ -70,12 +51,7 @@ function normalizeRemoteFields(value: unknown): ClockedFields {
 async function recordLocalChange(next: Settings, previous: Settings): Promise<void> {
     await syncRepository.update(async state => ({
         ...state,
-        fields: recordSettingsChanges(
-            state.fields,
-            previous,
-            next,
-            await nextLogicalClock(),
-        ),
+        fields: recordSettingsChanges(state.fields, previous, next, await nextLogicalClock()),
     }));
 }
 
@@ -94,17 +70,9 @@ async function synchronize(): Promise<void> {
         };
     }
 
-    const reference = doc(
-        services.firestore,
-        "users",
-        user.uid,
-        "settings",
-        "preferences",
-    );
+    const reference = doc(services.firestore, "users", user.uid, "settings", "preferences");
     const snapshot = await getDoc(reference);
-    const remote = snapshot.exists()
-        ? normalizeRemoteFields(snapshot.data().fields)
-        : {};
+    const remote = snapshot.exists() ? normalizeRemoteFields(snapshot.data().fields) : {};
     await observeLogicalClocks(Object.values(remote).map(field => field.clock));
     const merged = mergeClockedFields(local.fields, remote);
     const resolved = materializeSettings(merged, settings);

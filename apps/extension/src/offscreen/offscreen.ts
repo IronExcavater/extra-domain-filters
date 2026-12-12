@@ -18,12 +18,17 @@ const iframe = document.createElement("iframe");
 const ready = new Promise<void>((resolve, reject) => {
     const timer = window.setTimeout(() => {
         window.removeEventListener("message", onReady);
-        reject(new Error(mode === "development"
-            ? `Couldn't reach the sign-in page at ${new URL(bridgeUrl).host}. Start it with "pnpm dev".`
-            : "Couldn't reach the sign-in service. Check your connection and try again."));
+        reject(
+            new Error(
+                mode === "development"
+                    ? `Couldn't reach the sign-in page at ${new URL(bridgeUrl).host}. Start it with "pnpm dev".`
+                    : "Couldn't reach the sign-in service. Check your connection and try again.",
+            ),
+        );
     }, BRIDGE_READY_TIMEOUT_MS);
     const onReady = (event: MessageEvent<unknown>): void => {
-        if (event.origin !== bridgeOrigin || event.source !== iframe.contentWindow || !isAuthBridgeReady(event.data)) return;
+        if (event.origin !== bridgeOrigin || event.source !== iframe.contentWindow || !isAuthBridgeReady(event.data))
+            return;
         window.clearTimeout(timer);
         window.removeEventListener("message", onReady);
         resolve();
@@ -51,31 +56,40 @@ browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) 
         sendResponse(response);
     };
     const onMessage = (event: MessageEvent<unknown>): void => {
-        if (event.origin !== bridgeOrigin
-            || event.source !== iframe.contentWindow
-            || !isAuthResponse(event.data)
-            || event.data.requestId !== message.requestId) return;
+        if (
+            event.origin !== bridgeOrigin ||
+            event.source !== iframe.contentWindow ||
+            !isAuthResponse(event.data) ||
+            event.data.requestId !== message.requestId
+        )
+            return;
         respond(event.data);
     };
-    timeout = window.setTimeout(() => respond({
-        message: "Login timed out. Please try again.",
-        ok: false,
-        requestId: message.requestId,
-    }), LOGIN_TIMEOUT_MS);
+    timeout = window.setTimeout(
+        () =>
+            respond({
+                message: "Login timed out. Please try again.",
+                ok: false,
+                requestId: message.requestId,
+            }),
+        LOGIN_TIMEOUT_MS,
+    );
     window.addEventListener("message", onMessage);
-    void ready.then(() => {
-        const request: AuthPageRequest = {
-            provider: message.provider,
-            requestId: message.requestId,
-            type: "federated-auth:start",
-        };
-        iframe.contentWindow?.postMessage(request, bridgeOrigin);
-    }).catch(error => {
-        respond({
-            message: error instanceof Error ? error.message : "Could not start login.",
-            ok: false,
-            requestId: message.requestId,
+    void ready
+        .then(() => {
+            const request: AuthPageRequest = {
+                provider: message.provider,
+                requestId: message.requestId,
+                type: "federated-auth:start",
+            };
+            iframe.contentWindow?.postMessage(request, bridgeOrigin);
+        })
+        .catch(error => {
+            respond({
+                message: error instanceof Error ? error.message : "Could not start login.",
+                ok: false,
+                requestId: message.requestId,
+            });
         });
-    });
     return true;
 });

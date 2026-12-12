@@ -130,7 +130,9 @@ function createToggle(definition: SettingDefinition, settings: Settings): HTMLLa
     stateLabel.className = "edf-settings-toggle-label";
     switchControl.className = "edf-settings-toggle-switch";
 
-    const syncLabel = (): void => { stateLabel.textContent = input.checked ? "On" : "Off"; };
+    const syncLabel = (): void => {
+        stateLabel.textContent = input.checked ? "On" : "Off";
+    };
     syncLabel();
     input.addEventListener("change", () => {
         syncLabel();
@@ -171,9 +173,10 @@ export function createSettingRow(definition: SettingsControlDefinition, settings
     title.textContent = definition.title;
     description.textContent = definition.description;
     copy.append(title, description);
-    row.append(copy, definition.kind === "choice"
-        ? createChoice(definition, settings)
-        : createToggle(definition, settings));
+    row.append(
+        copy,
+        definition.kind === "choice" ? createChoice(definition, settings) : createToggle(definition, settings),
+    );
     return row;
 }
 
@@ -299,7 +302,9 @@ function createAccountSection(
     body.className = "edf-settings-account";
 
     const setDisabled = (disabled: boolean): void => {
-        body.querySelectorAll("button").forEach(button => { button.disabled = disabled; });
+        body.querySelectorAll("button").forEach(button => {
+            button.disabled = disabled;
+        });
     };
     const run = async (button: HTMLButtonElement, action: () => Promise<AccountState>, done: string): Promise<void> => {
         setDisabled(true);
@@ -323,7 +328,8 @@ function createAccountSection(
             title.className = "edf-settings-row-title";
             title.textContent = "Sync isn't available";
             description.className = "edf-settings-row-description";
-            description.textContent = "This build of the extension has no sync service. Everything still works on this browser.";
+            description.textContent =
+                "This build of the extension has no sync service. Everything still works on this browser.";
             copy.append(title, description);
             body.dataset.state = "unavailable";
             body.replaceChildren(copy);
@@ -338,7 +344,9 @@ function createAccountSection(
             name.className = "edf-settings-row-title";
             name.textContent = state.profile?.displayName ?? state.profile?.email ?? "Signed in";
             email.className = "edf-settings-row-description";
-            email.textContent = state.profile?.displayName ? state.profile.email ?? "" : "Syncing across your browsers";
+            email.textContent = state.profile?.displayName
+                ? (state.profile.email ?? "")
+                : "Syncing across your browsers";
             identity.append(name, email);
             logout.type = "button";
             logout.className = "edf-settings-action edf-domain-button";
@@ -367,8 +375,10 @@ function createAccountSection(
             button.className = "edf-settings-provider";
             button.ariaLabel = `Continue with ${label}`;
             button.append(createSvgIcon(PROVIDER_ICONS[provider], "edf-settings-provider-icon"), label);
-            button.addEventListener("click", () =>
-                void run(button, () => loginWithProvider(provider), `Signed in with ${label}`));
+            button.addEventListener(
+                "click",
+                () => void run(button, () => loginWithProvider(provider), `Signed in with ${label}`),
+            );
             providers.append(button);
         }
         if (options.onEmailSignIn && state.capabilities.emailPassword) {
@@ -387,12 +397,14 @@ function createAccountSection(
     const renderLoading = (): void => {
         const lines = document.createElement("span");
         lines.className = "edf-settings-skeleton-lines";
-        lines.append(...["38%", "64%"].map(width => {
-            const line = document.createElement("span");
-            line.className = "edf-settings-skeleton";
-            line.style.width = width;
-            return line;
-        }));
+        lines.append(
+            ...["38%", "64%"].map(width => {
+                const line = document.createElement("span");
+                line.className = "edf-settings-skeleton";
+                line.style.width = width;
+                return line;
+            }),
+        );
         const avatar = document.createElement("span");
         avatar.className = "edf-settings-skeleton edf-settings-skeleton-avatar";
         body.ariaBusy = "true";
@@ -422,16 +434,22 @@ function createAccountSection(
     };
     function load(): void {
         renderLoading();
-        const timeout = new Promise<never>((_, reject) => window.setTimeout(
-            () => reject(new Error("The extension didn't answer in time. It may still be starting up.")),
-            8000,
-        ));
-        void Promise.race([getAccountState(), timeout]).then(state => {
-            body.removeAttribute("aria-label");
-            render(state);
-        }).catch((error: unknown) => {
-            renderError(error instanceof Error ? error.message : "The extension's background service didn't answer.");
-        });
+        const timeout = new Promise<never>((_, reject) =>
+            window.setTimeout(
+                () => reject(new Error("The extension didn't answer in time. It may still be starting up.")),
+                8000,
+            ),
+        );
+        void Promise.race([getAccountState(), timeout])
+            .then(state => {
+                body.removeAttribute("aria-label");
+                render(state);
+            })
+            .catch((error: unknown) => {
+                renderError(
+                    error instanceof Error ? error.message : "The extension's background service didn't answer.",
+                );
+            });
     }
     load();
 

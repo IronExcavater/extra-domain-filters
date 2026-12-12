@@ -1,6 +1,6 @@
 import { toTitleCase } from "../utils/string";
 
-export type LogLevel = 'silent' | 'error' | 'warn' | 'info' | 'debug';
+export type LogLevel = "silent" | "error" | "warn" | "info" | "debug";
 
 const LEVELS: Readonly<Record<LogLevel, number>> = {
     silent: 0,
@@ -10,23 +10,21 @@ const LEVELS: Readonly<Record<LogLevel, number>> = {
     debug: 4,
 };
 
-const isLogLevel = (value: unknown): value is LogLevel =>
-    typeof value === 'string' && value in LEVELS;
+const isLogLevel = (value: unknown): value is LogLevel => typeof value === "string" && value in LEVELS;
 
 const resolveDefaultLevel = (): LogLevel => {
-    const mode = import.meta.env?.MODE ?? 'production';
-    return mode === 'development' ? 'debug' : 'info';
-}
+    const mode = import.meta.env?.MODE ?? "production";
+    return mode === "development" ? "debug" : "info";
+};
 
 const resolveConfiguredLevel = (): LogLevel | undefined => {
     const configured = import.meta.env?.VITE_LOG_LEVEL;
     return isLogLevel(configured) ? configured : undefined;
-}
+};
 
 let activeLevel: LogLevel = resolveConfiguredLevel() ?? resolveDefaultLevel();
 
-const shouldLog = (level: LogLevel): boolean =>
-    LEVELS[level] > 0 && LEVELS[level] <= LEVELS[activeLevel];
+const shouldLog = (level: LogLevel): boolean => LEVELS[level] > 0 && LEVELS[level] <= LEVELS[activeLevel];
 
 type LogFn = (message: string, ...args: unknown[]) => void;
 
@@ -42,23 +40,21 @@ export interface Logger {
 export const createLogger = (scope: string) => {
     const prefix = `[${toTitleCase(scope)}]`;
 
-    const log = (
-        level: LogLevel): LogFn => (
-        message: string,
-        ...args
-    ): void => {
-        if (!shouldLog(level)) return;
+    const log =
+        (level: LogLevel): LogFn =>
+        (message: string, ...args): void => {
+            if (!shouldLog(level)) return;
 
-        const logFn = console[level as keyof typeof console] as (...args: unknown[]) => void;
-        logFn(`${prefix} ${message}`, ...args);
-    }
+            const logFn = console[level as keyof typeof console] as (...args: unknown[]) => void;
+            logFn(`${prefix} ${message}`, ...args);
+        };
 
     return {
         scope,
-        info: log('info'),
-        warn: log('warn'),
-        error: log('error'),
-        debug: log('debug'),
+        info: log("info"),
+        warn: log("warn"),
+        error: log("error"),
+        debug: log("debug"),
         child: (childScope: string) => createLogger(`${scope}:${childScope}`),
-    }
-}
+    };
+};

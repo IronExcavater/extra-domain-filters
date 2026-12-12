@@ -1,15 +1,15 @@
 {
-  "hosting": {
-    "public": "hosting",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "**/*.map"],
-    "cleanUrls": true,
-    "rewrites": [
-      { "source": "/auth/**", "destination": "/auth/index.html" },
-      { "source": "**", "destination": "/index.html" }
-    ]
-  },
-  "firestore": {
-    "rules": "firebase/firestore.rules",
-    "indexes": "firebase/firestore.indexes.json"
-  }
+    "hosting": {
+        "public": "hosting",
+        "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "**/*.map"],
+        "cleanUrls": true,
+        "rewrites": [
+            { "source": "/auth/**", "destination": "/auth/index.html" },
+            { "source": "**", "destination": "/index.html" }
+        ]
+    },
+    "firestore": {
+        "rules": "firebase/firestore.rules",
+        "indexes": "firebase/firestore.indexes.json"
+    }
 }

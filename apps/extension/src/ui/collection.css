@@ -217,7 +217,9 @@
     margin-top: 20px;
     padding: 8px 26px;
     text-decoration: none;
-    transition: background-color 150ms ease, border-color 150ms ease;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
 }
 
 .edf-empty-state-action:is(:hover, :focus-visible) {

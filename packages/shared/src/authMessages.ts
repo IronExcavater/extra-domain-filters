@@ -33,11 +33,13 @@ export function isFederatedAuthProvider(value: unknown): value is FederatedAuthP
 }
 
 function isRequest(value: unknown): value is AuthPageRequest {
-    return isPlainObject(value)
-        && value.type === "federated-auth:start"
-        && typeof value.requestId === "string"
-        && value.requestId.length > 0
-        && isFederatedAuthProvider(value.provider);
+    return (
+        isPlainObject(value) &&
+        value.type === "federated-auth:start" &&
+        typeof value.requestId === "string" &&
+        value.requestId.length > 0 &&
+        isFederatedAuthProvider(value.provider)
+    );
 }
 
 export function isOffscreenAuthRequest(value: unknown): value is OffscreenAuthRequest {
@@ -49,10 +51,13 @@ export function isAuthPageRequest(value: unknown): value is AuthPageRequest {
 }
 
 export function isAuthResponse(value: unknown): value is AuthResponse {
-    if (!isPlainObject(value)
-        || typeof value.ok !== "boolean"
-        || typeof value.requestId !== "string"
-        || value.requestId.length === 0) return false;
+    if (
+        !isPlainObject(value) ||
+        typeof value.ok !== "boolean" ||
+        typeof value.requestId !== "string" ||
+        value.requestId.length === 0
+    )
+        return false;
     return value.ok
         ? isPlainObject(value.credential)
         : typeof value.message === "string" && (value.code === undefined || typeof value.code === "string");

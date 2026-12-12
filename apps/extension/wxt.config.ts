@@ -98,11 +98,13 @@ export default defineConfig({
                 "https://securetoken.googleapis.com/*",
                 `${authRuntime.bridgeOrigin}/*`,
             ],
-            web_accessible_resources: [{
-                resources: ["fonts/F37Bolton-VF.ttf", "offscreen.html"],
-                matches: DOMAIN_MATCH_PATTERNS,
-            }],
-            ...browserManifests[browser] ?? chromium,
+            web_accessible_resources: [
+                {
+                    resources: ["fonts/F37Bolton-VF.ttf", "offscreen.html"],
+                    matches: DOMAIN_MATCH_PATTERNS,
+                },
+            ],
+            ...(browserManifests[browser] ?? chromium),
         };
     },
     hooks: {
@@ -112,7 +114,8 @@ export default defineConfig({
             const { bridgeOrigin } = getAuthRuntime(wxt.config.mode);
             for (const script of manifest.content_scripts ?? []) {
                 script.matches = script.matches?.map(match =>
-                    match.startsWith("https://extra-domain-filters.web.app/auth/") ? `${bridgeOrigin}/auth/*` : match);
+                    match.startsWith("https://extra-domain-filters.web.app/auth/") ? `${bridgeOrigin}/auth/*` : match,
+                );
             }
         },
     },

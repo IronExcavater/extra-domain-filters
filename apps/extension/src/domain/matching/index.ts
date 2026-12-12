@@ -1,8 +1,4 @@
-import type {
-    BlacklistEntry,
-    FilterSettings,
-    Settings,
-} from "../../state/settings";
+import type { BlacklistEntry, FilterSettings, Settings } from "../../state/settings";
 
 import { findBlacklistedProfile, type BlacklistProfile } from "../blacklist/profiles";
 import { normalizeListingUrl } from "../listings/url";
@@ -92,10 +88,11 @@ export function couldHaveFromId(id: string): CouldHaveOption | undefined {
 function phraseRule(option: CouldHaveOption): PreferenceRule {
     const cached = phraseRules.get(option.id);
     if (cached && cached.label === option.label) return cached;
-    const phrases = option.label.split("/").map(part => part.trim()).filter(Boolean);
-    const body = phrases
-        .map(phrase => phrase.replace(REGEX_SPECIAL, "\\$&").replace(/\s+/g, "\\s+"))
-        .join("|");
+    const phrases = option.label
+        .split("/")
+        .map(part => part.trim())
+        .filter(Boolean);
+    const body = phrases.map(phrase => phrase.replace(REGEX_SPECIAL, "\\$&").replace(/\s+/g, "\\s+")).join("|");
     const rule = { id: option.id, label: option.label, pattern: new RegExp(`(?<!\\w)(?:${body})`, "i") };
     phraseRules.set(option.id, rule);
     return rule;
@@ -162,35 +159,28 @@ export interface ListingMatchPolicy {
     isFilteredListingRevealed?(url: string): boolean;
 }
 
-const STRATA_PATTERN =
-    /(?:strata|body corporate|owners corporation)[^\d]{0,80}\$?\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/i;
+const STRATA_PATTERN = /(?:strata|body corporate|owners corporation)[^\d]{0,80}\$?\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/i;
 
 function hasUrl(entry: BlacklistEntry, url: string): boolean {
     return normalizeListingUrl(entry.url) === normalizeListingUrl(url);
 }
 
-export function isBlacklisted(
-    entries: readonly BlacklistEntry[],
-    url: string,
-): boolean {
+export function isBlacklisted(entries: readonly BlacklistEntry[], url: string): boolean {
     return entries.some(entry => hasUrl(entry, url) && !entry.removedAt);
 }
 
-export function addBlacklistEntry(
-    entries: readonly BlacklistEntry[],
-    listing: ListingSnapshot,
-): BlacklistEntry[] {
+export function addBlacklistEntry(entries: readonly BlacklistEntry[], listing: ListingSnapshot): BlacklistEntry[] {
     const existing = entries.find(entry => hasUrl(entry, listing.url));
     if (existing) {
         return entries.map(entry =>
             hasUrl(entry, listing.url)
                 ? {
-                    ...entry,
-                    removedAt: undefined,
-                    displayAddress: listing.displayAddress ?? entry.displayAddress,
-                    thumbnailUrl: listing.thumbnailUrl ?? entry.thumbnailUrl,
-                    listing: { ...entry.listing, ...listing },
-                }
+                      ...entry,
+                      removedAt: undefined,
+                      displayAddress: listing.displayAddress ?? entry.displayAddress,
+                      thumbnailUrl: listing.thumbnailUrl ?? entry.thumbnailUrl,
+                      listing: { ...entry.listing, ...listing },
+                  }
                 : entry,
         );
     }
@@ -206,18 +196,11 @@ export function addBlacklistEntry(
     return [...entries, entry];
 }
 
-export function removeBlacklistEntry(
-    entries: readonly BlacklistEntry[],
-    url: string,
-): BlacklistEntry[] {
-    return entries.map(entry =>
-        hasUrl(entry, url) ? { ...entry, removedAt: Date.now() } : entry
-    );
+export function removeBlacklistEntry(entries: readonly BlacklistEntry[], url: string): BlacklistEntry[] {
+    return entries.map(entry => (hasUrl(entry, url) ? { ...entry, removedAt: Date.now() } : entry));
 }
 
-export function getBlacklistListing(
-    entry: BlacklistEntry,
-): ListingSnapshot {
+export function getBlacklistListing(entry: BlacklistEntry): ListingSnapshot {
     if (entry.listing) {
         return {
             ...entry.listing,
@@ -234,27 +217,20 @@ export function getBlacklistListing(
     };
 }
 
-function findKeyword(
-    text: string,
-    keywords: readonly string[],
-): string | undefined {
+function findKeyword(text: string, keywords: readonly string[]): string | undefined {
     const normalizedText = text.toLowerCase();
 
-    return keywords.find(keyword => {
-        const normalizedKeyword = keyword.trim().toLowerCase();
+    return keywords
+        .find(keyword => {
+            const normalizedKeyword = keyword.trim().toLowerCase();
 
-        return (
-            normalizedKeyword !== "" &&
-            normalizedText.includes(normalizedKeyword)
-        );
-    })?.trim();
+            return normalizedKeyword !== "" && normalizedText.includes(normalizedKeyword);
+        })
+        ?.trim();
 }
 
 /** The listing's strata fee when it is above the user's maximum. */
-function strataOverMax(
-    text: string,
-    maximum: number,
-): number | undefined {
+function strataOverMax(text: string, maximum: number): number | undefined {
     if (maximum >= STRATA_MAX) return undefined;
 
     const match = text.match(STRATA_PATTERN);
@@ -286,8 +262,8 @@ const TYPE_WORDS: ReadonlyArray<readonly [type: RegExp, words: string]> = [
 /** The type word in a phrase naming the whole listing ("3 bedroom townhouse", "unit for rent"). */
 function findDescribedType(text: string, words: string): string | undefined {
     const pattern = new RegExp(
-        String.raw`\b(?:\d+|one|two|three|four|five|six)[\s-]*(?:bed(?:room)?s?|br)\s+(?:[a-z-]+\s+)?(${words})\b`
-        + String.raw`|\b(${words})\s+(?:for\s+(?:sale|rent|lease)|available\s+now)\b`,
+        String.raw`\b(?:\d+|one|two|three|four|five|six)[\s-]*(?:bed(?:room)?s?|br)\s+(?:[a-z-]+\s+)?(${words})\b` +
+            String.raw`|\b(${words})\s+(?:for\s+(?:sale|rent|lease)|available\s+now)\b`,
         "i",
     );
     const match = text.match(pattern);
@@ -362,16 +338,15 @@ export function matchListing(
 
     const selectedPreferences = getSelectedPreferences(filters);
     const matchedPreferences = selectedPreferences.filter(preference => preference.pattern.test(text));
-    const excludesCouldHaveMismatch = filters.excludeWhenNoCouldHaveMatch &&
-        selectedPreferences.length > 0 &&
-        matchedPreferences.length === 0;
+    const excludesCouldHaveMismatch =
+        filters.excludeWhenNoCouldHaveMatch && selectedPreferences.length > 0 && matchedPreferences.length === 0;
     const blacklistedProfile = findBlacklistedProfile(blacklist, listing);
     const keyword = findKeyword(text, filters.excludeKeywords);
     const strata = strataOverMax(text, filters.strataMaxDollars);
     // Each reason reads on its own, as a summary chip or after "Filtered:" on a hidden card.
     const filterReasons = [
-        blacklistedProfile
-            && `${blacklistedProfile.kind === "agency" ? "Agency" : "Agent"} ${blacklistedProfile.name} is blacklisted`,
+        blacklistedProfile &&
+            `${blacklistedProfile.kind === "agency" ? "Agency" : "Agent"} ${blacklistedProfile.name} is blacklisted`,
         keyword && `Mentions “${keyword}”`,
         strata === undefined
             ? undefined
@@ -383,8 +358,8 @@ export function matchListing(
     const exclusionReason: ExclusionReason = isBlacklisted(blacklist, listing.url)
         ? "blacklisted"
         : filterMatched && !policy.isFilteredListingRevealed?.(listing.url)
-            ? "filtered"
-            : "none";
+          ? "filtered"
+          : "none";
 
     return {
         blacklistedProfile,

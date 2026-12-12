@@ -13,7 +13,7 @@ const blacklistRepository = createStorageRepository<BlacklistEntry[]>({
     key: BLACKLIST_KEY,
     version: 1,
     createDefault: () => [],
-    normalize: value => Array.isArray(value) ? value as BlacklistEntry[] : [],
+    normalize: value => (Array.isArray(value) ? (value as BlacklistEntry[]) : []),
 });
 
 export async function getBlacklist(): Promise<BlacklistEntry[]> {
@@ -30,10 +30,7 @@ export async function addOrReplaceBlacklistEntry(listing: ListingSnapshot): Prom
 
 export async function removeBlacklistUrls(urls: string | readonly string[]): Promise<void> {
     await blacklistRepository.update(entries =>
-        [urls].flat().reduce(
-            (current, url) => removeBlacklistEntry(current, url),
-            entries,
-        ),
+        [urls].flat().reduce((current, url) => removeBlacklistEntry(current, url), entries),
     );
 }
 
@@ -42,16 +39,12 @@ export async function toggleBlacklistListing(listing: ListingSnapshot): Promise<
     await blacklistRepository.update(entries => {
         const active = isBlacklisted(entries, listing.url);
         nextActive = !active;
-        return active
-            ? removeBlacklistEntry(entries, listing.url)
-            : addBlacklistEntry(entries, listing);
+        return active ? removeBlacklistEntry(entries, listing.url) : addBlacklistEntry(entries, listing);
     });
     return nextActive;
 }
 
-export async function toggleBlacklistListings(
-    listings: readonly ListingSnapshot[],
-): Promise<boolean> {
+export async function toggleBlacklistListings(listings: readonly ListingSnapshot[]): Promise<boolean> {
     let nextActive = false;
     await blacklistRepository.update(entries => {
         const anyActive = listings.some(listing => isBlacklisted(entries, listing.url));
@@ -78,12 +71,12 @@ export async function toggleBlacklistProfile(
         return existing
             ? removeBlacklistEntry(entries, existing.url)
             : addBlacklistEntry(entries, {
-                displayAddress: profile.name,
-                text: "",
-                thumbnailUrl: details.thumbnailUrl,
-                title: profile.name,
-                url: profile.url,
-            });
+                  displayAddress: profile.name,
+                  text: "",
+                  thumbnailUrl: details.thumbnailUrl,
+                  title: profile.name,
+                  url: profile.url,
+              });
     });
     return nextActive;
 }

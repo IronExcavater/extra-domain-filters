@@ -57,17 +57,11 @@ export async function getFromStorage<T>(key: string): Promise<T | undefined> {
     return (await readLocalStorage(key))[key] as T | undefined;
 }
 
-export async function setInStorage<T>(
-    key: string,
-    value: T | undefined,
-): Promise<void> {
+export async function setInStorage<T>(key: string, value: T | undefined): Promise<void> {
     await writeLocalStorage({ [key]: value });
 }
 
-type StorageChangeHandler<T> = (
-    value: T | undefined,
-    previous: T | undefined,
-) => void;
+type StorageChangeHandler<T> = (value: T | undefined, previous: T | undefined) => void;
 
 export function onStorageChange<T>(
     key: string,

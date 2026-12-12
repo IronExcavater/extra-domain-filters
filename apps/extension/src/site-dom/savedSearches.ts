@@ -14,13 +14,15 @@ export interface DomainSavedSearchSyncMessage {
 export function isDomainSavedSearchRemoveMessage(value: unknown): value is DomainSavedSearchRemoveMessage {
     if (!value || typeof value !== "object") return false;
     const candidate = value as Partial<DomainSavedSearchRemoveMessage>;
-    return candidate.type === "edf:domain-saved-search:remove"
-        && typeof candidate.domainId === "string";
+    return candidate.type === "edf:domain-saved-search:remove" && typeof candidate.domainId === "string";
 }
 
 export function isDomainSavedSearchSyncMessage(value: unknown): value is DomainSavedSearchSyncMessage {
-    return Boolean(value && typeof value === "object" &&
-        (value as Partial<DomainSavedSearchSyncMessage>).type === "edf:domain-saved-search:sync");
+    return Boolean(
+        value &&
+        typeof value === "object" &&
+        (value as Partial<DomainSavedSearchSyncMessage>).type === "edf:domain-saved-search:sync",
+    );
 }
 
 const NATIVE_ENTRY_SELECTOR =
@@ -41,9 +43,10 @@ function readDomainSavedSearches(stored: readonly SavedSearch[]): SavedSearch[] 
             if (!domainId || !link) return undefined;
             const current = stored.find(search => search.domainId === domainId);
             const url = new URL(link.href, window.location.origin);
-            const title = entry.dataset.savedsearchTitle
-                ?? entry.querySelector<HTMLElement>('[data-testid="saved-searches__entry--title"]')?.textContent?.trim()
-                ?? "Saved search";
+            const title =
+                entry.dataset.savedsearchTitle ??
+                entry.querySelector<HTMLElement>('[data-testid="saved-searches__entry--title"]')?.textContent?.trim() ??
+                "Saved search";
             return {
                 createdAt: current?.createdAt ?? Date.now(),
                 domainId,
@@ -60,23 +63,29 @@ function readDomainSavedSearches(stored: readonly SavedSearch[]): SavedSearch[] 
 }
 
 export function findDomainSavedSearchHost(): HTMLElement {
-    return document.querySelector<HTMLElement>("#savedSearches")
-        ?? document.querySelector<HTMLElement>(NATIVE_ENTRY_SELECTOR)?.parentElement
-        ?? document.querySelector("main")
-        ?? document.body;
+    return (
+        document.querySelector<HTMLElement>("#savedSearches") ??
+        document.querySelector<HTMLElement>(NATIVE_ENTRY_SELECTOR)?.parentElement ??
+        document.querySelector("main") ??
+        document.body
+    );
 }
 
 export function findDomainSavedSearchAlertTrigger(domainId: string): HTMLButtonElement | undefined {
     const entry = findDomainSavedSearchEntry(domainId);
-    return entry?.querySelector<HTMLButtonElement>(
-        'button[name="property-alert"], button[aria-label*="alert" i], [data-testid*="notification"] button',
-    ) ?? undefined;
+    return (
+        entry?.querySelector<HTMLButtonElement>(
+            'button[name="property-alert"], button[aria-label*="alert" i], [data-testid*="notification"] button',
+        ) ?? undefined
+    );
 }
 
 export function findDomainSavedSearchEntry(domainId: string): HTMLElement | undefined {
-    return document.querySelector<HTMLElement>(
-        `[data-savedsearch-id="${CSS.escape(domainId)}"]:not([data-extra-domain-filters-owner])`,
-    ) ?? undefined;
+    return (
+        document.querySelector<HTMLElement>(
+            `[data-savedsearch-id="${CSS.escape(domainId)}"]:not([data-extra-domain-filters-owner])`,
+        ) ?? undefined
+    );
 }
 
 function concealDomainSavedSearches(): void {
@@ -86,13 +95,15 @@ function concealDomainSavedSearches(): void {
 }
 
 function hasChanged(current: SavedSearch | undefined, next: SavedSearch): boolean {
-    return !current
-        || current.domainId !== next.domainId
-        || current.filterParams !== next.filterParams
-        || current.newListingCount !== next.newListingCount
-        || current.notificationFrequency !== next.notificationFrequency
-        || current.title !== next.title
-        || current.url !== next.url;
+    return (
+        !current ||
+        current.domainId !== next.domainId ||
+        current.filterParams !== next.filterParams ||
+        current.newListingCount !== next.newListingCount ||
+        current.notificationFrequency !== next.notificationFrequency ||
+        current.title !== next.title ||
+        current.url !== next.url
+    );
 }
 
 export async function syncDomainSavedSearches(stored: readonly SavedSearch[]): Promise<SavedSearch[]> {
@@ -104,7 +115,12 @@ export async function syncDomainSavedSearches(stored: readonly SavedSearch[]): P
         const index = searches.findIndex(candidate => candidate.id === search.id);
         if (index === -1) searches.push(search);
         else searches[index] = search;
-        if (hasChanged(stored.find(candidate => candidate.id === search.id), search)) {
+        if (
+            hasChanged(
+                stored.find(candidate => candidate.id === search.id),
+                search,
+            )
+        ) {
             await saveSearch({ ...search, id: search.id });
         }
     }
@@ -112,15 +128,17 @@ export async function syncDomainSavedSearches(stored: readonly SavedSearch[]): P
 }
 
 export function restoreDomainSavedSearches(): void {
-    document.querySelectorAll<HTMLElement>('[data-edf-native-search-hidden="true"]')
+    document
+        .querySelectorAll<HTMLElement>('[data-edf-native-search-hidden="true"]')
         .forEach(entry => entry.removeAttribute("data-edf-native-search-hidden"));
 }
 
 function findRemoveConfirmation(): { button: HTMLButtonElement; dialog: HTMLElement } | undefined {
     for (const dialog of document.querySelectorAll<HTMLElement>('dialog, [role="dialog"]')) {
         if (!/remove|delete/i.test(dialog.textContent ?? "")) continue;
-        const button = [...dialog.querySelectorAll<HTMLButtonElement>("button")]
-            .find(candidate => /^(remove|delete)( search)?$|^confirm$/i.test(candidate.textContent?.trim() ?? ""));
+        const button = [...dialog.querySelectorAll<HTMLButtonElement>("button")].find(candidate =>
+            /^(remove|delete)( search)?$|^confirm$/i.test(candidate.textContent?.trim() ?? ""),
+        );
         if (button) return { button, dialog };
     }
     return undefined;
@@ -180,8 +198,9 @@ export async function removeDomainSavedSearch(
     toggle.click();
     await nextFrame();
     await nextFrame();
-    const remove = [...document.querySelectorAll<HTMLElement>('[role="option"], [role="menuitem"]')]
-        .find(option => /^remove search$/i.test(option.textContent?.trim() ?? ""));
+    const remove = [...document.querySelectorAll<HTMLElement>('[role="option"], [role="menuitem"]')].find(option =>
+        /^remove search$/i.test(option.textContent?.trim() ?? ""),
+    );
     if (!remove) throw new Error("Domain's remove-search action is unavailable.");
     remove.click();
     await waitForRemoval(entry, options.signal, options.confirmAutomatically === true);

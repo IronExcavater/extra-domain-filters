@@ -39,7 +39,6 @@
     display: none;
 }
 
-
 .edf-ui-button:disabled,
 .edf-ui-button[aria-busy="true"] {
     cursor: default;
@@ -93,7 +92,6 @@
     width: 20px;
 }
 
-
 /* stylelint-disable no-descending-specificity -- The contextual blacklist primitive intentionally overrides generic icon controls. */
 
 /* Domain uses distinct shortlist primitives in cards, carousels and listing toolbars. This
@@ -117,10 +115,7 @@
     opacity: 0.58;
 }
 
-.edf-blacklist-action:is(
-    .edf-blacklist-action-card,
-    .edf-blacklist-action-shortlist
-) {
+.edf-blacklist-action:is(.edf-blacklist-action-card, .edf-blacklist-action-shortlist) {
     background: none;
     border-radius: 0;
     color: inherit;
@@ -140,49 +135,39 @@
     padding-top: 1.9861px;
 }
 
-.edf-blacklist-action:is(
-    .edf-blacklist-action-card,
-    .edf-blacklist-action-shortlist
-):focus-visible {
+.edf-blacklist-action:is(.edf-blacklist-action-card, .edf-blacklist-action-shortlist):focus-visible {
     outline: auto 1px;
     outline: -webkit-focus-ring-color auto 1px;
     outline-offset: 0;
 }
 
-.edf-blacklist-action:is(
-    .edf-blacklist-action-card,
-    .edf-blacklist-action-shortlist
-):hover:not(:disabled) svg {
+.edf-blacklist-action:is(.edf-blacklist-action-card, .edf-blacklist-action-shortlist):hover:not(:disabled) svg {
     background: transparent;
     color: var(--color-accent-four-trim-default, #ffe976);
 }
 
-.edf-blacklist-action:is(
-    .edf-blacklist-action-card,
-    .edf-blacklist-action-shortlist
-)[data-active="true"] svg {
+.edf-blacklist-action:is(.edf-blacklist-action-card, .edf-blacklist-action-shortlist)[data-active="true"] svg {
     background: transparent;
     color: #fc0;
 }
 
-.edf-blacklist-action:is(
-    .edf-blacklist-action-card,
-    .edf-blacklist-action-shortlist
-)[data-active="true"]:hover:not(:disabled) svg {
+.edf-blacklist-action:is(.edf-blacklist-action-card, .edf-blacklist-action-shortlist)[data-active="true"]:hover:not(
+        :disabled
+    )
+    svg {
     background: transparent;
     color: #ffa200;
 }
 
-.edf-blacklist-action:is(
-    .edf-blacklist-action-card,
-    .edf-blacklist-action-shortlist
-) svg {
+.edf-blacklist-action:is(.edf-blacklist-action-card, .edf-blacklist-action-shortlist) svg {
     color: var(--color-neutral-medium-default, #626a78);
     display: block;
     fill: currentcolor;
     height: 24px;
     pointer-events: none;
-    transition: color 200ms ease-in-out, fill 200ms ease-in-out;
+    transition:
+        color 200ms ease-in-out,
+        fill 200ms ease-in-out;
     width: 24px;
 }
 /* stylelint-enable no-descending-specificity */

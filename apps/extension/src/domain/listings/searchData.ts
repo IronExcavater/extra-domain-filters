@@ -50,14 +50,18 @@ function toSearchListing(model: Record<string, unknown>): SearchListing | undefi
     const agencyId = readNumber(branding?.agencyId)?.toString() ?? readString(branding?.agencyId);
     const listedAgents = Array.isArray(branding?.agents)
         ? branding.agents.flatMap(agent => {
-            const name = isRecord(agent) ? readString(agent.agentName) : undefined;
-            return name ? [name] : [];
-        })
+              const name = isRecord(agent) ? readString(agent.agentName) : undefined;
+              return name ? [name] : [];
+          })
         : [];
-    const agentNames = [...new Set([
-        ...listedAgents,
-        ...readString(branding?.agentNames)?.split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean) ?? [],
-    ])];
+    const agentNames = [
+        ...new Set([
+            ...listedAgents,
+            ...(readString(branding?.agentNames)
+                ?.split(/\s*(?:,|&|\band\b)\s*/i)
+                .filter(Boolean) ?? []),
+        ]),
+    ];
 
     return {
         lat: readNumber(address?.lat),
@@ -120,7 +124,7 @@ function fetchPageIndex(href: string): Promise<SearchIndex> {
     // Domain paginates client-side, which leaves the inline __NEXT_DATA__ on page one. One
     // same-origin request for the current results page refreshes the whole index at once.
     const request = fetch(href, { credentials: "include" })
-        .then(response => response.ok ? response.text() : "")
+        .then(response => (response.ok ? response.text() : ""))
         .then(html => parseIndex(html.match(NEXT_DATA_PATTERN)?.[1] ?? ""))
         .catch(() => new Map() as SearchIndex);
     fetched.set(href, request);

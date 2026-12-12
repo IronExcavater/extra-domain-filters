@@ -19,7 +19,13 @@ export function getProfileEntries(entries: readonly BlacklistEntry[], kind?: Pro
 }
 
 function initials(name: string): string {
-    return name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").toUpperCase();
+    return name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(word => word[0])
+        .join("")
+        .toUpperCase();
 }
 
 function formatAdded(addedAt: number): string {
@@ -73,13 +79,14 @@ export function createProfileCard(
         showToast(`Listings from ${profile.name} are shown again`, options.toastScope ?? "page", {
             action: {
                 label: "Undo",
-                onClick: () => addOrReplaceBlacklistEntry({
-                    displayAddress: profile.name,
-                    text: "",
-                    thumbnailUrl: entry.thumbnailUrl,
-                    title: profile.name,
-                    url: entry.url,
-                }),
+                onClick: () =>
+                    addOrReplaceBlacklistEntry({
+                        displayAddress: profile.name,
+                        text: "",
+                        thumbnailUrl: entry.thumbnailUrl,
+                        title: profile.name,
+                        url: entry.url,
+                    }),
             },
         });
     });
@@ -99,7 +106,11 @@ export function getRecentlyRemoved(entries: readonly BlacklistEntry[], now = Dat
         .sort((first, second) => (second.removedAt ?? 0) - (first.removedAt ?? 0));
 }
 
-const KIND_LABELS: Record<ProfileKind | "property", string> = { agency: "Agency", agent: "Agent", property: "Property" };
+const KIND_LABELS: Record<ProfileKind | "property", string> = {
+    agency: "Agency",
+    agent: "Agent",
+    property: "Property",
+};
 
 /**
  * One removed entry, in the profile card's layout: its photo or logo, its name, what it is and
@@ -143,8 +154,10 @@ export function createRemovedCard(
         name.rel = "noopener noreferrer";
     }
     meta.className = "edf-profile-card-meta";
-    meta.textContent = `${KIND_LABELS[kind]}, removed ${new Date(entry.removedAt ?? Date.now())
-        .toLocaleDateString("en-AU", { day: "numeric", month: "short" })}`;
+    meta.textContent = `${KIND_LABELS[kind]}, removed ${new Date(entry.removedAt ?? Date.now()).toLocaleDateString(
+        "en-AU",
+        { day: "numeric", month: "short" },
+    )}`;
     text.append(name, meta);
     action.type = "button";
     action.className = "edf-profile-card-action";

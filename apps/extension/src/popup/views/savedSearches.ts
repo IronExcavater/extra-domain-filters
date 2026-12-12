@@ -1,8 +1,4 @@
-import {
-    removeSavedSearch,
-    saveSearch,
-    type SavedSearch,
-} from "../../domain/searches/savedSearches";
+import { removeSavedSearch, saveSearch, type SavedSearch } from "../../domain/searches/savedSearches";
 import { createSavedSearchCollection } from "../../features/saved-searches/collection";
 import type { DomainSessionState } from "../../platform/domainPageClient";
 import { sendExtensionMessage } from "../../platform/messaging";
@@ -25,7 +21,8 @@ export function createSavedSearchesView(
         title: "My searches",
         onRemove: async search => {
             // Through the background, which closes its hidden Domain tab even if the popup doesn't last.
-            if (search.domainId) await sendExtensionMessage("domain-saved-search:remove", { domainId: search.domainId });
+            if (search.domainId)
+                await sendExtensionMessage("domain-saved-search:remove", { domainId: search.domainId });
             await removeSavedSearch(search.id);
         },
         onSave: async search => {

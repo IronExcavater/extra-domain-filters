@@ -51,7 +51,8 @@ function getExcludedCard(element: Element): ExcludedCard | undefined {
     if (!element.classList.contains("edf-listing-card-excluded")) return undefined;
 
     // Only a row owned by this card (not a child listing's) describes the whole card.
-    const row = element.querySelector<HTMLElement>(`:scope > ${ROW_SELECTOR}`) ??
+    const row =
+        element.querySelector<HTMLElement>(`:scope > ${ROW_SELECTOR}`) ??
         element.querySelector<HTMLElement>(ROW_SELECTOR);
     const reason = row?.dataset.exclusionReason as ActiveReason | undefined;
     const urls = readJsonList(row?.dataset.exclusionUrls);
@@ -85,12 +86,16 @@ function setExpanded(section: HTMLElement, expanded: boolean, animate = true): v
     const to = expanded ? body.getBoundingClientRect().height : 0;
     if (!expanded) body.hidden = false;
     const animation = body.animate(
-        [{ height: `${from}px`, opacity: expanded ? 0 : 1 }, { height: `${to}px`, opacity: expanded ? 1 : 0 }],
+        [
+            { height: `${from}px`, opacity: expanded ? 0 : 1 },
+            { height: `${to}px`, opacity: expanded ? 1 : 0 },
+        ],
         { duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)" },
     );
-    if (!expanded) animation.addEventListener("finish", () => {
-        if (section.dataset.expanded === "false") body.hidden = true;
-    });
+    if (!expanded)
+        animation.addEventListener("finish", () => {
+            if (section.dataset.expanded === "false") body.hidden = true;
+        });
 }
 
 function createThumbnail(url: string | undefined, className: string): HTMLElement {
@@ -226,22 +231,26 @@ function renderSummary(section: HTMLElement, items: ExcludedCard[]): void {
     const blacklisted = items.filter(item => item.reason === "blacklisted");
     const filtered = items.filter(item => item.reason === "filtered");
     const label = `${items.length} ${items.length === 1 ? "listing" : "listings"} hidden`;
-    section.dataset.exclusionReason = blacklisted.length > 0 && filtered.length > 0
-        ? "mixed"
-        : items[0].reason;
+    section.dataset.exclusionReason = blacklisted.length > 0 && filtered.length > 0 ? "mixed" : items[0].reason;
     section.querySelector(".edf-hidden-summary-title")!.textContent = label;
-    section.querySelector(".edf-hidden-summary-breakdown")!.replaceChildren(...[
-        blacklisted.length > 0 && `${blacklisted.length} blacklisted`,
-        filtered.length > 0 && `${filtered.length} by your filters`,
-    ].filter((part): part is string => typeof part === "string").map(part => {
-        const chip = document.createElement("span");
-        chip.className = "edf-hidden-summary-chip";
-        chip.textContent = part;
-        return chip;
-    }));
-    section.querySelector(".edf-hidden-summary-previews")!.replaceChildren(
-        ...items.slice(0, PREVIEW_COUNT).map(item => createThumbnail(item.thumbnail, "edf-hidden-summary-preview")),
+    section.querySelector(".edf-hidden-summary-breakdown")!.replaceChildren(
+        ...[
+            blacklisted.length > 0 && `${blacklisted.length} blacklisted`,
+            filtered.length > 0 && `${filtered.length} by your filters`,
+        ]
+            .filter((part): part is string => typeof part === "string")
+            .map(part => {
+                const chip = document.createElement("span");
+                chip.className = "edf-hidden-summary-chip";
+                chip.textContent = part;
+                return chip;
+            }),
     );
+    section
+        .querySelector(".edf-hidden-summary-previews")!
+        .replaceChildren(
+            ...items.slice(0, PREVIEW_COUNT).map(item => createThumbnail(item.thumbnail, "edf-hidden-summary-preview")),
+        );
     section.querySelector("button")!.setAttribute("aria-label", label);
 
     const body = section.querySelector<HTMLElement>('[data-testid="listing-card-exclusion-group-body"]')!;
@@ -313,7 +322,10 @@ export function compactExcludedListingCards(): void {
     }
     const section = existing ?? createSummary();
     renderSummary(section, items);
-    groupMembers.set(section, items.map(item => item.card));
+    groupMembers.set(
+        section,
+        items.map(item => item.card),
+    );
     // Domain appends further results after it; keep the summary last.
     if (host.lastElementChild !== section) host.append(section);
 }

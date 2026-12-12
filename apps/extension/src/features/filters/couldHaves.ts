@@ -65,34 +65,36 @@ export async function createCouldHavesSection(anchor: HTMLElement, scope: Lifecy
         const current = scope.child("could-have-options");
         optionsScope = current;
 
-        const items = await Promise.all(options.map(async (option, index) => {
-            const selected = Property.from("boolean", {
-                get: async () => (await getSettings()).filters.couldHaveRuleIds.includes(option.id),
-                set: async value => {
-                    await setCouldHaveSelected(option.id, value);
-                    void trackTelemetry({ name: "feature_used", feature: "could_haves" });
-                },
-            });
-            const control = await createCheckboxControl(
-                await createDraftProperty(anchor, selected, false, current),
-                { id: `could-have-${index}`, label: option.label },
-            );
-            const item = document.createElement("div");
-            const remove = document.createElement("button");
-            item.className = "edf-filter-could-have";
-            remove.type = "button";
-            remove.className = "edf-filter-could-have-remove";
-            remove.ariaLabel = `Remove ${option.label} from could-haves`;
-            remove.append(createSvgIcon(replaceWithCloseIcon));
-            remove.addEventListener("click", event => {
-                event.preventDefault();
-                event.stopPropagation();
-                item.dataset.removing = "true";
-                void removeCouldHave(option.id);
-            });
-            item.append(control, remove);
-            return item;
-        }));
+        const items = await Promise.all(
+            options.map(async (option, index) => {
+                const selected = Property.from("boolean", {
+                    get: async () => (await getSettings()).filters.couldHaveRuleIds.includes(option.id),
+                    set: async value => {
+                        await setCouldHaveSelected(option.id, value);
+                        void trackTelemetry({ name: "feature_used", feature: "could_haves" });
+                    },
+                });
+                const control = await createCheckboxControl(
+                    await createDraftProperty(anchor, selected, false, current),
+                    { id: `could-have-${index}`, label: option.label },
+                );
+                const item = document.createElement("div");
+                const remove = document.createElement("button");
+                item.className = "edf-filter-could-have";
+                remove.type = "button";
+                remove.className = "edf-filter-could-have-remove";
+                remove.ariaLabel = `Remove ${option.label} from could-haves`;
+                remove.append(createSvgIcon(replaceWithCloseIcon));
+                remove.addEventListener("click", event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    item.dataset.removing = "true";
+                    void removeCouldHave(option.id);
+                });
+                item.append(control, remove);
+                return item;
+            }),
+        );
         if (current.disposed) return;
         grid.replaceChildren(...items);
         reset.hidden = isDefaultCouldHaveList(options);
@@ -131,17 +133,19 @@ export async function createCouldHavesSection(anchor: HTMLElement, scope: Lifecy
         get: async () => (await getSettings()).filters.excludeWhenNoCouldHaveMatch,
         set: value => updateSettings({ filters: { excludeWhenNoCouldHaveMatch: value } }),
     });
-    const strictControl = await createCheckboxControl(
-        await createDraftProperty(anchor, strict, false, scope),
-        { id: "could-have-strict", label: "Hide listings with none of these" },
-    );
+    const strictControl = await createCheckboxControl(await createDraftProperty(anchor, strict, false, scope), {
+        id: "could-have-strict",
+        label: "Hide listings with none of these",
+    });
     strictControl.classList.add("edf-filter-could-have-strict");
     section.append(strictControl);
 
     await render((await getSettings()).filters.couldHaveOptions);
-    scope.add(onStorageChange<Settings>("settings", next => {
-        if (next?.filters?.couldHaveOptions) void render(next.filters.couldHaveOptions);
-    }));
+    scope.add(
+        onStorageChange<Settings>("settings", next => {
+            if (next?.filters?.couldHaveOptions) void render(next.filters.couldHaveOptions);
+        }),
+    );
     scope.add(() => optionsScope?.dispose());
     return section;
 }

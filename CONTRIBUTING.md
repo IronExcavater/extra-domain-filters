@@ -4,14 +4,14 @@ Thanks for helping improve Extra Domain Filters. Report bugs and ideas on [GitHu
 
 ## Project layout
 
-| Path                 | What it is                                                        |
-| -------------------- | ----------------------------------------------------------------- |
-| `apps/extension`     | The browser extension, built with [WXT](https://wxt.dev)          |
-| `apps/auth`          | The hosted sign-in page for Google, Apple and Facebook (`/auth/`) |
-| `apps/site`          | The public website: home, support, privacy, terms, data deletion  |
-| `packages/shared`    | Config and message types shared by the apps                       |
-| `packages/assets`    | Icons, fonts and images                                           |
-| `docs/store`         | Store screenshots and the page that frames them                   |
+| Path              | What it is                                                        |
+| ----------------- | ----------------------------------------------------------------- |
+| `apps/extension`  | The browser extension, built with [WXT](https://wxt.dev)          |
+| `apps/auth`       | The hosted sign-in page for Google, Apple and Facebook (`/auth/`) |
+| `apps/site`       | The public website: home, support, privacy, terms, data deletion  |
+| `packages/shared` | Config and message types shared by the apps                       |
+| `packages/assets` | Icons, fonts and images                                           |
+| `docs/store`      | Store screenshots and the page that frames them                   |
 
 ## Develop
 
@@ -28,17 +28,17 @@ For Firefox, run `pnpm --filter @extra-domain-filters/extension dev:firefox`.
 
 Run these in `apps/extension`. Each build goes to `.output/<browser>-mv3`, and `zip` makes the store upload in `.output`.
 
-| Browser | Build                | Store package                      | Notes                                                                    |
-| ------- | -------------------- | ---------------------------------- | ------------------------------------------------------------------------ |
-| Chrome  | `pnpm build`         | `pnpm zip`                         |                                                                          |
-| Edge    | `pnpm build:edge`    | `pnpm zip -b edge`                 |                                                                          |
-| Opera   | `pnpm build:opera`   | `pnpm zip -b opera`                |                                                                          |
-| Firefox | `pnpm build:firefox` | `pnpm zip -b firefox`, then `pnpm zip:sources` | `zip:sources` writes the sources zip Firefox Add-ons asks for: the committed workspace, so commit first |
-| Safari  | `pnpm build:safari`  | `xcrun safari-web-extension-converter .output/safari-mv3` | Needs a Mac with Xcode; the converter makes the App Store project |
+| Browser | Build                | Store package                                             | Notes                                                                                                   |
+| ------- | -------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Chrome  | `pnpm build`         | `pnpm zip`                                                |                                                                                                         |
+| Edge    | `pnpm build:edge`    | `pnpm zip -b edge`                                        |                                                                                                         |
+| Opera   | `pnpm build:opera`   | `pnpm zip -b opera`                                       |                                                                                                         |
+| Firefox | `pnpm build:firefox` | `pnpm zip -b firefox`, then `pnpm zip:sources`            | `zip:sources` writes the sources zip Firefox Add-ons asks for: the committed workspace, so commit first |
+| Safari  | `pnpm build:safari`  | `xcrun safari-web-extension-converter .output/safari-mv3` | Needs a Mac with Xcode; the converter makes the App Store project                                       |
 
 `pnpm zip:all` packages every browser at once, sources zip included. Bump `version` in `apps/extension/package.json` first: a store refuses an update that isn't a higher version.
 
-To release from CI instead, push a tag that matches the version, like `v1.1.0`. The CI workflow builds every browser and attaches the zips to a GitHub release. It needs the `VITE_FIREBASE_*` and `VITE_GOOGLE_OAUTH_CLIENT_ID` repository variables (Settings > Secrets and variables > Actions > Variables), with the values from `.env`.
+To release from CI instead, push a tag that matches the version, like `v1.1.0`. The CI workflow builds every browser and attaches the zips to a GitHub release. It needs the `VITE_FIREBASE_*` repository variables (Settings > Secrets and variables > Actions > Variables), with the values from `.env`. They are variables, not secrets: every value ships inside the extension, and Firebase security rules, not the key, protect the data.
 
 The icons come from `packages/assets/icons/brand/icon.svg`; WXT's auto-icons module draws each size at build time.
 
@@ -61,7 +61,7 @@ Add the Edge and Opera listing IDs to `auth.ts` to give those browsers the one-s
 
 ## Checks
 
-`pnpm check:all` runs the type check, oxlint (with a browser-support check against `.browserslistrc`), stylelint and knip (unused files, exports and dependencies). Commits run lint-staged through husky.
+`pnpm check:all` runs the type check, oxlint (with a browser-support check against `.browserslistrc`), stylelint, Prettier and knip (unused files, exports and dependencies). Commits run lint-staged through husky, which fixes and formats the staged files. `pnpm fix:all` does the same for the whole repo.
 
 After a build, `pnpm check:css` in `apps/extension` checks the built CSS against `.browserslistrc`, and `pnpm lint:firefox` runs the Firefox Add-ons linter. CI runs all of these on each pull request, and the PR title check wants a title like `fix(extension): keep the bin beside the logo`.
 
@@ -75,13 +75,13 @@ After a build, `pnpm check:css` in `apps/extension` checks the built CSS against
 
 `docs/store` holds everything the store listings ask for, built from real popup captures:
 
-| File                              | Size     | Use                                            |
-| --------------------------------- | -------- | ---------------------------------------------- |
-| `screenshot-*.png`                | 1280×800 | Store screenshots                              |
-| `promo-small-440x280.png`         | 440×280  | Chrome Web Store small promo tile              |
-| `promo-marquee-1400x560.png`      | 1400×560 | Chrome Web Store marquee tile, README banner   |
-| `raw/*.png`                       | 1520×1200 | The popup captured at 2× (760×600 popup)      |
-| `web/*.webp`                      | 1520×1200 | Lighter copies the website uses; `filters-more` is the Filters page scrolled to keywords and strata |
+| File                         | Size      | Use                                                                                                 |
+| ---------------------------- | --------- | --------------------------------------------------------------------------------------------------- |
+| `screenshot-*.png`           | 1280×800  | Store screenshots                                                                                   |
+| `promo-small-440x280.png`    | 440×280   | Chrome Web Store small promo tile                                                                   |
+| `promo-marquee-1400x560.png` | 1400×560  | Chrome Web Store marquee tile, README banner                                                        |
+| `raw/*.png`                  | 1520×1200 | The popup captured at 2× (760×600 popup)                                                            |
+| `web/*.webp`                 | 1520×1200 | Lighter copies the website uses; `filters-more` is the Filters page scrolled to keywords and strata |
 
 The store icon is `packages/assets/icons/brand/icon.png` (128×128).
 

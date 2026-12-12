@@ -3,7 +3,6 @@ import { fileURLToPath, URL } from "node:url";
 import { DEVELOPMENT_BRIDGE_URL, getAuthRuntime } from "@extra-domain-filters/shared/config/auth";
 import { defineConfig } from "vite";
 
-
 const appRoot = fileURLToPath(new URL(".", import.meta.url));
 const repositoryRoot = resolve(appRoot, "../..");
 

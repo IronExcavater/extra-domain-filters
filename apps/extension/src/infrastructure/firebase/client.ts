@@ -1,10 +1,5 @@
 import { readFirebaseConfig } from "@extra-domain-filters/shared/config/firebase";
-import {
-    getApp,
-    getApps,
-    initializeApp,
-    type FirebaseApp,
-} from "firebase/app";
+import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import {
     getAuth,
     indexedDBLocalPersistence,
@@ -12,10 +7,7 @@ import {
     setPersistence,
     type Auth,
 } from "firebase/auth/web-extension";
-import {
-    getFirestore,
-    type Firestore,
-} from "firebase/firestore/lite";
+import { getFirestore, type Firestore } from "firebase/firestore/lite";
 
 export interface FirebaseServices {
     app: FirebaseApp;

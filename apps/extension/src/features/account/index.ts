@@ -12,11 +12,12 @@ const ITEM_SELECTOR = '[data-testid="account-menu__blacklist-item"]';
 const subscriptions = new Map<HTMLElement, () => void>();
 
 function getActiveCount(entries: readonly unknown[] | undefined): number {
-    return (entries ?? []).filter(entry =>
-        typeof entry !== "object" ||
-        entry === null ||
-        !("removedAt" in entry) ||
-        !(entry as { removedAt?: unknown }).removedAt
+    return (entries ?? []).filter(
+        entry =>
+            typeof entry !== "object" ||
+            entry === null ||
+            !("removedAt" in entry) ||
+            !(entry as { removedAt?: unknown }).removedAt,
     ).length;
 }
 
@@ -33,11 +34,7 @@ function bindBadge(item: HTMLElement, badge: HTMLElement, signal?: AbortSignal):
     signal?.addEventListener("abort", dispose, { once: true });
 }
 
-function createAccountMenuItem(
-    host: DomainAccountMenuHost,
-    active: boolean,
-    signal?: AbortSignal,
-): HTMLLIElement {
+function createAccountMenuItem(host: DomainAccountMenuHost, active: boolean, signal?: AbortSignal): HTMLLIElement {
     const item = markOwned(document.createElement("li"), "account-menu-item");
     const link = document.createElement("a");
     const icon = createSvgIcon(replaceWithBinIcon, "edf-account-menu-icon");
@@ -69,12 +66,14 @@ function normalizeAccountMenuItem(
 ): HTMLAnchorElement | undefined {
     const link = item.querySelector<HTMLAnchorElement>(":scope > a");
     if (!link) return undefined;
-    const icon = link.querySelector<SVGSVGElement>(":scope > .edf-account-menu-icon")
-        ?? createSvgIcon(replaceWithBinIcon, "edf-account-menu-icon");
+    const icon =
+        link.querySelector<SVGSVGElement>(":scope > .edf-account-menu-icon") ??
+        createSvgIcon(replaceWithBinIcon, "edf-account-menu-icon");
     const existingBadge = link.querySelector<HTMLElement>(":scope > .edf-account-menu-badge");
     const badge = existingBadge ?? document.createElement("span");
     const label = link.childNodes[1];
-    const validStructure = link.childNodes.length === 3 &&
+    const validStructure =
+        link.childNodes.length === 3 &&
         link.firstChild === icon &&
         label?.nodeType === Node.TEXT_NODE &&
         label.textContent === "Blacklist" &&
@@ -112,9 +111,7 @@ function injectAccountMenu(logger: Logger, signal?: AbortSignal): void {
     for (const host of findDomainAccountMenuHosts()) {
         const existingItems = [...host.list.querySelectorAll<HTMLLIElement>(ITEM_SELECTOR)];
         const candidate = existingItems.shift();
-        const existing = candidate?.querySelector(":scope > .edf-account-menu-link")
-            ? candidate
-            : undefined;
+        const existing = candidate?.querySelector(":scope > .edf-account-menu-link") ? candidate : undefined;
         if (candidate && !existing) candidate.remove();
         existingItems.forEach(item => item.remove());
         const item = existing ?? createAccountMenuItem(host, active, signal);
@@ -144,8 +141,9 @@ function injectSignedOutSettingsLink(): void {
         return;
     }
     if (existing) return;
-    const login = [...header.querySelectorAll<HTMLElement>("a, button")]
-        .find(element => /^(log ?in|sign ?in)\b/i.test(element.textContent?.trim() ?? ""));
+    const login = [...header.querySelectorAll<HTMLElement>("a, button")].find(element =>
+        /^(log ?in|sign ?in)\b/i.test(element.textContent?.trim() ?? ""),
+    );
     if (!login) return;
 
     const link = markOwned(document.createElement("a"), "header-settings");
@@ -169,11 +167,15 @@ export function bindAccountMenuTrigger(context: PageContext): void {
         });
     };
 
-    document.addEventListener("click", event => {
-        if (event.target instanceof Element && event.target.closest('button[aria-label="User profile"]')) {
-            schedule();
-        }
-    }, { capture: true, signal: context.signal });
+    document.addEventListener(
+        "click",
+        event => {
+            if (event.target instanceof Element && event.target.closest('button[aria-label="User profile"]')) {
+                schedule();
+            }
+        },
+        { capture: true, signal: context.signal },
+    );
     onBodyMutations(schedule, context.signal);
     observeUrlChanges(schedule, context.signal);
     context.scope.add(() => {

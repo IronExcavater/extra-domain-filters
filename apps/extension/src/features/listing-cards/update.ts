@@ -42,8 +42,10 @@ import {
 import { updatePreferenceTags } from "./render/preferenceTags";
 
 function isProjectChild(card: Element): boolean {
-    return card.matches(CAROUSEL_CHILD_SELECTOR) &&
-        card.closest(PROJECT_CARD_SELECTOR)?.querySelector(PROJECT_MARKER_SELECTOR) !== null;
+    return (
+        card.matches(CAROUSEL_CHILD_SELECTOR) &&
+        card.closest(PROJECT_CARD_SELECTOR)?.querySelector(PROJECT_MARKER_SELECTOR) !== null
+    );
 }
 
 function getProjectActionUrls(card: Element, projectUrl: string): string[] {
@@ -64,21 +66,21 @@ export async function updateListingCards(
     // A single featured listing can use Domain's carousel-shaped shell for its photos, but it
     // is still one standard listing. Running it through the bundle path hides the whole card
     // after the standard path has created its blacklist row.
-    const carouselCards = [...document.querySelectorAll<HTMLElement>(TOPSPOT_CAROUSEL_SELECTOR)]
-        .filter(card => getCarouselMembers(card).length > 1);
+    const carouselCards = [...document.querySelectorAll<HTMLElement>(TOPSPOT_CAROUSEL_SELECTOR)].filter(
+        card => getCarouselMembers(card).length > 1,
+    );
     const carouselListings = carouselCards.flatMap(carouselCard =>
         getCarouselMembers(carouselCard).map(member => ({ carouselCard, ...member })),
     );
-    const cards = [...document.querySelectorAll<HTMLButtonElement>(BLACKLIST_BUTTON_SELECTOR)]
-        .flatMap(button => {
-            if (button.dataset.blacklistScope === "carousel") return [];
-            const card = getCard(button);
-            if (!card) return [];
-            const url = getListingUrl(button, card);
-            if (!url) return [];
+    const cards = [...document.querySelectorAll<HTMLButtonElement>(BLACKLIST_BUTTON_SELECTOR)].flatMap(button => {
+        if (button.dataset.blacklistScope === "carousel") return [];
+        const card = getCard(button);
+        if (!card) return [];
+        const url = getListingUrl(button, card);
+        if (!url) return [];
 
-            return [{ button, card, snapshot: getListingSnapshot(card, url, { includeThumbnail: false }), url }];
-        });
+        return [{ button, card, snapshot: getListingSnapshot(card, url, { includeThumbnail: false }), url }];
+    });
     const searchIndex = await getSearchListings(cards.map(({ url }) => url));
     const cachedListings = await getCachedListings([
         ...cards.map(({ url }) => url),
@@ -86,7 +88,8 @@ export async function updateListingCards(
     ]);
 
     // Descriptions are only needed by text filters; skip background fetches otherwise.
-    const needsDetail = getSelectedPreferences(settings.filters).length > 0 ||
+    const needsDetail =
+        getSelectedPreferences(settings.filters).length > 0 ||
         settings.filters.excludeKeywords.length > 0 ||
         settings.filters.strataMaxDollars < STRATA_MAX;
     if (settings.filters.enrichListingDetails && needsDetail) {
@@ -98,64 +101,58 @@ export async function updateListingCards(
 
     const getBestSnapshot = (snapshot: CarouselListingDecision["snapshot"], url: string) => {
         const cached = cachedListings.get(url.replace(/\/$/, ""));
-        const base = cached && cached.text.length > snapshot.text.length
-            ? { ...snapshot, ...cached, text: cached.text }
-            : snapshot;
+        const base =
+            cached && cached.text.length > snapshot.text.length
+                ? { ...snapshot, ...cached, text: cached.text }
+                : snapshot;
         return mergeSearchSnapshot(base, searchIndex.get(normalizeListingUrl(url)));
     };
 
     animateListingLayout(() => {
         cards.forEach(({ button, card, snapshot, url }) => {
-                const listing = getBestSnapshot(snapshot, url);
+            const listing = getBestSnapshot(snapshot, url);
 
-                const match = matchListing(
-                    listing,
-                    settings,
-                    blacklist,
-                    { isFilteredListingRevealed: isRevealed },
-                );
-                const reason = match.exclusionReason;
+            const match = matchListing(listing, settings, blacklist, { isFilteredListingRevealed: isRevealed });
+            const reason = match.exclusionReason;
 
-                setBlacklistActionState(button, {
-                    active: reason === "blacklisted",
-                    label: button.dataset.blacklistScope === "project" ? "Blacklist project" : undefined,
-                });
-
-                if (button.dataset.blacklistScope === "project") {
-                    wholeProjectReasons.set(card, reason);
-                }
-
-                if (isProjectChild(card) || button.dataset.blacklistScope === "carousel-child") return;
-
-                if (showBlacklistedView) {
-                    applyExclusionState(card, button, reason);
-
-                    if (reason === "none" && match.filterMatched) {
-                        ensureHideAgainAffordance(card, url);
-                    } else {
-                        removeHideAgainAffordance(card);
-                    }
-
-                    if (reason !== "none") {
-                        updateExclusionRow(
-                            card,
-                            button.dataset.blacklistScope === "project"
-                                ? getProjectActionUrls(card, url)
-                                : url,
-                            reason,
-                            reason === "filtered" ? match.filterReasons : undefined,
-                        );
-                    }
-                }
-
-                updatePreferenceTags(
-                    card,
-                    reason === "none" ? match.matchedPreferences : [],
-                );
-                if (reason === "none" && !["project", "carousel", "carousel-child"].includes(button.dataset.blacklistScope ?? "")) {
-                    ensureProfileAction(card, listing);
-                }
+            setBlacklistActionState(button, {
+                active: reason === "blacklisted",
+                label: button.dataset.blacklistScope === "project" ? "Blacklist project" : undefined,
             });
+
+            if (button.dataset.blacklistScope === "project") {
+                wholeProjectReasons.set(card, reason);
+            }
+
+            if (isProjectChild(card) || button.dataset.blacklistScope === "carousel-child") return;
+
+            if (showBlacklistedView) {
+                applyExclusionState(card, button, reason);
+
+                if (reason === "none" && match.filterMatched) {
+                    ensureHideAgainAffordance(card, url);
+                } else {
+                    removeHideAgainAffordance(card);
+                }
+
+                if (reason !== "none") {
+                    updateExclusionRow(
+                        card,
+                        button.dataset.blacklistScope === "project" ? getProjectActionUrls(card, url) : url,
+                        reason,
+                        reason === "filtered" ? match.filterReasons : undefined,
+                    );
+                }
+            }
+
+            updatePreferenceTags(card, reason === "none" ? match.matchedPreferences : []);
+            if (
+                reason === "none" &&
+                !["project", "carousel", "carousel-child"].includes(button.dataset.blacklistScope ?? "")
+            ) {
+                ensureProfileAction(card, listing);
+            }
+        });
 
         for (const projectCard of document.querySelectorAll<HTMLElement>(PROJECT_CARD_SELECTOR)) {
             const projectHeader = projectCard.querySelector<HTMLElement>(PROJECT_MARKER_SELECTOR);
@@ -169,12 +166,8 @@ export async function updateListingCards(
         for (const { carouselCard, snapshot, url } of carouselListings) {
             const listing = getBestSnapshot(snapshot, url);
             const decision: CarouselListingDecision = {
-                exclusionReason: matchListing(
-                    listing,
-                    settings,
-                    blacklist,
-                    { isFilteredListingRevealed: isRevealed },
-                ).exclusionReason,
+                exclusionReason: matchListing(listing, settings, blacklist, { isFilteredListingRevealed: isRevealed })
+                    .exclusionReason,
                 snapshot: listing,
                 url,
             };
@@ -191,5 +184,4 @@ export async function updateListingCards(
 
         if (showBlacklistedView) compactExcludedListingCards();
     });
-
 }

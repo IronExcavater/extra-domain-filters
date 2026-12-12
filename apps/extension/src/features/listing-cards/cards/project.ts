@@ -53,8 +53,9 @@ export function updateProjectBlacklistSummary(
     const children = [...projectCard.querySelectorAll<HTMLElement>('[data-testid="listing-card-child-listing"]')];
     const blacklistedChildren = children
         .map(child => ({ child, url: getChildListingUrl(child) }))
-        .filter((entry): entry is { child: HTMLElement; url: string } =>
-            entry.url !== undefined && isBlacklisted(blacklist, entry.url),
+        .filter(
+            (entry): entry is { child: HTMLElement; url: string } =>
+                entry.url !== undefined && isBlacklisted(blacklist, entry.url),
         );
     const members = getProjectMembers(projectCard);
     const blacklistedUrls = getBlacklistedBundleUrls(members, blacklist);
@@ -65,7 +66,7 @@ export function updateProjectBlacklistSummary(
         if (child.hidden !== hidden) child.hidden = hidden;
     }
 
-    const bulkButton = projectCard.querySelector<HTMLButtonElement>('.edf-project-blacklist-button');
+    const bulkButton = projectCard.querySelector<HTMLButtonElement>(".edf-project-blacklist-button");
     if (bulkButton) {
         setBlacklistActionState(bulkButton, {
             active: blacklistedUrls.length > 0,
@@ -85,22 +86,22 @@ export function updateProjectBlacklistSummary(
     const text = row.querySelector<HTMLElement>('[data-testid="listing-card-exclusion-row-text"]');
     updateExclusionRow(projectCard, blacklistedUrls, "blacklisted");
     if (text) {
-        const label = blacklistedChildren.length === 1
-            ? `Blacklisted: ${getTitle(blacklistedChildren[0].child)}`
-            : `Blacklisted in ${getTitle(projectCard)}`;
+        const label =
+            blacklistedChildren.length === 1
+                ? `Blacklisted: ${getTitle(blacklistedChildren[0].child)}`
+                : `Blacklisted in ${getTitle(projectCard)}`;
         if (text.textContent !== label) text.textContent = label;
     }
 }
 
 function isDarkBackground(element: HTMLElement): boolean {
     const rect = element.getBoundingClientRect();
-    const overlapsImage = [...element.closest(PROJECT_CARD_SELECTOR)?.querySelectorAll("img") ?? []]
-        .some(image => {
-            const imageRect = image.getBoundingClientRect();
-            const overlapWidth = Math.max(0, Math.min(rect.right, imageRect.right) - Math.max(rect.left, imageRect.left));
-            const overlapHeight = Math.max(0, Math.min(rect.bottom, imageRect.bottom) - Math.max(rect.top, imageRect.top));
-            return overlapWidth * overlapHeight > rect.width * rect.height * 0.35;
-        });
+    const overlapsImage = [...(element.closest(PROJECT_CARD_SELECTOR)?.querySelectorAll("img") ?? [])].some(image => {
+        const imageRect = image.getBoundingClientRect();
+        const overlapWidth = Math.max(0, Math.min(rect.right, imageRect.right) - Math.max(rect.left, imageRect.left));
+        const overlapHeight = Math.max(0, Math.min(rect.bottom, imageRect.bottom) - Math.max(rect.top, imageRect.top));
+        return overlapWidth * overlapHeight > rect.width * rect.height * 0.35;
+    });
     if (overlapsImage) return true;
 
     for (let current: HTMLElement | null = element; current; current = current.parentElement) {
@@ -112,10 +113,7 @@ function isDarkBackground(element: HTMLElement): boolean {
     return false;
 }
 
-function insertProjectBlacklistButton(
-    projectCard: HTMLElement,
-    button: HTMLButtonElement,
-): void {
+function insertProjectBlacklistButton(projectCard: HTMLElement, button: HTMLButtonElement): void {
     projectCard.classList.add("edf-project-has-blacklist-action");
     projectCard.append(button);
 }

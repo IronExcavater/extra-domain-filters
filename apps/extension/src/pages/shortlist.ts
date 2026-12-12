@@ -41,15 +41,11 @@ function syncSelectionControls(container: HTMLElement): void {
         const id = getUserListingUrl(card);
         if (!id) continue;
 
-        const checkbox = createSelectionCheckbox(
-            selectedCardIds.has(id),
-            "Select shortlisted listing",
-            checked => {
-                if (checked) selectedCardIds.add(id);
-                else selectedCardIds.delete(id);
-                void renderControls(container);
-            },
-        );
+        const checkbox = createSelectionCheckbox(selectedCardIds.has(id), "Select shortlisted listing", checked => {
+            if (checked) selectedCardIds.add(id);
+            else selectedCardIds.delete(id);
+            void renderControls(container);
+        });
         const noteActions = card.querySelector<HTMLElement>('[data-testid="listing-card-buttons-wrapper"]');
         if (noteActions) {
             noteActions.prepend(checkbox);
@@ -104,9 +100,11 @@ function syncEmptyState(container: HTMLElement): void {
         existing?.remove();
         return;
     }
-    const tab = container.querySelector(
-        '[role="tablist"]:not([data-extra-domain-filters-owner]) [role="tab"][aria-selected="true"]',
-    )?.textContent?.trim().toLowerCase() ?? "all";
+    const tab =
+        container
+            .querySelector('[role="tablist"]:not([data-extra-domain-filters-owner]) [role="tab"][aria-selected="true"]')
+            ?.textContent?.trim()
+            .toLowerCase() ?? "all";
     if (existing?.dataset.tab === tab && existing.previousElementSibling === native) return;
 
     const copy = EMPTY_COPY[tab] ?? EMPTY_COPY.all;
@@ -169,9 +167,7 @@ async function renderControls(container: HTMLElement): Promise<void> {
     const controls = getPageActions({
         id: "shortlist",
         container,
-        fallbackAnchor: cards[0]?.parentElement instanceof HTMLElement
-            ? cards[0].parentElement
-            : container,
+        fallbackAnchor: cards[0]?.parentElement instanceof HTMLElement ? cards[0].parentElement : container,
     });
     const visibleIds = getUserListingUrls(cards);
     const blacklist = await getBlacklist();
@@ -179,12 +175,14 @@ async function renderControls(container: HTMLElement): Promise<void> {
     const hasBlacklistedSelection = selectedIds.some(id => isBlacklisted(blacklist, id));
 
     renderSelectionControls({
-        actions: [{
-            label: hasBlacklistedSelection ? "Unblacklist" : "Blacklist",
-            onAction: ids => {
-                void toggleBlacklistCards(container, ids).then(() => void renderControls(container));
+        actions: [
+            {
+                label: hasBlacklistedSelection ? "Unblacklist" : "Blacklist",
+                onAction: ids => {
+                    void toggleBlacklistCards(container, ids).then(() => void renderControls(container));
+                },
             },
-        }],
+        ],
         buttonClassName: ACTION_BUTTON_CLASS,
         clearLabel: "Unshortlist",
         controls,
@@ -206,14 +204,15 @@ async function renderControls(container: HTMLElement): Promise<void> {
 function chooseNativeSort(nativeSort: HTMLElement, label: string): void {
     nativeSort.querySelector<HTMLButtonElement>("button")?.click();
     requestAnimationFrame(() => {
-        const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
-            .find(candidate => candidate.textContent?.trim().toLowerCase() === label.toLowerCase());
+        const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+            candidate => candidate.textContent?.trim().toLowerCase() === label.toLowerCase(),
+        );
 
         option?.click();
     });
 }
 
-const mountShortlistPage: PageMount = async (context) => {
+const mountShortlistPage: PageMount = async context => {
     enableStickyHeader(context);
     const refreshListingCards = bindListingCards(context, { showBlacklistedView: false });
 
@@ -221,9 +220,9 @@ const mountShortlistPage: PageMount = async (context) => {
         let frame: number | undefined;
         await renderControls(container);
         configureCards(container);
-        const actions = container.querySelector<HTMLElement>(
-            '[data-testid="extra-domain-filters-shortlist-sort-actions"]',
-        ) ?? undefined;
+        const actions =
+            container.querySelector<HTMLElement>('[data-testid="extra-domain-filters-shortlist-sort-actions"]') ??
+            undefined;
         const restoreTabs = replaceUserListingTabs(container, signal, undefined, actions);
         const restoreSort = installSortControl(container, {
             actionsTestId: "extra-domain-filters-shortlist-sort-actions",
@@ -253,9 +252,7 @@ const mountShortlistPage: PageMount = async (context) => {
         };
         const observer = new MutationObserver(mutations => {
             const hasDomainAddition = mutations.some(mutation =>
-                [...mutation.addedNodes].some(node =>
-                    node instanceof Element && !isOwnedNode(node),
-                ),
+                [...mutation.addedNodes].some(node => node instanceof Element && !isOwnedNode(node)),
             );
             if (hasDomainAddition) scheduleControls();
         });

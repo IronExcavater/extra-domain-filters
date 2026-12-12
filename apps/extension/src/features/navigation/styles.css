@@ -1,7 +1,6 @@
 /* Fixed from the start; an in-flow placeholder of the same height holds its place
  * (features/navigation/index.ts), so sticking never changes layout. */
-html[data-edf-sticky-header="true"]
-[data-edf-sticky-header-root="true"] {
+html[data-edf-sticky-header="true"] [data-edf-sticky-header-root="true"] {
     background: var(--edf-color-surface, #fff);
     box-sizing: border-box;
     left: 0 !important;
@@ -14,8 +13,7 @@ html[data-edf-sticky-header="true"]
     z-index: 1000;
 }
 
-html[data-edf-sticky-header="true"]
-[data-edf-sticky-header-root="true"]::after {
+html[data-edf-sticky-header="true"] [data-edf-sticky-header-root="true"]::after {
     background: var(--edf-color-border, #d0d3d9);
     bottom: 0;
     content: "";
@@ -27,15 +25,13 @@ html[data-edf-sticky-header="true"]
     z-index: 1;
 }
 
-html[data-edf-sticky-header="true"]
-[data-edf-sticky-header-root="true"][data-edf-stuck="true"] {
+html[data-edf-sticky-header="true"] [data-edf-sticky-header-root="true"][data-edf-stuck="true"] {
     box-shadow:
         0 4px 12px rgb(7 6 7 / 3%),
         0 2px 8px rgb(7 6 7 / 4%);
 }
 
-html[data-edf-sticky-header="true"]
-[data-edf-sticky-navigation="true"] {
+html[data-edf-sticky-header="true"] [data-edf-sticky-navigation="true"] {
     background: transparent;
     border-bottom: 0;
     box-shadow: none;
@@ -47,18 +43,19 @@ html[data-edf-sticky-header="true"]
 
 /* Profile pages overlay a white-on-hero header. Keep it transparent in place and switch it
  * to Domain's regular dark-on-white header once it sticks. */
-html[data-edf-sticky-header="true"]
-[data-edf-sticky-header-root="true"][data-edf-header-inverse="true"] {
-    transition: background-color var(--edf-motion-base) ease, box-shadow 0.2s ease;
+html[data-edf-sticky-header="true"] [data-edf-sticky-header-root="true"][data-edf-header-inverse="true"] {
+    transition:
+        background-color var(--edf-motion-base) ease,
+        box-shadow 0.2s ease;
 }
 
 html[data-edf-sticky-header="true"]
-[data-edf-sticky-header-root="true"][data-edf-header-inverse="true"]:not([data-edf-stuck="true"]) {
+    [data-edf-sticky-header-root="true"][data-edf-header-inverse="true"]:not([data-edf-stuck="true"]) {
     background: transparent;
 }
 
 html[data-edf-sticky-header="true"]
-[data-edf-sticky-header-root="true"][data-edf-header-inverse="true"]:not([data-edf-stuck="true"])::after {
+    [data-edf-sticky-header-root="true"][data-edf-header-inverse="true"]:not([data-edf-stuck="true"])::after {
     display: none;
 }
 

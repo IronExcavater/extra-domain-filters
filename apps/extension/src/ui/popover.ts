@@ -48,9 +48,7 @@ export function openPopover(options: PopoverOptions): PopoverHandle {
         const width = element.offsetWidth;
         const spaceBelow = window.innerHeight - anchor.bottom - EDGE_GAP;
         const placeBelow = spaceBelow >= height || spaceBelow >= anchor.top - EDGE_GAP;
-        const top = placeBelow
-            ? anchor.bottom + POPOVER_GAP
-            : anchor.top - height - POPOVER_GAP;
+        const top = placeBelow ? anchor.bottom + POPOVER_GAP : anchor.top - height - POPOVER_GAP;
         const left = Math.min(
             window.innerWidth - width - EDGE_GAP,
             Math.max(EDGE_GAP, anchor.left + (anchor.width - width) / 2),

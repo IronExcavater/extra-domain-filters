@@ -1,10 +1,4 @@
-import {
-    collection,
-    doc,
-    getDocs,
-    type Firestore,
-    writeBatch,
-} from "firebase/firestore/lite";
+import { collection, doc, getDocs, type Firestore, writeBatch } from "firebase/firestore/lite";
 
 import type { SyncRecord } from "../../domain/sync/merge";
 

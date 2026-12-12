@@ -41,11 +41,12 @@ function readProviders(user: User): Array<AccountProvider | "email"> {
 
 function toState(user: User | null, configured = true): AccountState {
     const capabilities = getCapabilities(configured);
-    if (!user) return {
-        capabilities,
-        configured,
-        status: configured ? "signed-out" : "unavailable",
-    };
+    if (!user)
+        return {
+            capabilities,
+            configured,
+            status: configured ? "signed-out" : "unavailable",
+        };
 
     return {
         capabilities,
@@ -84,18 +85,22 @@ function authError(error: unknown, provider?: AccountProvider): Error {
     }
     // The API key's restrictions leave out Identity Toolkit, so Google rejects every auth call.
     if (error.code?.includes("are-blocked") || error.code === "auth/api-key-service-blocked") {
-        return new Error("Sign-in is blocked by the Firebase API key: allow the Identity Toolkit API on it in Google Cloud.");
+        return new Error(
+            "Sign-in is blocked by the Firebase API key: allow the Identity Toolkit API on it in Google Cloud.",
+        );
     }
     if (error.code === "auth/operation-not-allowed") {
         const label = provider ? `${provider[0].toUpperCase()}${provider.slice(1)}` : "This";
         return new Error(`${label} login is supported by the extension but is not enabled in Firebase yet.`);
     }
     const messages: Record<string, string> = {
-        "auth/account-exists-with-different-credential": "An account already exists for this email. Log in with its original method first.",
+        "auth/account-exists-with-different-credential":
+            "An account already exists for this email. Log in with its original method first.",
         "auth/email-already-in-use": "An account already exists for this email. Try logging in instead.",
         "auth/invalid-credential": "The email or password is incorrect.",
         "auth/invalid-email": "Enter a valid email address.",
-        "auth/network-request-failed": "Authentication could not reach the server. Check your connection and try again.",
+        "auth/network-request-failed":
+            "Authentication could not reach the server. Check your connection and try again.",
         "auth/popup-blocked": "The provider login window was blocked. Allow popups and try again.",
         "auth/popup-closed-by-user": "The provider login window was closed before login completed.",
         "auth/too-many-requests": "Too many attempts. Wait a moment, then try again.",
@@ -120,7 +125,9 @@ export async function loginWithProvider(provider: LoginProvider): Promise<Accoun
     const services = await getFirebaseServices();
     if (!services) throw new Error("Firebase is not configured for this build.");
     if (!getCapabilities(true)[provider]) {
-        throw new Error(`${provider[0].toUpperCase()}${provider.slice(1)} login is not configured for this extension build.`);
+        throw new Error(
+            `${provider[0].toUpperCase()}${provider.slice(1)} login is not configured for this extension build.`,
+        );
     }
 
     try {
@@ -141,11 +148,7 @@ export async function signInWithEmail(email: string, password: string): Promise<
     }
 }
 
-export async function signUpWithEmail(
-    email: string,
-    password: string,
-    displayName?: string,
-): Promise<AccountState> {
+export async function signUpWithEmail(email: string, password: string, displayName?: string): Promise<AccountState> {
     const services = await getFirebaseServices();
     if (!services) throw new Error("Firebase is not configured for this build.");
     try {

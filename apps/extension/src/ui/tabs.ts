@@ -34,19 +34,25 @@ export function createTabs<T extends string>(options: {
         tab.dataset.value = option.value;
         tab.setAttribute("role", "tab");
         tab.textContent = option.label;
-        tab.addEventListener("click", () => {
-            select(option.value);
-            options.onChange(option.value);
-        }, { signal: options.signal });
+        tab.addEventListener(
+            "click",
+            () => {
+                select(option.value);
+                options.onChange(option.value);
+            },
+            { signal: options.signal },
+        );
         tabs.append(tab);
     });
 
     const previous = lastSelected.get(key);
     if (previous && previous !== options.active && options.options.some(option => option.value === previous)) {
         select(previous);
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-            if (!options.signal.aborted) select(options.active);
-        }));
+        requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+                if (!options.signal.aborted) select(options.active);
+            }),
+        );
     } else {
         select(options.active);
     }

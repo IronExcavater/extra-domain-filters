@@ -14,11 +14,8 @@ export function requestListingEnrichment(listings: readonly ListingSnapshot[]): 
     const candidates = listings
         .filter(listing => {
             const key = listing.url.replace(/\/+$/, "");
-            if (
-                !listing.url.startsWith("https://www.domain.com.au/") ||
-                seen.has(key) ||
-                requestedAt.has(key)
-            ) return false;
+            if (!listing.url.startsWith("https://www.domain.com.au/") || seen.has(key) || requestedAt.has(key))
+                return false;
             seen.add(key);
             return true;
         })

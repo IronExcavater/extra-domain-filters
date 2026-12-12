@@ -8,8 +8,21 @@ import { fileURLToPath } from "node:url";
 const app = fileURLToPath(new URL("..", import.meta.url));
 const { version } = JSON.parse(readFileSync(`${app}/package.json`, "utf8"));
 const output = `${app}/.output/extra-domain-filters-${version}-sources.zip`;
-execFileSync("git", [
-    "archive", "--format=zip", "-o", output, "HEAD", "--",
-    ".", ":(exclude)apps/site", ":(exclude)apps/auth", ":(exclude)docs", ":(exclude)firebase",
-], { cwd: fileURLToPath(new URL("../../..", import.meta.url)), stdio: "inherit" });
+execFileSync(
+    "git",
+    [
+        "archive",
+        "--format=zip",
+        "-o",
+        output,
+        "HEAD",
+        "--",
+        ".",
+        ":(exclude)apps/site",
+        ":(exclude)apps/auth",
+        ":(exclude)docs",
+        ":(exclude)firebase",
+    ],
+    { cwd: fileURLToPath(new URL("../../..", import.meta.url)), stdio: "inherit" },
+);
 console.log(`Wrote ${output}`);

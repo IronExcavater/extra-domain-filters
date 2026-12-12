@@ -71,9 +71,7 @@ export function createDropdownControl(options: DropdownControlOptions): SortCont
         const band = getVisibleBand(details);
         const below = band.bottom - button.bottom;
         const menuBox = menu.getBoundingClientRect();
-        details.dataset.placement = below < menuBox.height + 8 && button.top - band.top > below
-            ? "top"
-            : "bottom";
+        details.dataset.placement = below < menuBox.height + 8 && button.top - band.top > below ? "top" : "bottom";
         // A menu wider than its button rounds the corner that sticks out past it.
         menu.dataset.edfRoundTopLeft = String(menuBox.width - button.width > MENU_RADIUS + 0.5);
     };
@@ -89,34 +87,50 @@ export function createDropdownControl(options: DropdownControlOptions): SortCont
         option.type = "button";
         option.dataset.selected = String(value === selected);
         option.textContent = text;
-        option.addEventListener("click", () => {
-            selected = value;
-            renderSummary();
-            for (const sibling of menu.querySelectorAll<HTMLButtonElement>("button")) {
-                sibling.dataset.selected = String(sibling === option);
-            }
-            details.open = false;
-            options.onChange(selected);
-        }, { signal: options.signal });
+        option.addEventListener(
+            "click",
+            () => {
+                selected = value;
+                renderSummary();
+                for (const sibling of menu.querySelectorAll<HTMLButtonElement>("button")) {
+                    sibling.dataset.selected = String(sibling === option);
+                }
+                details.open = false;
+                options.onChange(selected);
+            },
+            { signal: options.signal },
+        );
         menu.append(option);
     }
 
-    details.addEventListener("keydown", event => {
-        if (event.key !== "Escape") return;
-        details.open = false;
-        summary.focus();
-    }, { signal: options.signal });
+    details.addEventListener(
+        "keydown",
+        event => {
+            if (event.key !== "Escape") return;
+            details.open = false;
+            summary.focus();
+        },
+        { signal: options.signal },
+    );
     // Clicks (and Enter/Space, which click) open it here rather than through <details>' own
     // toggle, so it can be placed before it's drawn.
-    summary.addEventListener("click", event => {
-        event.preventDefault();
-        if (details.open) details.open = false;
-        else open();
-    }, { signal: options.signal });
-    document.addEventListener("pointerdown", event => {
-        if (!details.open || details.contains(event.target as Node)) return;
-        details.open = false;
-    }, { signal: options.signal });
+    summary.addEventListener(
+        "click",
+        event => {
+            event.preventDefault();
+            if (details.open) details.open = false;
+            else open();
+        },
+        { signal: options.signal },
+    );
+    document.addEventListener(
+        "pointerdown",
+        event => {
+            if (!details.open || details.contains(event.target as Node)) return;
+            details.open = false;
+        },
+        { signal: options.signal },
+    );
 
     renderSummary();
     details.append(summary, menu);

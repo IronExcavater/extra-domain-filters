@@ -1,8 +1,5 @@
 import { createCollectionController } from "../../collections/controller";
-import {
-    addOrReplaceBlacklistEntry,
-    removeBlacklistUrls,
-} from "../../domain/blacklist/store";
+import { addOrReplaceBlacklistEntry, removeBlacklistUrls } from "../../domain/blacklist/store";
 import { getBlacklistListing, type BlacklistEntry } from "../../domain/matching";
 import { isProfileEntry } from "../../domain/blacklist/profiles";
 import { createBlacklistCard } from "../../features/blacklist/card";
@@ -25,11 +22,7 @@ import {
 import { createEmptyState, createSearchAction } from "../../ui/collection";
 import { createCollectionFrame } from "../../ui/collectionView";
 import { replaceWithBinIcon } from "../../ui/icons";
-import {
-    renderSelectionControls,
-    replaceSelection,
-    setSelectionCheckboxState,
-} from "../../ui/selection";
+import { renderSelectionControls, replaceSelection, setSelectionCheckboxState } from "../../ui/selection";
 import { createSortControl } from "../../ui/sort";
 import { createTabs } from "../../ui/tabs";
 
@@ -52,8 +45,9 @@ export function createBlacklistView(options: BlacklistViewOptions): HTMLElement 
     const { entries, selectedUrls, signal } = options;
     const active = entries.filter(entry => !entry.removedAt && !isProfileEntry(entry));
     const activeUrls = new Set(active.map(entry => getBlacklistListing(entry).url));
-    const retained = [...retainedUnblacklistedEntries.values()]
-        .filter(entry => !activeUrls.has(getBlacklistListing(entry).url));
+    const retained = [...retainedUnblacklistedEntries.values()].filter(
+        entry => !activeUrls.has(getBlacklistListing(entry).url),
+    );
     const items = [...active, ...retained];
     updateStableNewestOrder(stableNewestOrder, items);
     let animateNext = options.animate ?? true;
@@ -106,13 +100,27 @@ export function createBlacklistView(options: BlacklistViewOptions): HTMLElement 
         signal,
     });
     const renderProfiles = (scope: Exclude<BlacklistScope, "properties">): void => {
-        const cards = scope === "removed"
-            ? getRecentlyRemoved(entries).map(entry => createRemovedCard(entry, { openInNewTab: true, toastScope: "popup" }))
-            : profiles[scope].map(profile => createProfileCard(profile, { openInNewTab: true, toastScope: "popup" }));
+        const cards =
+            scope === "removed"
+                ? getRecentlyRemoved(entries).map(entry =>
+                      createRemovedCard(entry, { openInNewTab: true, toastScope: "popup" }),
+                  )
+                : profiles[scope].map(profile =>
+                      createProfileCard(profile, { openInNewTab: true, toastScope: "popup" }),
+                  );
         const empty = scope === "removed" ? REMOVED_EMPTY_COPY : PROFILE_EMPTY_COPY[scope];
-        profileList.replaceChildren(...(cards.length > 0
-            ? cards
-            : [createEmptyState(empty.title, empty.description, replaceWithBinIcon, createSearchAction("buy", true))]));
+        profileList.replaceChildren(
+            ...(cards.length > 0
+                ? cards
+                : [
+                      createEmptyState(
+                          empty.title,
+                          empty.description,
+                          replaceWithBinIcon,
+                          createSearchAction("buy", true),
+                      ),
+                  ]),
+        );
         if (animateNext) {
             profileList.removeAttribute("data-animate");
             void profileList.offsetWidth;
@@ -143,65 +151,73 @@ export function createBlacklistView(options: BlacklistViewOptions): HTMLElement 
         const visibleIds = visible.map(entry => getBlacklistListing(entry).url);
         // The toolbar follows a selection straight away; the cards are rebuilt (by the
         // controller) once their checkboxes have finished animating.
-        const renderControls = (selectedIds: readonly string[]): void => renderSelectionControls({
-            buttonClassName: "edf-selection-action",
-            clearLabel: "Unblacklist",
-            controls,
-            onClear: ids => {
-                void removeBlacklistUrls(ids).then(() => {
-                    ids.forEach(url => {
-                        const entry = items.find(candidate => getBlacklistListing(candidate).url === url);
-                        if (entry) retainedUnblacklistedEntries.set(url, entry);
+        const renderControls = (selectedIds: readonly string[]): void =>
+            renderSelectionControls({
+                buttonClassName: "edf-selection-action",
+                clearLabel: "Unblacklist",
+                controls,
+                onClear: ids => {
+                    void removeBlacklistUrls(ids).then(() => {
+                        ids.forEach(url => {
+                            const entry = items.find(candidate => getBlacklistListing(candidate).url === url);
+                            if (entry) retainedUnblacklistedEntries.set(url, entry);
+                        });
+                        controller.clearSelection();
                     });
-                    controller.clearSelection();
-                });
-            },
-            onSelectionChange: ids => {
-                const next = new Set(ids);
-                for (const card of frame.cards.querySelectorAll<HTMLElement>("[data-blacklist-url]")) {
-                    const input = card.querySelector<HTMLInputElement>(".edf-selection-checkbox input");
-                    if (input) setSelectionCheckboxState(input, next.has(card.dataset.blacklistUrl ?? ""));
-                }
-                renderControls(ids);
-                window.setTimeout(() => controller.replaceSelection(ids), SELECTION_TRANSITION_MS);
-            },
-            selectedIds,
-            visibleIds,
-        });
-        renderControls([...selection]);
-        frame.replaceCards(visible.map(entry => {
-            const url = getBlacklistListing(entry).url;
-            const retainedEntry = retainedUnblacklistedEntries.has(url);
-            return createBlacklistCard(entry, {
-                active: !retainedEntry,
-                onSelectionChange: selected => {
-                    if (selected === controller.getSelection().has(url)) return;
-                    controller.toggleSelection(url);
                 },
-                onToggle: async (_action, nextActive) => {
-                    // Use the requested destination state explicitly. During Undo the original
-                    // button has already been detached by the popup render, so its DOM state is
-                    // not a reliable source of intent.
-                    if (nextActive) {
-                        retainedUnblacklistedEntries.delete(url);
-                        await addOrReplaceBlacklistEntry(getBlacklistListing(entry));
-                    } else {
-                        retainedUnblacklistedEntries.set(url, entry);
-                        await removeBlacklistUrls(url);
+                onSelectionChange: ids => {
+                    const next = new Set(ids);
+                    for (const card of frame.cards.querySelectorAll<HTMLElement>("[data-blacklist-url]")) {
+                        const input = card.querySelector<HTMLInputElement>(".edf-selection-checkbox input");
+                        if (input) setSelectionCheckboxState(input, next.has(card.dataset.blacklistUrl ?? ""));
                     }
-                    render();
+                    renderControls(ids);
+                    window.setTimeout(() => controller.replaceSelection(ids), SELECTION_TRANSITION_MS);
                 },
-                openLinksInNewTab: true,
-                selected: selection.has(url),
-                signal,
+                selectedIds,
+                visibleIds,
             });
-        }), animateNext);
-        frame.setEmptyState(visible.length === 0 ? createEmptyState(
-            PROPERTIES_EMPTY_COPY.title,
-            PROPERTIES_EMPTY_COPY.description,
-            replaceWithBinIcon,
-            createSearchAction("buy", true),
-        ) : undefined);
+        renderControls([...selection]);
+        frame.replaceCards(
+            visible.map(entry => {
+                const url = getBlacklistListing(entry).url;
+                const retainedEntry = retainedUnblacklistedEntries.has(url);
+                return createBlacklistCard(entry, {
+                    active: !retainedEntry,
+                    onSelectionChange: selected => {
+                        if (selected === controller.getSelection().has(url)) return;
+                        controller.toggleSelection(url);
+                    },
+                    onToggle: async (_action, nextActive) => {
+                        // Use the requested destination state explicitly. During Undo the original
+                        // button has already been detached by the popup render, so its DOM state is
+                        // not a reliable source of intent.
+                        if (nextActive) {
+                            retainedUnblacklistedEntries.delete(url);
+                            await addOrReplaceBlacklistEntry(getBlacklistListing(entry));
+                        } else {
+                            retainedUnblacklistedEntries.set(url, entry);
+                            await removeBlacklistUrls(url);
+                        }
+                        render();
+                    },
+                    openLinksInNewTab: true,
+                    selected: selection.has(url),
+                    signal,
+                });
+            }),
+            animateNext,
+        );
+        frame.setEmptyState(
+            visible.length === 0
+                ? createEmptyState(
+                      PROPERTIES_EMPTY_COPY.title,
+                      PROPERTIES_EMPTY_COPY.description,
+                      replaceWithBinIcon,
+                      createSearchAction("buy", true),
+                  )
+                : undefined,
+        );
         animateNext = false;
     };
 

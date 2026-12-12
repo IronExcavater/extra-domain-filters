@@ -1,7 +1,4 @@
-import type {
-    SavedSearch,
-    SearchNotificationFrequency,
-} from "../../domain/searches/savedSearches";
+import type { SavedSearch, SearchNotificationFrequency } from "../../domain/searches/savedSearches";
 import { createSvgIcon, createUiButton } from "../../ui/elements";
 import { replaceWithSavedSearchBellIcon } from "../../ui/icons";
 import { openPopover, type PopoverHandle } from "../../ui/popover";
@@ -20,9 +17,7 @@ function getErrorMessage(error: unknown): string {
     return error instanceof Error ? error.message : "Could not update this alert. Please try again.";
 }
 
-export function openSavedSearchAlertPopover(
-    options: SavedSearchAlertPopoverOptions,
-): Promise<void> {
+export function openSavedSearchAlertPopover(options: SavedSearchAlertPopoverOptions): Promise<void> {
     return new Promise(resolve => {
         const controller = new AbortController();
         const content = document.createElement("form");
@@ -103,10 +98,14 @@ export function openSavedSearchAlertPopover(
         field.append(dropdown.element);
         titleRow.append(createSvgIcon(replaceWithSavedSearchBellIcon), heading);
         content.append(titleRow, description, field, error, actions);
-        content.addEventListener("submit", event => {
-            event.preventDefault();
-            void run(() => options.onSave(frequency));
-        }, { signal: controller.signal });
+        content.addEventListener(
+            "submit",
+            event => {
+                event.preventDefault();
+                void run(() => options.onSave(frequency));
+            },
+            { signal: controller.signal },
+        );
         const popover: PopoverHandle = openPopover({
             anchor: options.anchor,
             content,

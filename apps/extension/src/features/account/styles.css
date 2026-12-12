@@ -104,7 +104,9 @@ ul[data-edf-settings-active="true"] > li:not(.edf-profile-settings-tab) > button
     height: 40px;
     justify-content: center;
     margin-right: 4px;
-    transition: background-color 150ms ease, color 150ms ease;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease;
     width: 40px;
 }
 

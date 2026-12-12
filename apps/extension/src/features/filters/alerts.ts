@@ -13,10 +13,7 @@ import { domainAlertBridge } from "../../site-dom/alerts";
 import { removeDomainSavedSearch } from "../../site-dom/savedSearches";
 import { createSvgIcon } from "../../ui/elements";
 import { showToast } from "../../ui/toast";
-import {
-    replaceWithSavedSearchBellFilledIcon,
-    replaceWithSavedSearchBellIcon,
-} from "../../ui/icons";
+import { replaceWithSavedSearchBellFilledIcon, replaceWithSavedSearchBellIcon } from "../../ui/icons";
 import { setTooltipText } from "../../ui/tooltip";
 import { openSavedSearchAlertPopover } from "../saved-searches/alertPopover";
 import { extractSharedFilterParams } from "./searchParams";
@@ -52,13 +49,12 @@ function getButtonContext(button: HTMLButtonElement): PropertyAlertSearchContext
     const cardLink = card?.querySelector<HTMLAnchorElement>("a[href]");
     const cardTitle = card?.querySelector<HTMLElement>("h2, h3, [data-testid*='title']")?.textContent?.trim();
     return {
-        title: button.dataset.edfAlertSearchTitle
-            ?? cardTitle
-            ?? document.title.replace(/\s*\|\s*Domain$/, "")
-            ?? "Saved search",
-        url: button.dataset.edfAlertSearchUrl
-            ?? cardLink?.href
-            ?? window.location.href,
+        title:
+            button.dataset.edfAlertSearchTitle ??
+            cardTitle ??
+            document.title.replace(/\s*\|\s*Domain$/, "") ??
+            "Saved search",
+        url: button.dataset.edfAlertSearchUrl ?? cardLink?.href ?? window.location.href,
     };
 }
 
@@ -66,17 +62,16 @@ function readNativeActive(button: HTMLButtonElement): boolean {
     // Domain's live state wins; the text fallback below would otherwise read back our own label.
     if (button.dataset.selected !== undefined) return button.dataset.selected === "true";
     if (button.dataset.edfNativeAlertSelected) return button.dataset.edfNativeAlertSelected === "true";
-    const active = button.dataset.selected === "true"
-        || /(?:change|edit).*(?:property )?alert/i.test(`${button.textContent} ${button.ariaLabel}`);
+    const active =
+        button.dataset.selected === "true" ||
+        /(?:change|edit).*(?:property )?alert/i.test(`${button.textContent} ${button.ariaLabel}`);
     button.dataset.edfNativeAlertSelected = String(active);
     return active;
 }
 
 function isRecentSearchAlert(button: HTMLButtonElement): boolean {
     const card = button.closest("article");
-    return Boolean(card?.querySelector(
-        'a[data-testid="recent-search-item"], a[data-testid="edf-recent-search-item"]',
-    ));
+    return Boolean(card?.querySelector('a[data-testid="recent-search-item"], a[data-testid="edf-recent-search-item"]'));
 }
 
 function isStandaloneAlert(button: HTMLButtonElement): boolean {
@@ -89,8 +84,7 @@ function setButtonText(button: HTMLButtonElement, value: string): void {
         const renderIcon = value.startsWith("Edit")
             ? replaceWithSavedSearchBellFilledIcon
             : replaceWithSavedSearchBellIcon;
-        const icon = button.querySelector<SVGSVGElement>("svg")
-            ?? createSvgIcon(renderIcon, "edf-ui-button-icon-svg");
+        const icon = button.querySelector<SVGSVGElement>("svg") ?? createSvgIcon(renderIcon, "edf-ui-button-icon-svg");
 
         button.dataset.edfAlertIconOnly = "true";
         icon.classList.add("edf-ui-button-icon-svg");
@@ -109,21 +103,20 @@ function setButtonText(button: HTMLButtonElement, value: string): void {
     else button.textContent = value;
 }
 
-function createDraftSearch(
-    context: PropertyAlertSearchContext,
-    current?: SavedSearch,
-): SavedSearch {
+function createDraftSearch(context: PropertyAlertSearchContext, current?: SavedSearch): SavedSearch {
     const url = new URL(context.url, window.location.origin);
     const now = Date.now();
-    return current ?? {
-        createdAt: now,
-        filterParams: extractSharedFilterParams(url.searchParams).toString(),
-        id: `alert:${normalizeSearchUrl(url.href)}`,
-        notificationFrequency: "weekly",
-        title: context.title,
-        updatedAt: now,
-        url: url.href,
-    };
+    return (
+        current ?? {
+            createdAt: now,
+            filterParams: extractSharedFilterParams(url.searchParams).toString(),
+            id: `alert:${normalizeSearchUrl(url.href)}`,
+            notificationFrequency: "weekly",
+            title: context.title,
+            updatedAt: now,
+            url: url.href,
+        }
+    );
 }
 
 async function applyNativeFrequency(
@@ -146,7 +139,7 @@ async function saveAlert(
     const standalone = isStandaloneAlert(trigger);
     // Domain toasts its own confirmation for edits made through its on-page editor.
     const domainAnnounces = !standalone && (frequency !== "none" || nativeActive);
-    if (frequency !== "none" || nativeActive || standalone && current !== undefined) {
+    if (frequency !== "none" || nativeActive || (standalone && current !== undefined)) {
         if (standalone) {
             await sendExtensionMessage("domain-alert:apply", {
                 frequency,
@@ -213,16 +206,20 @@ function bindButton(button: HTMLButtonElement, context: PageContext): void {
     if (existing && !existing.aborted) return;
     boundButtons.set(button, context.signal);
     button.classList.add("edf-property-alert-trigger");
-    button.addEventListener("click", event => {
-        if (button.dataset.edfNativeAlertBridge === "true") return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        void openAlertEditor(button, context.signal).catch(error => {
-            context.logger.warn("Could not open property alert editor", error);
-            showToast(error instanceof Error ? error.message : "Could not open property alert editor");
-        });
-    }, { capture: true, signal: context.signal });
+    button.addEventListener(
+        "click",
+        event => {
+            if (button.dataset.edfNativeAlertBridge === "true") return;
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            void openAlertEditor(button, context.signal).catch(error => {
+                context.logger.warn("Could not open property alert editor", error);
+                showToast(error instanceof Error ? error.message : "Could not open property alert editor");
+            });
+        },
+        { capture: true, signal: context.signal },
+    );
     context.scope.add(() => {
         if (boundButtons.get(button) === context.signal) boundButtons.delete(button);
         button.classList.remove("edf-property-alert-trigger");
@@ -230,10 +227,12 @@ function bindButton(button: HTMLButtonElement, context: PageContext): void {
 }
 
 function findAlertButtons(): HTMLButtonElement[] {
-    return [...document.querySelectorAll<HTMLButtonElement>(
-        'button[name="property-alert"], [data-testid="create-alert-frequency-button"], ' +
-        '[data-testid="edf-recent-search-alert"], #changeAlertFrequencyButton',
-    )];
+    return [
+        ...document.querySelectorAll<HTMLButtonElement>(
+            'button[name="property-alert"], [data-testid="create-alert-frequency-button"], ' +
+                '[data-testid="edf-recent-search-alert"], #changeAlertFrequencyButton',
+        ),
+    ];
 }
 
 export async function updatePropertyAlertButtons(): Promise<void> {
@@ -255,7 +254,8 @@ export function bindPropertyAlertControls(context: PageContext): void {
     const reconcile = (): void => {
         findAlertButtons().forEach(button => bindButton(button, context));
         void updatePropertyAlertButtons().catch(error =>
-            context.logger.warn("Failed to update property alert state", error));
+            context.logger.warn("Failed to update property alert state", error),
+        );
     };
     reconcile();
     onBodyMutations(reconcile, context.signal);

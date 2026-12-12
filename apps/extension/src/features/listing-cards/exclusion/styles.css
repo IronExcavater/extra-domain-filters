@@ -80,9 +80,11 @@ a.edf-exclusion-row-title:hover {
     gap: 6px;
     height: 32px;
     padding: 0 12px 0 10px;
-    transition: background-color 0.2s linear, border-color 0.2s linear, color 0.2s linear;
+    transition:
+        background-color 0.2s linear,
+        border-color 0.2s linear,
+        color 0.2s linear;
 }
-
 
 .edf-exclusion-row-button:disabled {
     cursor: default;
@@ -143,7 +145,9 @@ a.edf-exclusion-row-title:hover {
     min-height: 48px;
     padding: 6px 8px;
     text-align: left;
-    transition: background-color 150ms ease, color 150ms ease;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease;
     width: 100%;
 }
 
@@ -156,7 +160,6 @@ a.edf-exclusion-row-title:hover {
     background: var(--color-neutral-surface-hover, #f7f7f5);
     color: var(--color-neutral-heavy-default, #131212);
 }
-
 
 .edf-hidden-summary-previews {
     display: inline-flex;
@@ -184,7 +187,9 @@ a.edf-exclusion-row-title:hover {
     height: 100%;
     object-fit: cover;
     opacity: 0.85;
-    transition: filter 200ms ease, opacity 200ms ease;
+    transition:
+        filter 200ms ease,
+        opacity 200ms ease;
     width: 100%;
 }
 
@@ -307,7 +312,9 @@ a.edf-exclusion-row-title:hover {
     gap: 12px;
     grid-template-columns: 64px minmax(0, 1fr) auto;
     padding: 8px;
-    transition: background-color 150ms ease, opacity 200ms ease;
+    transition:
+        background-color 150ms ease,
+        opacity 200ms ease;
 }
 
 .edf-hidden-item:hover {
@@ -380,7 +387,9 @@ a.edf-hidden-item-title:hover {
     gap: 6px;
     height: 32px;
     padding: 0 12px 0 10px;
-    transition: background-color 150ms ease, border-color 150ms ease;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
     white-space: nowrap;
 }
 

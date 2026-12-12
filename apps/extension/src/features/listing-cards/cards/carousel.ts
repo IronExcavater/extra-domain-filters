@@ -68,15 +68,22 @@ function syncSlideVisibility(carouselCard: HTMLElement, signal: AbortSignal): vo
     let observer = slideVisibility.get(carouselCard);
     if (observer?.root !== frame) {
         observer?.disconnect();
-        const created = new IntersectionObserver(entries => {
-            for (const entry of entries) (entry.target as HTMLElement).inert = entry.intersectionRatio < 0.5;
-        }, { root: frame, threshold: 0.5 });
+        const created = new IntersectionObserver(
+            entries => {
+                for (const entry of entries) (entry.target as HTMLElement).inert = entry.intersectionRatio < 0.5;
+            },
+            { root: frame, threshold: 0.5 },
+        );
         observer = created;
         slideVisibility.set(carouselCard, created);
-        signal.addEventListener("abort", () => {
-            created.disconnect();
-            if (slideVisibility.get(carouselCard) === created) slideVisibility.delete(carouselCard);
-        }, { once: true });
+        signal.addEventListener(
+            "abort",
+            () => {
+                created.disconnect();
+                if (slideVisibility.get(carouselCard) === created) slideVisibility.delete(carouselCard);
+            },
+            { once: true },
+        );
     }
     // Observing a slide twice does nothing; new slides (Domain re-renders them) are picked up.
     for (const slide of findSlickSlides(carouselCard)) observer.observe(slide);
@@ -144,9 +151,7 @@ function renderPauseIcon(icon: SVGElement, paused: boolean): void {
     icon.replaceChildren();
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("fill", "currentColor");
-    path.setAttribute("d", paused
-        ? "M8 5v14l11-7z"
-        : "M7 5h4v14H7zm6 0h4v14h-4z");
+    path.setAttribute("d", paused ? "M8 5v14l11-7z" : "M7 5h4v14H7zm6 0h4v14h-4z");
     icon.append(path);
 }
 
@@ -196,10 +201,14 @@ function ensureCarouselHold(carouselCard: HTMLElement, signal: AbortSignal): Car
     };
     carouselHolds.set(carouselCard, state);
     state.observer.observe(track, { attributes: true, attributeFilter: ["style"] });
-    signal.addEventListener("abort", () => {
-        state.observer.disconnect();
-        if (carouselHolds.get(carouselCard) === state) carouselHolds.delete(carouselCard);
-    }, { once: true });
+    signal.addEventListener(
+        "abort",
+        () => {
+            state.observer.disconnect();
+            if (carouselHolds.get(carouselCard) === state) carouselHolds.delete(carouselCard);
+        },
+        { once: true },
+    );
     return state;
 }
 
@@ -219,18 +228,22 @@ function bindCarouselPauseControl(
     if (existing || !hold) return;
 
     setPauseIcon(button, hold.paused);
-    button.addEventListener("click", event => {
-        event.preventDefault();
-        event.stopPropagation();
-        const state = carouselHolds.get(carouselCard);
-        if (!state) return;
-        state.paused = !state.paused;
-        if (!state.paused) state.transform = state.track.style.transform;
-        setPauseIcon(button, state.paused);
-        const label = state.paused ? "Play featured carousel" : "Pause featured carousel";
-        button.ariaLabel = label;
-        setTooltipText(button, label);
-    }, { signal });
+    button.addEventListener(
+        "click",
+        event => {
+            event.preventDefault();
+            event.stopPropagation();
+            const state = carouselHolds.get(carouselCard);
+            if (!state) return;
+            state.paused = !state.paused;
+            if (!state.paused) state.transform = state.track.style.transform;
+            setPauseIcon(button, state.paused);
+            const label = state.paused ? "Play featured carousel" : "Pause featured carousel";
+            button.ariaLabel = label;
+            setTooltipText(button, label);
+        },
+        { signal },
+    );
 }
 
 function removeCarouselPauseControl(carouselCard: HTMLElement, controls: HTMLElement): void {
@@ -261,14 +274,14 @@ function getButtonSlide(carouselCard: HTMLElement, button: Element): HTMLElement
 }
 
 function findCarouselShortlistButtons(carouselCard: HTMLElement): HTMLButtonElement[] {
-    return [...carouselCard.querySelectorAll<HTMLButtonElement>(
-        '[data-testid^="listing-card-shortlist"]',
-    )].filter(button => findListingAnchor(getButtonSlide(carouselCard, button)) !== undefined);
+    return [...carouselCard.querySelectorAll<HTMLButtonElement>('[data-testid^="listing-card-shortlist"]')].filter(
+        button => findListingAnchor(getButtonSlide(carouselCard, button)) !== undefined,
+    );
 }
 
 function countBoundCarouselPropertyButtons(carouselCard: HTMLElement): number {
     return findCarouselShortlistButtons(carouselCard).filter(button =>
-        button.parentElement?.querySelector(PROPERTY_BUTTON_SELECTOR)
+        button.parentElement?.querySelector(PROPERTY_BUTTON_SELECTOR),
     ).length;
 }
 
@@ -279,9 +292,11 @@ function bindCarouselPropertyButtons(
     single: boolean,
 ): void {
     if (!enabled) {
-        carouselCard.querySelectorAll(
-            '[data-testid="listing-card-blacklist"]:is([data-blacklist-scope="carousel-child"], [data-blacklist-scope="featured-single"])',
-        ).forEach(button => button.remove());
+        carouselCard
+            .querySelectorAll(
+                '[data-testid="listing-card-blacklist"]:is([data-blacklist-scope="carousel-child"], [data-blacklist-scope="featured-single"])',
+            )
+            .forEach(button => button.remove());
         return;
     }
 
@@ -302,13 +317,7 @@ function bindCarouselPropertyButtons(
         const button = createBlacklistAction({
             active: false,
             appearance: "card",
-            onToggle: action => toggleBlacklist(
-                slide,
-                url,
-                context,
-                shortlistButton,
-                action,
-            ),
+            onToggle: action => toggleBlacklist(slide, url, context, shortlistButton, action),
             signal: context.signal,
         });
         button.classList.add("edf-featured-property-blacklist-button");
@@ -320,37 +329,38 @@ function bindCarouselPropertyButtons(
 
 function findCarouselListingAnchors(carouselCard: HTMLElement, unique = true): HTMLAnchorElement[] {
     const seen = new Set<string>();
-    const primarySlideAnchors = [...carouselCard.querySelectorAll<HTMLElement>(
-        ".slick-slide:not(.slick-cloned)",
-    )]
+    const primarySlideAnchors = [...carouselCard.querySelectorAll<HTMLElement>(".slick-slide:not(.slick-cloned)")]
         .map(findListingAnchor)
         .filter((anchor): anchor is HTMLAnchorElement => anchor !== undefined);
-    const candidates = primarySlideAnchors.length > 0
-        ? primarySlideAnchors
-        : [...carouselCard.querySelectorAll<HTMLAnchorElement>('a[href]')];
+    const candidates =
+        primarySlideAnchors.length > 0
+            ? primarySlideAnchors
+            : [...carouselCard.querySelectorAll<HTMLAnchorElement>("a[href]")];
 
-    return candidates
-        .filter(anchor => {
-            if (anchor.matches('[data-testid="listing-card-view-more"]')) return false;
+    return candidates.filter(anchor => {
+        if (anchor.matches('[data-testid="listing-card-view-more"]')) return false;
 
-            const url = new URL(anchor.href, window.location.origin).href;
-            if (unique && seen.has(url)) return false;
+        const url = new URL(anchor.href, window.location.origin).href;
+        if (unique && seen.has(url)) return false;
 
-            seen.add(url);
-            return true;
-        });
+        seen.add(url);
+        return true;
+    });
 }
 
 function getAnchorListingElement(anchor: HTMLAnchorElement): HTMLElement {
-    return anchor.closest<HTMLElement>(
-        `${CAROUSEL_CHILD_SELECTOR}, [data-testid="listing-card-container"], .slick-slide`,
-    ) ?? anchor;
+    return (
+        anchor.closest<HTMLElement>(
+            `${CAROUSEL_CHILD_SELECTOR}, [data-testid="listing-card-container"], .slick-slide`,
+        ) ?? anchor
+    );
 }
 
 function syncCarouselControlForeground(host: HTMLElement, nativeControls: HTMLElement): void {
     // Mirror the sibling stepper's foreground so light/dark agency headers both work.
-    const foreground = [...nativeControls.querySelectorAll<HTMLElement>("button")]
-        .find(control => !host.contains(control) && control.getClientRects().length > 0);
+    const foreground = [...nativeControls.querySelectorAll<HTMLElement>("button")].find(
+        control => !host.contains(control) && control.getClientRects().length > 0,
+    );
     if (!foreground) return;
     const color = getComputedStyle(foreground).color;
     if (host.style.getPropertyValue("--edf-featured-fg") !== color) {
@@ -397,11 +407,7 @@ function getCarouselActionHost(carouselCard: HTMLElement, signal: AbortSignal): 
             const previous = carouselCard.querySelector<HTMLButtonElement>(
                 'button[aria-label="Previous property"], button[aria-label="Previous"]',
             );
-            mountCarouselActionHost(
-                carouselCard,
-                host,
-                previous?.parentElement ?? undefined,
-            );
+            mountCarouselActionHost(carouselCard, host, previous?.parentElement ?? undefined);
         };
         const remount = (): void => {
             if (frame === undefined) {
@@ -429,11 +435,15 @@ function getCarouselActionHost(carouselCard: HTMLElement, signal: AbortSignal): 
             observer,
             stop,
         };
-        signal.addEventListener("abort", () => {
-            if (carouselActionHosts.get(carouselCard)?.host === host) {
-                removeCarouselActionHost(carouselCard);
-            }
-        }, { once: true });
+        signal.addEventListener(
+            "abort",
+            () => {
+                if (carouselActionHosts.get(carouselCard)?.host === host) {
+                    removeCarouselActionHost(carouselCard);
+                }
+            },
+            { once: true },
+        );
         carouselActionHosts.set(carouselCard, state);
         observer.observe(carouselCard, {
             attributeFilter: ["aria-hidden", "class"],
@@ -464,16 +474,19 @@ export function getCarouselMembers(carouselCard: HTMLElement): { url: string; sn
         })
         .filter((entry): entry is { url: string; snapshot: ListingSnapshot } => entry !== undefined);
 
-    const members = childMembers.length > 0
-        ? childMembers
-        : findCarouselListingAnchors(carouselCard).map(anchor => {
-            const url = new URL(anchor.href, window.location.origin).href;
+    const members =
+        childMembers.length > 0
+            ? childMembers
+            : findCarouselListingAnchors(carouselCard).map(anchor => {
+                  const url = new URL(anchor.href, window.location.origin).href;
 
-            return {
-                url,
-                snapshot: getListingSnapshot(getAnchorListingElement(anchor), url, { brandingFallback: carouselCard }),
-            };
-        });
+                  return {
+                      url,
+                      snapshot: getListingSnapshot(getAnchorListingElement(anchor), url, {
+                          brandingFallback: carouselCard,
+                      }),
+                  };
+              });
     const seen = new Set<string>();
 
     return members.filter(({ url }) => {
@@ -516,24 +529,27 @@ function observeCarouselHydration(
                 // Slides Domain draws later (and the clones Slick makes) get their agency/agent
                 // bin here: page-wide passes skip the carousel's constant re-rendering.
                 if (nextMemberCount > 1) {
-                    bindCarouselProfileActions(carouselCard, members.map(member => ({ ...member, exclusionReason: "none" })));
+                    bindCarouselProfileActions(
+                        carouselCard,
+                        members.map(member => ({ ...member, exclusionReason: "none" })),
+                    );
                 }
                 const nativePropertyActions = findCarouselShortlistButtons(carouselCard).length;
                 const boundPropertyActions = countBoundCarouselPropertyButtons(carouselCard);
                 const host = carouselActionHosts.get(carouselCard)?.host;
-                const needsAggregate = state.options.enableBlacklist && nextMemberCount > 1 &&
-                    !host?.querySelector('.edf-featured-blacklist-button');
+                const needsAggregate =
+                    state.options.enableBlacklist &&
+                    nextMemberCount > 1 &&
+                    !host?.querySelector(".edf-featured-blacklist-button");
                 const pause = host?.querySelector<HTMLElement>('[data-testid="listing-card-carousel-pause"]');
-                const needsPause = state.options.enablePause && nextMemberCount > 1 &&
+                const needsPause =
+                    state.options.enablePause &&
+                    nextMemberCount > 1 &&
                     (!pause || (pause.hidden && carouselCard.querySelector(".slick-track") !== null));
-                const needsPropertyActions = state.options.enableBlacklist &&
-                    boundPropertyActions !== nativePropertyActions;
-                if (
-                    nextMemberCount === state.memberCount &&
-                    !needsAggregate &&
-                    !needsPause &&
-                    !needsPropertyActions
-                ) return;
+                const needsPropertyActions =
+                    state.options.enableBlacklist && boundPropertyActions !== nativePropertyActions;
+                if (nextMemberCount === state.memberCount && !needsAggregate && !needsPause && !needsPropertyActions)
+                    return;
                 state.memberCount = nextMemberCount;
                 bindCarouselCard(carouselCard, context, state.options);
             });
@@ -546,17 +562,10 @@ function observeCarouselHydration(
         childList: true,
         subtree: true,
     });
-    context.signal.addEventListener(
-        "abort",
-        () => removeCarouselHydrationObserver(carouselCard),
-        { once: true },
-    );
+    context.signal.addEventListener("abort", () => removeCarouselHydrationObserver(carouselCard), { once: true });
 }
 
-function setCarouselChildDecision(
-    child: HTMLElement,
-    decision: CarouselListingDecision | undefined,
-): void {
+function setCarouselChildDecision(child: HTMLElement, decision: CarouselListingDecision | undefined): void {
     const excluded = decision !== undefined && decision.exclusionReason !== "none";
     const slide = child.closest<HTMLElement>(".slick-slide");
 
@@ -624,12 +633,12 @@ export function updateCarouselCard(
     const blacklistedUrls = decisions
         .filter(decision => decision.exclusionReason === "blacklisted")
         .map(decision => decision.url);
-    const decisionsByUrl = new Map(
-        decisions.map(decision => [decision.url.replace(/\/+$/, ""), decision]),
-    );
-    const button = carouselActionHosts.get(carouselCard)?.host.querySelector<HTMLButtonElement>(
-        '.edf-featured-blacklist-button',
-    ) ?? carouselCard.querySelector<HTMLButtonElement>('.edf-featured-blacklist-button');
+    const decisionsByUrl = new Map(decisions.map(decision => [decision.url.replace(/\/+$/, ""), decision]));
+    const button =
+        carouselActionHosts
+            .get(carouselCard)
+            ?.host.querySelector<HTMLButtonElement>(".edf-featured-blacklist-button") ??
+        carouselCard.querySelector<HTMLButtonElement>(".edf-featured-blacklist-button");
 
     if (button) {
         button.hidden = decisions.length === 0;
@@ -644,12 +653,8 @@ export function updateCarouselCard(
     const renderedSlides = findSlickSlides(carouselCard);
     const renderedChildren = findChildSlides(carouselCard);
     for (const child of renderedSlides.length > 0 ? renderedSlides : renderedChildren) {
-        const slide = child.matches(".slick-slide")
-            ? child
-            : child.closest<HTMLElement>(".slick-slide");
-        const url = child.matches(".slick-slide")
-            ? getSlickSlideUrl(child)
-            : getChildListingUrl(child);
+        const slide = child.matches(".slick-slide") ? child : child.closest<HTMLElement>(".slick-slide");
+        const url = child.matches(".slick-slide") ? getSlickSlideUrl(child) : getChildListingUrl(child);
         const decision = url ? decisionsByUrl.get(url.replace(/\/+$/, "")) : undefined;
 
         setCarouselChildDecision(child, decision);
@@ -658,8 +663,7 @@ export function updateCarouselCard(
         }
     }
 
-    const allExcluded = decisions.length > 0 &&
-        decisions.every(decision => decision.exclusionReason !== "none");
+    const allExcluded = decisions.length > 0 && decisions.every(decision => decision.exclusionReason !== "none");
     // In the normal filtered view the empty carousel disappears. With hidden rows enabled the
     // whole featured card collapses into one row (which can merge with neighbouring hidden
     // listings) instead of hiding its slides, which Domain re-renders on every auto-advance.
@@ -668,9 +672,9 @@ export function updateCarouselCard(
     freezeCarousel(carouselCard, allExcluded);
 
     if (currentExcluded && !allExcluded) {
-        carouselCard.querySelector<HTMLButtonElement>(
-            'button[aria-label="Next"], button[aria-label="Next property"]',
-        )?.click();
+        carouselCard
+            .querySelector<HTMLButtonElement>('button[aria-label="Next"], button[aria-label="Next property"]')
+            ?.click();
     }
 
     // Slick only re-measures on resize. Nudge it when the hidden slides changed, never on every
@@ -736,7 +740,7 @@ export function bindCarouselCard(
     if (!options.enablePause) removeCarouselPauseControl(carouselCard, actionHost);
 
     if (!options.enableBlacklist) {
-        actionHost.querySelector('.edf-featured-blacklist-button')?.remove();
+        actionHost.querySelector(".edf-featured-blacklist-button")?.remove();
         if (options.enablePause) {
             bindCarouselPauseControl(carouselCard, actionHost, memberCount, context.signal);
         } else if (actionHost.childElementCount === 0) {
@@ -745,8 +749,9 @@ export function bindCarouselCard(
         return;
     }
 
-    const existingButton = actionHost.querySelector<HTMLButtonElement>('.edf-featured-blacklist-button') ??
-        carouselCard.querySelector<HTMLButtonElement>('.edf-featured-blacklist-button');
+    const existingButton =
+        actionHost.querySelector<HTMLButtonElement>(".edf-featured-blacklist-button") ??
+        carouselCard.querySelector<HTMLButtonElement>(".edf-featured-blacklist-button");
     if (existingButton) {
         existingButton.hidden = false;
         if (existingButton.parentElement !== actionHost) actionHost.append(existingButton);

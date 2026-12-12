@@ -4,15 +4,10 @@ export type SavedSearchSort = "newest" | "oldest" | "title";
 export type SavedSearchType = "all" | "buy" | "rent";
 
 export function getSavedSearchType(search: SavedSearch): Exclude<SavedSearchType, "all"> {
-    return new URL(search.url, window.location.origin).pathname.includes("/rent")
-        ? "rent"
-        : "buy";
+    return new URL(search.url, window.location.origin).pathname.includes("/rent") ? "rent" : "buy";
 }
 
-export function sortSavedSearches(
-    searches: readonly SavedSearch[],
-    sort: SavedSearchSort,
-): SavedSearch[] {
+export function sortSavedSearches(searches: readonly SavedSearch[], sort: SavedSearchSort): SavedSearch[] {
     return [...searches].sort((first, second) => {
         // Editing an alert updates `updatedAt`; using it for the collection order made the
         // card jump while the user was still interacting with it. Creation time is the stable

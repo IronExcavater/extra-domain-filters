@@ -27,11 +27,14 @@ function normalizeSearchUrl(value: string, includeCustomFilters: boolean): strin
 }
 
 function normalizeRecentSearch(value: unknown): ExtensionRecentSearch | undefined {
-    if (!isPlainObject(value) ||
+    if (
+        !isPlainObject(value) ||
         typeof value.filterParams !== "string" ||
         typeof value.title !== "string" ||
         typeof value.updatedAt !== "number" ||
-        typeof value.url !== "string") return undefined;
+        typeof value.url !== "string"
+    )
+        return undefined;
 
     const url = normalizeSearchUrl(value.url, true);
     if (!url) return undefined;
@@ -48,9 +51,10 @@ const repository = createStorageRepository<ExtensionRecentSearch[]>({
     key: "recentSearches",
     version: 1,
     createDefault: () => [],
-    normalize: value => Array.isArray(value)
-        ? value.map(normalizeRecentSearch).filter((entry): entry is ExtensionRecentSearch => Boolean(entry))
-        : [],
+    normalize: value =>
+        Array.isArray(value)
+            ? value.map(normalizeRecentSearch).filter((entry): entry is ExtensionRecentSearch => Boolean(entry))
+            : [],
 });
 
 export function getRecentSearches(): Promise<ExtensionRecentSearch[]> {
@@ -68,8 +72,7 @@ export async function rememberRecentSearch(url: URL, title: string): Promise<voi
         updatedAt: Date.now(),
         url: normalizedUrl,
     };
-    await repository.update(searches => [
-        recent,
-        ...searches.filter(search => search.url !== recent.url),
-    ].slice(0, MAX_RECENT_SEARCHES));
+    await repository.update(searches =>
+        [recent, ...searches.filter(search => search.url !== recent.url)].slice(0, MAX_RECENT_SEARCHES),
+    );
 }

@@ -10,7 +10,9 @@
     grid-template-columns: max-content minmax(0, 1fr) max-content;
     padding: 0 14px 0 22px;
     position: relative;
-    transition: column-gap 220ms ease, padding 220ms ease;
+    transition:
+        column-gap 220ms ease,
+        padding 220ms ease;
 }
 
 .edf-popup-navigation-start {
@@ -34,7 +36,6 @@
 .edf-popup-brand:hover {
     opacity: 0.8;
 }
-
 
 .edf-popup-wordmark {
     display: block;
@@ -157,14 +158,15 @@
     gap: 2px;
     padding: 2px 4px 2px 2px;
     position: relative;
-    transition: background-color 150ms ease, color 150ms ease;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease;
 }
 
 .edf-popup-menu-trigger:is(:hover, :focus-visible, [aria-expanded="true"]) {
     background: var(--edf-color-surface-muted, #f7f7f5);
     color: var(--edf-color-heading);
 }
-
 
 /* Domain needs attention (signed out, unreachable): an amber dot on the avatar. */
 .edf-popup-menu-trigger::after {
@@ -178,7 +180,9 @@
     position: absolute;
     top: 1px;
     transform: scale(0.4);
-    transition: opacity 160ms ease, transform 220ms cubic-bezier(0.2, 0, 0, 1);
+    transition:
+        opacity 160ms ease,
+        transform 220ms cubic-bezier(0.2, 0, 0, 1);
     width: 8px;
 }
 
@@ -326,7 +330,9 @@
     min-height: 40px;
     padding: 8px 12px;
     text-align: left;
-    transition: background-color 150ms ease, color 150ms ease;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease;
     width: 100%;
 }
 

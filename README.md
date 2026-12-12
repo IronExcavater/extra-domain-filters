@@ -53,14 +53,14 @@ Tick the extras you'd love 🏊, **hide the listings you never want to see again
 
 ## 🌐 Browsers
 
-| Browser             | Filters and blacklist | Sign in with Google, Apple, Facebook or email | Where to get it                                |
-| ------------------- | :-------------------: | :-------------------------------------------: | ---------------------------------------------- |
-| **Chrome**          |          ✅           |                      ✅                       | [Chrome Web Store](https://chromewebstore.google.com/detail/extra-domain-filters/opblibcobnkicpdjkinngfcbjjnjldkg)                      |
+| Browser             | Filters and blacklist | Sign in with Google, Apple, Facebook or email | Where to get it                                                                                                                                                                                                                |
+| ------------------- | :-------------------: | :-------------------------------------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Chrome**          |          ✅           |                      ✅                       | [Chrome Web Store](https://chromewebstore.google.com/detail/extra-domain-filters/opblibcobnkicpdjkinngfcbjjnjldkg)                                                                                                             |
 | **Edge**            |          ✅           |                      ✅                       | [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/search/extra%20domain%20filters) or the [Chrome Web Store](https://chromewebstore.google.com/detail/extra-domain-filters/opblibcobnkicpdjkinngfcbjjnjldkg) |
-| **Firefox**         |          ✅           |                      ✅                       | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/search/?q=extra%20domain%20filters)                   |
-| **Opera, Opera GX** |          ✅           |                      ✅                       | [Opera add-ons](https://addons.opera.com/en/search/?query=extra%20domain%20filters) or the [Chrome Web Store](https://chromewebstore.google.com/detail/extra-domain-filters/opblibcobnkicpdjkinngfcbjjnjldkg) |
-| **Safari**          |          ✅           |                      ✅                       | [App Store](https://apps.apple.com/au/mac/search?term=extra%20domain%20filters) |
-| **Brave, Vivaldi**  |          ✅           |                      ✅                       | [Chrome Web Store](https://chromewebstore.google.com/detail/extra-domain-filters/opblibcobnkicpdjkinngfcbjjnjldkg)                      |
+| **Firefox**         |          ✅           |                      ✅                       | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/search/?q=extra%20domain%20filters)                                                                                                                                 |
+| **Opera, Opera GX** |          ✅           |                      ✅                       | [Opera add-ons](https://addons.opera.com/en/search/?query=extra%20domain%20filters) or the [Chrome Web Store](https://chromewebstore.google.com/detail/extra-domain-filters/opblibcobnkicpdjkinngfcbjjnjldkg)                  |
+| **Safari**          |          ✅           |                      ✅                       | [App Store](https://apps.apple.com/au/mac/search?term=extra%20domain%20filters)                                                                                                                                                |
+| **Brave, Vivaldi**  |          ✅           |                      ✅                       | [Chrome Web Store](https://chromewebstore.google.com/detail/extra-domain-filters/opblibcobnkicpdjkinngfcbjjnjldkg)                                                                                                             |
 
 On Chrome, Google, Apple and Facebook sign-in finishes **right in the popup**; in other browsers it finishes **in a sign-in tab** that closes by itself.
 

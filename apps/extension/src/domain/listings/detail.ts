@@ -27,9 +27,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function strings(value: unknown): string[] {
     if (typeof value === "string") return [value];
     if (!Array.isArray(value)) return [];
-    return value.flatMap(item => typeof item === "string"
-        ? [item]
-        : isRecord(item) && typeof item.name === "string" ? [item.name] : []);
+    return value.flatMap(item =>
+        typeof item === "string" ? [item] : isRecord(item) && typeof item.name === "string" ? [item.name] : [],
+    );
 }
 
 /**
@@ -42,16 +42,22 @@ function parseListingDetail(html: string): Pick<ListingSnapshot, "imageUrls" | "
     let props: Record<string, unknown> = {};
     try {
         const data: unknown = JSON.parse(html.match(NEXT_DATA_PATTERN)?.[1] ?? "{}");
-        const componentProps = isRecord(data) && isRecord(data.props) && isRecord(data.props.pageProps)
-            ? data.props.pageProps.componentProps
-            : undefined;
+        const componentProps =
+            isRecord(data) && isRecord(data.props) && isRecord(data.props.pageProps)
+                ? data.props.pageProps.componentProps
+                : undefined;
         if (isRecord(componentProps)) props = componentProps;
     } catch {
         props = {};
     }
 
-    const imageUrls = [...new Set([ogImage, ...strings(props.heroImages)].filter((url): url is string =>
-        Boolean(url) && /domainstatic\.com\.au|domain\.com\.au\/image/i.test(url ?? "")))].slice(0, MAX_IMAGE_URLS);
+    const imageUrls = [
+        ...new Set(
+            [ogImage, ...strings(props.heroImages)].filter(
+                (url): url is string => Boolean(url) && /domainstatic\.com\.au|domain\.com\.au\/image/i.test(url ?? ""),
+            ),
+        ),
+    ].slice(0, MAX_IMAGE_URLS);
     const text = [
         ...strings(props.headline),
         ...strings(props.description),
