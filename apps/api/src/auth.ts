@@ -3,7 +3,7 @@ import { getAuth, type UserRecord } from "firebase-admin/auth";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import type { Request, Response } from "firebase-functions/https";
 
-import { ApiError, badRequest, clientIp, rateLimit, readString, requireUser } from "./http.js";
+import { ApiError, badRequest, checkLimit, clientIp, rateLimit, readString, requireUser } from "./http.js";
 import { identity, readTokens, refresh, type Tokens } from "./identity.js";
 
 const HOUR = 60 * 60_000;
@@ -74,9 +74,21 @@ export async function signUp(request: Request, key: string) {
 export async function signIn(request: Request, key: string) {
     const { email, password } = readCredentials(request.body);
     await rateLimit(`sign-in:${clientIp(request)}`, 20, 10 * 60_000);
-    // ponytail: no per-account limit here; it would let anyone lock a person out. Identity Toolkit's
-    // own brute-force protection covers each account (TOO_MANY_ATTEMPTS_TRY_LATER).
-    return session(readTokens(await identity(key, "signInWithPassword", { email, password, returnSecureToken: true })));
+    // Per account as well, since a direct call to the function can fake its address. Only wrong
+    // passwords count, so signing in doesn't use it up.
+    // ponytail: someone can still lock an account for the rest of the hour with 20 wrong passwords;
+    // key it on account + device, or add a CAPTCHA, if that happens.
+    const failures = `sign-in-failures:${email.toLowerCase()}`;
+    await checkLimit(failures, 20, HOUR);
+    try {
+        return session(
+            readTokens(await identity(key, "signInWithPassword", { email, password, returnSecureToken: true })),
+        );
+    } catch (error) {
+        if (error instanceof ApiError && error.status === 401)
+            await rateLimit(failures, 20, HOUR).catch(() => undefined);
+        throw error;
+    }
 }
 
 export async function resetPassword(request: Request, key: string): Promise<void> {

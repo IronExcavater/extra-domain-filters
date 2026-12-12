@@ -41,7 +41,7 @@ export function clientIp(request: Request): string {
  * ponytail: one document write per limited call; move to Redis if traffic ever makes that cost.
  */
 export async function rateLimit(key: string, limit: number, windowMs: number): Promise<void> {
-    const reference = getFirestore().collection("rateLimits").doc(createHash("sha256").update(key).digest("hex"));
+    const reference = limitDocument(key);
     const allowed = await getFirestore().runTransaction(async transaction => {
         const snapshot = await transaction.get(reference);
         const now = Date.now();
@@ -58,8 +58,21 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
         transaction.update(reference, { count: FieldValue.increment(1) });
         return true;
     });
-    if (!allowed) throw new ApiError(429, "TOO_MANY_REQUESTS", "Too many attempts. Wait a while, then try again.");
+    if (!allowed) throw tooMany();
 }
+
+/** Throws if rateLimit has already used up this key's window, without counting this call. */
+export async function checkLimit(key: string, limit: number, windowMs: number): Promise<void> {
+    const snapshot = await limitDocument(key).get();
+    const start = snapshot.get("windowStart") as number | undefined;
+    if (start !== undefined && Date.now() - start < windowMs && (snapshot.get("count") as number) >= limit) {
+        throw tooMany();
+    }
+}
+
+const limitDocument = (key: string) =>
+    getFirestore().collection("rateLimits").doc(createHash("sha256").update(key).digest("hex"));
+const tooMany = () => new ApiError(429, "TOO_MANY_REQUESTS", "Too many attempts. Wait a while, then try again.");
 
 export function readString(body: unknown, key: string, max: number, min = 1): string {
     const value = (body as Record<string, unknown> | undefined)?.[key];

@@ -161,4 +161,18 @@ await call("POST", "/auth/sign-up", {
 await call("POST", "/auth/sign-out", { token, expect: 204 });
 await call("POST", "/auth/refresh", { body: { refreshToken: signedIn.refreshToken }, expect: 401 });
 
+// Wrong passwords count against the account, from any address; the 21st attempt is refused,
+// right password or not. One wrong password was used above.
+const anywhere = () => ({
+    "X-Forwarded-For": `10.8.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
+});
+for (let attempt = 0; attempt < 19; attempt++) {
+    await call("POST", "/auth/sign-in", {
+        body: { email, password: "wrong password" },
+        expect: 401,
+        headers: anywhere(),
+    });
+}
+await call("POST", "/auth/sign-in", { body: { email, password: "correct horse" }, expect: 429, headers: anywhere() });
+
 console.log("API smoke test passed.");
