@@ -23,7 +23,6 @@ VITE_FIREBASE_STORAGE_BUCKET=
 VITE_FIREBASE_MESSAGING_SENDER_ID=
 VITE_FIREBASE_APP_ID=
 VITE_FIREBASE_MEASUREMENT_ID=
-VITE_GOOGLE_OAUTH_CLIENT_ID=
 ```
 
 These values identify registered public applications. Never add a Facebook App Secret, Apple private key, or another OAuth client secret to `.env`; Vite variables are bundled into client code.
@@ -63,14 +62,10 @@ Apple and Facebook remain visible when the Firebase app is configured because th
 
 ## Google
 
-Google remains on Chrome Identity because this path works without the hosted bridge.
+Google signs in through the hosted sign-in page, like Apple and Facebook: the page runs Firebase's `GoogleAuthProvider`, so no extension-specific OAuth client is needed.
 
-1. In Google Cloud Console, configure the OAuth consent screen for the same project.
-2. Create a Chrome Extension OAuth client using the production extension ID `opblibcobnkicpdjkinngfcbjjnjldkg`.
-3. Put that public client ID in `VITE_GOOGLE_OAUTH_CLIENT_ID`.
-4. Enable Google under **Firebase Authentication > Sign-in method**.
-
-For an unpacked extension with a different ID, use a development Chrome Extension OAuth client registered to that exact ID.
+1. Enable Google under **Firebase Authentication > Sign-in method**.
+2. Make sure the sign-in page's domain is in **Authentication > Settings > Authorized domains**.
 
 ## Facebook OAuth
 
