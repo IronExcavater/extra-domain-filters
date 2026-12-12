@@ -74,8 +74,8 @@ export async function signUp(request: Request, key: string) {
 export async function signIn(request: Request, key: string) {
     const { email, password } = readCredentials(request.body);
     await rateLimit(`sign-in:${clientIp(request)}`, 20, 10 * 60_000);
-    // Per account too, since a direct call to the function can fake its address.
-    await rateLimit(`sign-in-email:${email.toLowerCase()}`, 10, 10 * 60_000);
+    // ponytail: no per-account limit here; it would let anyone lock a person out. Identity Toolkit's
+    // own brute-force protection covers each account (TOO_MANY_ATTEMPTS_TRY_LATER).
     return session(readTokens(await identity(key, "signInWithPassword", { email, password, returnSecureToken: true })));
 }
 
