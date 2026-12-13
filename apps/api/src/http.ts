@@ -82,16 +82,39 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
     if (!allowed) throw tooMany();
 }
 
+const LOCK_MS = 60_000; // longer than the function's 30-second timeout, so a crash can't wedge it
+const LOCK_TRIES = 20;
+
+/** Runs one call per key at a time, across every instance; waits up to ~5 seconds for a turn. */
+export async function withLock<T>(key: string, run: () => Promise<T>): Promise<T> {
+    const reference = getFirestore().collection("locks").doc(hashKey(key));
+    for (let attempt = 0; attempt < LOCK_TRIES; attempt += 1) {
+        const acquired = await getFirestore().runTransaction(async transaction => {
+            const snapshot = await transaction.get(reference);
+            const now = Date.now();
+            if (snapshot.exists && (snapshot.get("expiresAt") as Timestamp).toMillis() > now) return false;
+            transaction.set(reference, { expiresAt: Timestamp.fromMillis(now + LOCK_MS) });
+            return true;
+        });
+        if (acquired) {
+            try {
+                return await run();
+            } finally {
+                await reference.delete().catch(() => undefined);
+            }
+        }
+        await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    throw new ApiError(409, "BUSY", "Another sync is still running. Try again in a moment.");
+}
+
 // Keyed with the server's secret: a plain hash of an IPv4 address or an email can be reversed by
 // trying them all.
-const limitDocument = (key: string) =>
-    getFirestore()
-        .collection("rateLimits")
-        .doc(
-            createHmac("sha256", process.env.IDENTITY_API_KEY ?? "")
-                .update(key)
-                .digest("hex"),
-        );
+const hashKey = (key: string): string =>
+    createHmac("sha256", process.env.IDENTITY_API_KEY ?? "")
+        .update(key)
+        .digest("hex");
+const limitDocument = (key: string) => getFirestore().collection("rateLimits").doc(hashKey(key));
 const tooMany = () => new ApiError(429, "TOO_MANY_REQUESTS", "Too many attempts. Wait a while, then try again.");
 
 export function readString(body: unknown, key: string, max: number, min = 1): string {

@@ -60,6 +60,14 @@ await call("PUT", "/sync/settings", { token, body: { fields: { theme: { value: 1
 const record = { id: "abc123", updated: clock(), value: { url: "https://www.domain.com.au/1", addedAt: 1 } };
 await call("PUT", "/sync/blacklist", { token, body: { records: [record] }, expect: 204 });
 assert.deepEqual((await call("GET", "/sync/blacklist", { token })).data.records, [record]);
+// Parallel writes take turns, and an account can't store more than 10,000 records
+const parallel = ["p1", "p2", "p3"].map(id => ({ ...record, id }));
+await Promise.all(
+    parallel.map(one => call("PUT", "/sync/blacklist", { token, body: { records: [one] }, expect: 204 })),
+);
+assert.equal((await call("GET", "/sync/blacklist", { token })).data.records.length, 4);
+const many = Array.from({ length: 9997 }, (_, index) => ({ ...record, id: `bulk-${index}` }));
+await call("PUT", "/sync/blacklist", { token, body: { records: many }, expect: 400 });
 const extra = { ...record, value: { ...record.value, sneaky: true } };
 await call("PUT", "/sync/blacklist", { token, body: { records: [extra] }, expect: 400 });
 const search = {

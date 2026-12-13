@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import type { Request } from "firebase-functions/https";
 
-import { ApiError, badRequest, rateLimit, readString, requireUser } from "./http.js";
+import { ApiError, badRequest, rateLimit, readString, requireUser, withLock } from "./http.js";
 import { COLLECTIONS, isPlain, RECORD_ID, settingsFields, syncRecord, type CollectionName } from "./validate.js";
 
 const HOUR = 60 * 60_000;
@@ -49,22 +49,25 @@ export async function writeRecords(request: Request, name: CollectionName): Prom
     const records = input.map(record => syncRecord(record, name));
     const collection = db().collection(`users/${uid}/${name}`);
     // A cap on what one account can store, not just on one request: new ids would otherwise
-    // pile up without end. ponytail: counts once per write; fine at this many records.
-    const stored = (await collection.count().get()).data().count;
-    if (stored + records.length > MAX_RECORDS) {
-        const existing = await db().getAll(...records.map(record => collection.doc(record.id as string)), {
-            fieldMask: ["id"],
-        });
-        const added = existing.filter(snapshot => !snapshot.exists).length;
-        if (stored + added > MAX_RECORDS) throw badRequest(`An account can keep up to ${MAX_RECORDS} of these.`);
-    }
-    for (let offset = 0; offset < records.length; offset += BATCH_SIZE) {
-        const batch = db().batch();
-        for (const record of records.slice(offset, offset + BATCH_SIZE)) {
-            batch.set(collection.doc(record.id as string), record);
+    // pile up without end. One write per account and collection at a time, so parallel requests
+    // can't all pass the count. ponytail: counts once per write; fine at this many records.
+    await withLock(`sync:${uid}:${name}`, async () => {
+        const stored = (await collection.count().get()).data().count;
+        if (stored + records.length > MAX_RECORDS) {
+            const existing = await db().getAll(...records.map(record => collection.doc(record.id as string)), {
+                fieldMask: ["id"],
+            });
+            const added = existing.filter(snapshot => !snapshot.exists).length;
+            if (stored + added > MAX_RECORDS) throw badRequest(`An account can keep up to ${MAX_RECORDS} of these.`);
         }
-        await batch.commit();
-    }
+        for (let offset = 0; offset < records.length; offset += BATCH_SIZE) {
+            const batch = db().batch();
+            for (const record of records.slice(offset, offset + BATCH_SIZE)) {
+                batch.set(collection.doc(record.id as string), record);
+            }
+            await batch.commit();
+        }
+    });
 }
 
 export async function createShare(request: Request) {

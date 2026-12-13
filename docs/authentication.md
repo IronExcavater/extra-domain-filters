@@ -30,7 +30,7 @@ The emulator reads its key from `apps/api/.secret.local` (a placeholder; the Aut
 ## Protections
 
 - **The key** stays in Secret Manager and the function. It's restricted to Identity Toolkit and Token Service.
-- **Firestore** denies every client. The API checks every value it stores (types, sizes, ids) and caps each account at 10,000 records per collection.
+- **Firestore** denies every client. The API checks every value it stores (types, sizes, ids) and caps each account at 10,000 records per collection, with one write per collection at a time so parallel requests can't get past it.
 - **Rate limits**, counted in Firestore under a keyed hash (so no address or email is stored):
 
     | What             | Limit                                                                               |
@@ -73,7 +73,7 @@ The emulator reads its key from `apps/api/.secret.local` (a placeholder; the Aut
 
     should answer `{"error":{"code":"UNAUTHENTICATED",…}}`. If the deploy printed a different URL, put it in `packages/shared/src/config/api.ts` and as `PUBLIC_API_URL` in `apps/api/.env`, then rebuild and redeploy.
 
-5. **TTL policies.** In Google Cloud Console > **Firestore > Time-to-live**, add a policy on the `expiresAt` field for each of `authFlows`, `rateLimits`, `telemetry` and `sharedSearches`, so expired documents get deleted.
+5. **TTL policies.** In Google Cloud Console > **Firestore > Time-to-live**, add a policy on the `expiresAt` field for each of `authFlows`, `rateLimits`, `locks`, `telemetry` and `sharedSearches`, so expired documents get deleted.
 6. **The old key.** Once every store runs a version that uses the API, delete the old browser key in **APIs & Services > Credentials**. Until then, older installs still use it.
 
 ## Firebase Authentication
