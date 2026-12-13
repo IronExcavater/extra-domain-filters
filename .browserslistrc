@@ -1,0 +1,6 @@
+# The browsers the extension supports, matching the manifest minimums in apps/extension/wxt.config.ts.
+chrome >= 116
+edge >= 116
+opera >= 102
+firefox >= 142
+safari >= 17

@@ -1,169 +1,129 @@
 # Authentication setup
 
-The extension uses one Firebase Authentication account across every login method. Provider support is owned by application code and no longer depends on enable flags in `.env`.
+Every sign-in method ends in one Firebase Authentication account, but the extension never talks to Firebase. It calls the API in `apps/api`, a Firebase Function the extension reaches at its own address, `https://api-545632371936.australia-southeast1.run.app`. Only the API holds the Identity Toolkit key. Firestore's rules deny every client; the API reads and writes with the Admin SDK.
 
-| Method | Extension transport |
-| --- | --- |
-| Email/password | Firebase Auth Web Extension SDK |
-| Google | Chrome Identity, converted to a Firebase credential |
-| Apple | Shared offscreen federated-authentication bridge |
-| Facebook | Shared offscreen federated-authentication bridge |
+| Method                     | How it works                                                                                                                                                                                                                                                         |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Email/password             | The popup posts to `/auth/sign-up`, `/auth/sign-in` or `/auth/reset`; the API creates the account (Admin SDK) or checks the password (Identity Toolkit) and returns the session.                                                                                     |
+| Google, Apple and Facebook | The extension opens a tab at `/auth/start`, which redirects to the provider. The provider returns to `/auth/callback`; the extension sees the tab reach `/auth/done` and trades its secret verifier, plus a one-time code from that page's address, for the session. |
 
-The bridge is not a second account system. It exists because Manifest V3 requires Firebase popup authentication to run on a normal hosted page. The extension receives the provider credential and persists the real session itself.
+The extension keeps the ID and refresh tokens in its local storage and refreshes through `/auth/refresh`. Sign-out revokes every session for the account, and the API refuses revoked tokens. Preferences > Account > Delete account deletes the account and everything stored for it; it needs a sign-in from the last 15 minutes.
 
-## Local configuration
+## Why the API isn't behind Hosting
 
-Copy `.env.example` to `.env` and fill in only the Firebase public web-app configuration and Google OAuth client ID:
+The extension calls the function's run.app address directly. There, Google's front end appends the caller's real address as the last `X-Forwarded-For` entry, and a caller can only add entries before it, so rate limits can trust it. Behind a Hosting rewrite the last entry would be the CDN's, and the address the CDN passes on could be forged by calling the function directly. IPv6 addresses count per /64 block.
+
+## Local development
+
+```sh
+pnpm emulators
+```
+
+That builds the API and starts the Auth (9099), Firestore (8080) and Functions (5001) emulators. To point the extension at them, put this in `.env` and restart `pnpm dev`:
 
 ```env
-VITE_FIREBASE_API_KEY=
-VITE_FIREBASE_AUTH_DOMAIN=
-VITE_FIREBASE_PROJECT_ID=
-VITE_FIREBASE_STORAGE_BUCKET=
-VITE_FIREBASE_MESSAGING_SENDER_ID=
-VITE_FIREBASE_APP_ID=
-VITE_FIREBASE_MEASUREMENT_ID=
-VITE_GOOGLE_OAUTH_CLIENT_ID=
+VITE_API_URL=http://127.0.0.1:5001/extra-domain-filters/australia-southeast1/api
 ```
 
-These values identify registered public applications. Never add a Facebook App Secret, Apple private key, or another OAuth client secret to `.env`; Vite variables are bundled into client code.
+The emulator reads its key from `apps/api/.secret.local` (a placeholder; the Auth emulator accepts any key). With the emulators running, `pnpm --filter @extra-domain-filters/api smoke` checks every endpoint and protection. The Auth emulator can't do Google, Apple or Facebook sign-in, so test those against the real project.
 
-Start the extension and local authentication server together:
+## Protections
 
-```sh
-pnpm dev
+- **The key** stays in Secret Manager and the function. It's restricted to Identity Toolkit and Token Service.
+- **Firestore** denies every client. The API checks every value it stores (types, sizes, ids) and caps each account at 10,000 records per collection, with one write per collection at a time so parallel requests can't get past it.
+- **Rate limits**, counted in Firestore under a keyed hash (so no address or email is stored):
+
+    | What             | Limit                                                                               |
+    | ---------------- | ----------------------------------------------------------------------------------- |
+    | Sign-up          | 5 an hour per address, 300 an hour overall                                          |
+    | Sign-in          | 20 every 10 minutes per address, plus Identity Toolkit's own brute-force protection |
+    | Password reset   | 5 an hour per address, 3 an hour per inbox, 300 an hour overall                     |
+    | Provider sign-in | 10 an hour per address, 100 an hour overall (Identity Toolkit allows 120)           |
+    | Sync writes      | 600 an hour per account and collection                                              |
+    | Share links      | 30 an hour per account                                                              |
+    | Telemetry        | 60 batches an hour per account                                                      |
+
+    Sign-in has no per-account limit on purpose: one would let anyone lock a person out with wrong passwords.
+
+- **Provider sign-in** is bound to the browser that signed in: the session needs both the extension's verifier and the one-time code that only appears in that tab's address. Flows expire after 10 minutes and pay out once.
+- **Web pages can't call the API**: a request with an `Origin` other than an extension's is refused (the provider pages are plain navigations).
+- **Responses** are `no-store`, `nosniff` and `no-referrer`; the done page has a CSP that allows nothing but its own styles. The website sends a strict CSP and the usual security headers.
+
+## Setup
+
+1. **Blaze plan.** Functions and Secret Manager need it. Set a budget alert in Google Cloud Console > **Billing > Budgets & alerts** too.
+2. **The server key.** In Google Cloud Console > **APIs & Services > Credentials**, create an API key. Under **API restrictions**, allow only **Identity Toolkit API** and **Token Service API**. Leave application restrictions off: only the function calls it. Then store it:
+
+    ```sh
+    npx firebase-tools functions:secrets:set IDENTITY_API_KEY
+    ```
+
+3. **Deploy** the API and the Firestore rules, then the website:
+
+    ```sh
+    pnpm deploy:api
+    pnpm deploy:hosting
+    ```
+
+4. **Check the address.** The function's address must match the one built into the extension:
+
+    ```sh
+    curl -s https://api-545632371936.australia-southeast1.run.app/account
+    ```
+
+    should answer `{"error":{"code":"UNAUTHENTICATED",…}}`. If the deploy printed a different URL, put it in `packages/shared/src/config/api.ts` and as `PUBLIC_API_URL` in `apps/api/.env`, then rebuild and redeploy.
+
+5. **TTL policies.** In Google Cloud Console > **Firestore > Time-to-live**, add a policy on the `expiresAt` field for each of `authFlows`, `rateLimits`, `locks`, `telemetry` and `sharedSearches`, so expired documents get deleted.
+6. **The old key.** Once every store runs a version that uses the API, delete the old browser key in **APIs & Services > Credentials**. Until then, older installs still use it.
+
+## Firebase Authentication
+
+1. Open **Authentication > Sign-in method** and enable **Email/Password**.
+2. Under **Authentication > Settings**, set a password policy of at least eight characters and turn on **Email enumeration protection**.
+3. Under **Authentication > Settings > Authorized domains**, add `api-545632371936.australia-southeast1.run.app`: provider sign-in returns there.
+4. Customize the verification and password-reset emails under **Authentication > Templates**. Sign-up sends the verification email.
+
+## Provider redirect URI
+
+Google, Apple and Facebook all return to the API, not to Firebase's `/__/auth/handler`. Register this exact URI with each provider:
+
+```text
+https://api-545632371936.australia-southeast1.run.app/auth/callback
 ```
-
-The auth server binds only to `http://127.0.0.1:5174/auth/` with a strict port. Turborepo runs the extension, auth, and site dev servers together.
-
-For isolated diagnostics, either process can still be started by itself:
-
-```sh
-pnpm --filter @extra-domain-filters/extension dev
-pnpm --filter @extra-domain-filters/auth dev
-```
-
-Load `apps/extension/.output/chrome-mv3` as an unpacked Chrome extension. Development builds allow only the loopback bridge origin. Production builds allow only `https://extra-domain-filters.web.app`.
-
-## Firebase baseline
-
-1. In Firebase Console, select the `extra-domain-filters` project.
-2. Open **Authentication > Sign-in method** and enable **Email/Password**. Leave email-link authentication off unless it is intentionally implemented later.
-3. Under **Authentication > Settings > Authorized domains**, add the exact origin shown for the unpacked extension on `chrome://extensions`, for example `chrome-extension://<32-character-extension-id>`.
-4. Before release, add the production extension origin:
-
-   ```text
-   chrome-extension://opblibcobnkicpdjkinngfcbjjnjldkg
-   ```
-
-5. Configure a password policy of at least eight characters and enable email-enumeration protection before launch.
-6. Customize the verification and password-reset messages under **Authentication > Templates**. Email account creation already sends Firebase's verification email.
-
-Apple and Facebook remain visible when the Firebase app is configured because they are supported application features. If one has not been enabled in Firebase yet, the extension reports that provider-specific setup error instead of hiding the button through a second flag.
 
 ## Google
 
-Google remains on Chrome Identity because this path works without the hosted bridge.
+1. Enable Google under **Authentication > Sign-in method**. Firebase creates a web OAuth client for it.
+2. In Google Cloud Console > **APIs & Services > Credentials**, open that web client and add the redirect URI above under **Authorized redirect URIs**.
 
-1. In Google Cloud Console, configure the OAuth consent screen for the same project.
-2. Create a Chrome Extension OAuth client using the production extension ID `opblibcobnkicpdjkinngfcbjjnjldkg`.
-3. Put that public client ID in `VITE_GOOGLE_OAUTH_CLIENT_ID`.
-4. Enable Google under **Firebase Authentication > Sign-in method**.
+## Facebook
 
-For an unpacked extension with a different ID, use a development Chrome Extension OAuth client registered to that exact ID.
+Facebook's App Secret is stored in Firebase Console only.
 
-## Facebook OAuth
+1. In [Meta for Developers](https://developers.facebook.com/apps/), create an app with **Facebook Login**. Give it a public name, contact email, privacy-policy URL (`https://extra-domain-filters.web.app/privacy/`), data-deletion URL (`https://extra-domain-filters.web.app/data-deletion/`), and the app domains `extra-domain-filters.web.app` and `api-545632371936.australia-southeast1.run.app`.
+2. In **Facebook Login > Settings**, enable **Client OAuth Login** and **Web OAuth Login**, turn on **Enforce HTTPS** and **Use Strict Mode for redirect URIs**, and add the redirect URI above to **Valid OAuth Redirect URIs**.
+3. Copy the App ID and App Secret into **Authentication > Sign-in method > Facebook**.
+4. While the app is in development mode, add each tester under the app's roles. Before going live, complete Meta's privacy, data-use and review requirements. The extension asks only for basic identity and email.
 
-Facebook's App Secret is stored in Firebase Console only. It must not be placed in this repository or extension environment.
+## Apple
 
-1. Open [Meta for Developers](https://developers.facebook.com/apps/), create an app for authenticating users, and add **Facebook Login** or the equivalent authentication use case in the current Meta console.
-2. In the app's basic settings, provide its public name, contact email, privacy-policy URL, data-deletion instructions URL, and this app domain where requested:
+Apple web sign-in uses a Services ID tied to a primary App ID. The private key is stored in Firebase Console only.
 
-   ```text
-   extra-domain-filters.firebaseapp.com
-   ```
+1. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), enable **Sign in with Apple** on a primary App ID.
+2. Create a **Services ID** with Sign in with Apple, tied to that App ID. Add `api-545632371936.australia-southeast1.run.app` under domains and the redirect URI above as the return URL.
+3. Create a Sign in with Apple key. Record the Team ID, Key ID, Services ID and the private key (downloadable once).
+4. Enter them in **Authentication > Sign-in method > Apple**.
+5. Configure Apple's private email relay for the addresses that send verification and reset emails, so **Hide My Email** users get them.
 
-3. In **Facebook Login > Settings**, enable **Client OAuth Login** and **Web OAuth Login**.
-4. Add this exact **Valid OAuth Redirect URI**:
-
-   ```text
-   https://extra-domain-filters.firebaseapp.com/__/auth/handler
-   ```
-
-5. Copy the Meta App ID and App Secret.
-6. In **Firebase Authentication > Sign-in method > Facebook**, enable the provider and enter those values.
-7. While the Meta app is in development mode, add each Facebook account that will test login under the app's roles/testers and have the person accept the invitation.
-8. Before making the app public, complete the current Meta privacy, data-use, business-verification, review, and live-mode requirements that apply. The extension requests only basic identity and email access.
-
-The hosted `https://extra-domain-filters.web.app/auth/` page is not Meta's OAuth redirect. Firebase owns the `/__/auth/handler` callback above and returns the completed credential to the bridge.
-
-If Firebase's `authDomain` is changed to a verified custom domain, register that domain's exact `/__/auth/handler` URL in Meta as part of the same deployment.
-
-## Apple OAuth
-
-Apple web login uses a Services ID associated with a primary App ID. The Sign in with Apple private key is stored in Firebase Console only.
-
-1. In [Apple Developer Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), create or select a primary App ID and enable **Sign in with Apple**.
-2. Create a **Services ID**, enable Sign in with Apple for it, and associate it with the primary App ID.
-3. Configure the Services ID website settings with:
-
-   ```text
-   Website domain: extra-domain-filters.firebaseapp.com
-   Return URL: https://extra-domain-filters.firebaseapp.com/__/auth/handler
-   ```
-
-4. Create a Sign in with Apple key for the primary App ID. Securely record the Apple Team ID, Key ID, Services ID, and downloaded private key. Apple allows the key file to be downloaded only once.
-5. In **Firebase Authentication > Sign-in method > Apple**, enable the provider and enter the Services ID, Team ID, Key ID, and private key.
-6. Configure Apple's private email relay for the Firebase sender addresses or domains used by verification, password-reset, account, and alert email before sending to people who choose **Hide My Email**.
-7. Before production release, implement and document account deletion and Apple token revocation. This is a production requirement separate from basic login.
-
-If Firebase's `authDomain` changes, update both the Apple website domain and return URL in the Services ID configuration.
-
-## Production deployment
-
-Build the public website and the auth bridge together without deploying:
-
-```sh
-pnpm build:hosting
-```
-
-Deploy both to Firebase Hosting (the deploy command rebuilds first; `pnpm deploy:auth` is a retained alias for the same command):
-
-```sh
-pnpm deploy:hosting
-```
-
-This publishes the production OAuth bridge at `https://extra-domain-filters.web.app/auth/` alongside the public pages:
-
-- `https://extra-domain-filters.web.app/` — product landing page
-- `https://extra-domain-filters.web.app/privacy/` — Privacy Policy
-- `https://extra-domain-filters.web.app/terms/` — Terms of Service
-- `https://extra-domain-filters.web.app/data-deletion/` — data deletion instructions
-
-Only the Firebase handler (`https://extra-domain-filters.firebaseapp.com/__/auth/handler`) is registered as an OAuth callback with Meta and Apple; the `/auth/` bridge page and the public pages above are never registered as OAuth redirects.
-
-Open `https://extra-domain-filters.web.app/auth/` and confirm it loads. Then create the production extension package:
-
-```sh
-pnpm --filter @extra-domain-filters/extension build
-```
-
-Before publishing, inspect `apps/extension/.output/chrome-mv3/manifest.json`:
-
-- `frame-src` must contain `https://extra-domain-filters.web.app` and no loopback address.
-- Host permissions must contain `https://extra-domain-filters.web.app/*` and no loopback address.
-- The OAuth client ID must be registered to the published extension ID.
+Apple posts its response to the callback; the API handles both GET and POST.
 
 ## Troubleshooting
 
-| Symptom | Check |
-| --- | --- |
-| Provider is supported but not enabled | Enable that provider under Firebase Authentication > Sign-in method. |
-| Local bridge is unavailable | Run `pnpm --filter @extra-domain-filters/auth dev` and open `http://127.0.0.1:5174/auth/`. |
-| Popup closes or is blocked | Start login from the provider button and allow the popup; cancellations are safe to retry. |
-| Firebase reports an unauthorized domain | Add the exact unpacked or production `chrome-extension://...` origin to Firebase Authorized domains. |
-| Meta or Apple reports a redirect mismatch | Compare `https://extra-domain-filters.firebaseapp.com/__/auth/handler` character-for-character with the provider console. |
-| Bridge times out | Confirm the mode-specific bridge is reachable and that the built manifest contains the matching origin. |
-| Google fails while Apple/Facebook work | Check the Chrome Extension OAuth client ID and its registered extension ID; Google does not use the bridge. |
-
-Primary references: [Firebase Chrome extension authentication](https://firebase.google.com/docs/auth/web/chrome-extension), [Firebase Facebook login](https://firebase.google.com/docs/auth/web/facebook-login), [Firebase Apple login](https://firebase.google.com/docs/auth/web/apple), [Chrome Identity](https://developer.chrome.com/docs/extensions/reference/api/identity), and [Apple web configuration](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web/).
+| Symptom                                        | Check                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| "Couldn't reach the server"                    | The `curl` in setup step 4 should answer `UNAUTHENTICATED`. If not, deploy the API or fix the address. |
+| Every sign-in fails with a configuration error | The `IDENTITY_API_KEY` secret is missing, or its API restrictions leave out Identity Toolkit.          |
+| Provider sign-in says the domain isn't allowed | Add the run.app domain under **Authorized domains**.                                                   |
+| Provider is not enabled                        | Enable it under **Authentication > Sign-in method**.                                                   |
+| The provider reports a redirect mismatch       | Compare its redirect URI with the one above, character for character.                                  |
+| "Log out and back in, then delete"             | Deleting an account needs a sign-in from the last 15 minutes.                                          |

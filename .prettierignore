@@ -1,0 +1,11 @@
+# pnpm owns the lockfile format.
+pnpm-lock.yaml
+# Local notes and store artwork sources, mostly untracked.
+docs
+# Local tool folders kept out of git through .git/info/exclude.
+.claude
+.idea
+.remember
+.superpowers
+output
+apps/api/lib

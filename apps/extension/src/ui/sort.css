@@ -40,11 +40,6 @@
         box-shadow 160ms ease;
 }
 
-.edf-sort-dropdown-button:focus-visible {
-    box-shadow: 0 0 0 2px rgb(14 168 0 / 24%);
-    outline: none;
-}
-
 .edf-sort-dropdown-button:hover {
     background: var(--edf-color-surface-muted);
     border-color: var(--edf-color-border);
@@ -110,6 +105,31 @@
     border-bottom-right-radius: 8px;
 }
 
+/* Opened upwards (sort.ts, when there's no room below): the joined corners swap. */
+.edf-sort-dropdown[data-placement="top"][open] .edf-sort-dropdown-button {
+    border-radius: 0 0 var(--edf-radius-control) var(--edf-radius-control);
+}
+
+.edf-sort-dropdown[data-placement="top"] .edf-sort-dropdown-menu {
+    border-radius: 8px 8px 0 0;
+    bottom: 100%;
+    box-shadow: 0 -2px 6px rgb(60 71 91 / 12%);
+    top: auto;
+}
+
+.edf-sort-dropdown[data-placement="top"] .edf-sort-dropdown-menu > :first-child {
+    border-radius: 8px 8px 0 0;
+}
+
+.edf-sort-dropdown[data-placement="top"] .edf-sort-dropdown-menu > :last-child {
+    border-radius: 0;
+}
+
+.edf-sort-dropdown[data-placement="top"] .edf-sort-dropdown-menu[data-edf-round-top-left="true"],
+.edf-sort-dropdown[data-placement="top"] .edf-sort-dropdown-menu[data-edf-round-top-left="true"] > :last-child {
+    border-bottom-left-radius: 8px;
+}
+
 .edf-sort-dropdown-option {
     background: var(--edf-color-surface);
     border: 0;
@@ -126,5 +146,11 @@
 }
 
 .edf-sort-dropdown-option:hover {
-    background: var(--edf-color-surface-muted);
+    background: var(--edf-hover-surface);
+}
+
+.edf-sort-dropdown-option[data-selected="true"] {
+    background: var(--edf-selected-surface);
+    color: var(--edf-selected-color);
+    font-weight: var(--edf-selected-weight);
 }

@@ -1,6 +1,6 @@
 import { isOneOf, isPlainObject } from "../../utils/types";
 
-export type TelemetryArea = "authentication" | "blacklist" | "filters" | "lifecycle" | "settings" | "sync";
+type TelemetryArea = "authentication" | "blacklist" | "filters" | "lifecycle" | "settings" | "sync";
 
 const TELEMETRY_AREAS = ["authentication", "blacklist", "filters", "lifecycle", "settings", "sync"] as const;
 const FEATURE_NAMES = [
@@ -24,36 +24,36 @@ const DIAGNOSTIC_CODES = ["configuration", "network", "permission", "storage", "
 
 export type TelemetryEventInput =
     | {
-        name: "extension_started";
-        version: string;
-    }
+          name: "extension_started";
+          version: string;
+      }
     | {
-        feature:
-            | "blacklist"
-            | "could_haves"
-            | "exclude_keywords"
-            | "filter_share"
-            | "map_matches"
-            | "property_type_exclusions"
-            | "saved_search_delete"
-            | "saved_search_frequency"
-            | "saved_search_share"
-            | "settings"
-            | "strata_fees"
-            | "support_link";
-        name: "feature_used";
-    }
+          feature:
+              | "blacklist"
+              | "could_haves"
+              | "exclude_keywords"
+              | "filter_share"
+              | "map_matches"
+              | "property_type_exclusions"
+              | "saved_search_delete"
+              | "saved_search_frequency"
+              | "saved_search_share"
+              | "settings"
+              | "strata_fees"
+              | "support_link";
+          name: "feature_used";
+      }
     | {
-        area: "blacklist" | "settings";
-        durationBucket: "under_250ms" | "under_1s" | "under_5s" | "over_5s";
-        name: "sync_completed";
-        result: "failure" | "success";
-    }
+          area: "blacklist" | "settings";
+          durationBucket: "under_250ms" | "under_1s" | "under_5s" | "over_5s";
+          name: "sync_completed";
+          result: "failure" | "success";
+      }
     | {
-        area: TelemetryArea;
-        code: "configuration" | "network" | "permission" | "storage" | "unexpected";
-        name: "diagnostic";
-    };
+          area: TelemetryArea;
+          code: "configuration" | "network" | "permission" | "storage" | "unexpected";
+          name: "diagnostic";
+      };
 
 export interface TelemetryEvent {
     createdAt: number;
@@ -71,12 +71,13 @@ export function isTelemetryEventInput(value: unknown): value is TelemetryEventIn
         case "feature_used":
             return isOneOf(event.feature, FEATURE_NAMES);
         case "sync_completed":
-            return isOneOf(event.area, SYNC_AREAS) &&
+            return (
+                isOneOf(event.area, SYNC_AREAS) &&
                 isOneOf(event.result, SYNC_RESULTS) &&
-                isOneOf(event.durationBucket, SYNC_DURATION_BUCKETS);
+                isOneOf(event.durationBucket, SYNC_DURATION_BUCKETS)
+            );
         case "diagnostic":
-            return isOneOf(event.area, TELEMETRY_AREAS) &&
-                isOneOf(event.code, DIAGNOSTIC_CODES);
+            return isOneOf(event.area, TELEMETRY_AREAS) && isOneOf(event.code, DIAGNOSTIC_CODES);
         default:
             return false;
     }

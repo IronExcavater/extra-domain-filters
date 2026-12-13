@@ -30,10 +30,11 @@ export function createCollectionController<TFilter, TItem, TSort>(
     const listeners = new Set<() => void>();
     const selection = new Set(options.initialSelection ?? []);
     const notify = (): void => listeners.forEach(listener => listener());
-    const getVisibleItems = (): readonly TItem[] => options.sort(
-        items.filter(item => options.filter(item, filter)),
-        sort,
-    );
+    const getVisibleItems = (): readonly TItem[] =>
+        options.sort(
+            items.filter(item => options.filter(item, filter)),
+            sort,
+        );
     const replaceSelection = (ids: readonly string[]): void => {
         const available = new Set(items.map(options.getId));
         selection.clear();

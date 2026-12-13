@@ -1,0 +1,25 @@
+name: PR title
+
+# The squash merge makes the title the commit on main, so a new title or a new push checks it again.
+on:
+    pull_request:
+        types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+    title:
+        name: PR title
+        runs-on: ubuntu-latest
+        timeout-minutes: 1
+        steps:
+            - name: Check the format
+              env:
+                  # The title goes in as a variable, not an expression, so a title can't run as code.
+                  TITLE: ${{ github.event.pull_request.title }}
+              run: |
+                  pattern='^(feat|fix|refactor|perf|docs|test|build|ci|chore|release)(\([a-z0-9-]+\))?!?: .+$'
+                  if [[ ! $TITLE =~ $pattern ]]; then
+                      echo "::error::Write the title as '<type>(<scope>): <summary>', like 'fix(extension): keep the bin beside the logo'. The type is feat, fix, refactor, perf, docs, test, build, ci, chore or release; the scope is optional."
+                      exit 1
+                  fi

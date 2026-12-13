@@ -1,0 +1,141 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+        # A version tag also attaches each store's zip to a GitHub release.
+        tags: ["v*"]
+    pull_request:
+
+# A new push cancels the old run on a pull request, but each commit on main gets a full run.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+    contents: read
+
+jobs:
+    check:
+        name: Check
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v7
+            - uses: ./.github/actions/setup
+
+            - name: Typecheck, lint, stylelint and knip
+              run: pnpm check:all
+
+            - name: Build the website
+              run: pnpm build:hosting
+
+    extension:
+        name: Extension (${{ matrix.browser }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                browser: [chrome, edge, firefox, opera]
+        steps:
+            - uses: actions/checkout@v7
+            - uses: ./.github/actions/setup
+
+            - name: Build and zip
+              run: pnpm --filter @extra-domain-filters/extension exec wxt zip -b ${{ matrix.browser }}
+
+            - name: Check the CSS against .browserslistrc
+              run: pnpm --filter @extra-domain-filters/extension check:css
+
+            - name: Lint for Firefox Add-ons
+              if: matrix.browser == 'firefox'
+              run: pnpm --filter @extra-domain-filters/extension lint:firefox
+
+            # WXT's sources zip holds only apps/extension; reviewers need the workspace to build it.
+            - name: Zip the sources
+              if: matrix.browser == 'firefox' || matrix.browser == 'opera'
+              run: pnpm --filter @extra-domain-filters/extension zip:sources
+
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: extension-${{ matrix.browser }}
+                  path: apps/extension/.output/*.zip
+                  include-hidden-files: true
+                  if-no-files-found: error
+                  retention-days: 7
+
+    safari:
+        name: Extension (safari)
+        runs-on: macos-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+            - uses: ./.github/actions/setup
+
+            - name: Build and zip
+              run: pnpm --filter @extra-domain-filters/extension exec wxt zip -b safari
+
+            # Older Xcode versions call the packager safari-web-extension-converter.
+            - name: Package as a Safari app
+              shell: bash
+              run: |
+                  tool=safari-web-extension-packager
+                  xcrun --find "$tool" > /dev/null 2>&1 || tool=safari-web-extension-converter
+                  # The packager takes the extension ID from the app name, so the name matches the identifier.
+                  xcrun "$tool" apps/extension/.output/safari-mv3 \
+                      --project-location "$RUNNER_TEMP/safari" \
+                      --app-name "ExtraDomainFilters" \
+                      --bundle-identifier com.ironexcavater.ExtraDomainFilters \
+                      --macos-only --swift --copy-resources --no-open --no-prompt --force \
+                      2>&1 | tee "$RUNNER_TEMP/packager.log"
+                  if grep -q "not supported" "$RUNNER_TEMP/packager.log"; then
+                      echo "::error::Safari does not support a key in manifest.json. See the packager output above."
+                      exit 1
+                  fi
+
+            - name: Build the Safari app
+              shell: bash
+              run: |
+                  project=$(find "$RUNNER_TEMP/safari" -maxdepth 2 -name '*.xcodeproj' | head -n 1)
+                  xcodebuild -project "$project" -alltargets CODE_SIGNING_ALLOWED=NO -quiet build
+
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: extension-safari
+                  path: apps/extension/.output/*.zip
+                  include-hidden-files: true
+                  if-no-files-found: error
+                  retention-days: 7
+
+    release:
+        name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        needs: [check, extension, safari]
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v7
+
+            # WXT puts the package version in each zip name and manifest, so the tag must match it.
+            - name: Check the version
+              run: |
+                  version=$(jq -r .version apps/extension/package.json)
+                  if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+                      echo "::error::The tag is $GITHUB_REF_NAME, but apps/extension/package.json has version $version."
+                      exit 1
+                  fi
+
+            # Firefox and Opera make the same sources zip, so the merge keeps one copy.
+            - uses: actions/download-artifact@v8
+              with:
+                  pattern: extension-*
+                  path: zips
+                  merge-multiple: true
+
+            - name: Publish the release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh release create "$GITHUB_REF_NAME" zips/*.zip --verify-tag --generate-notes

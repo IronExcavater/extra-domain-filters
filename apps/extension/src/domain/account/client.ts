@@ -24,3 +24,7 @@ export function requestPasswordReset(email: string): Promise<void> {
 export function signOut(): Promise<AccountState> {
     return sendExtensionMessage("account:sign-out", undefined);
 }
+
+export function deleteAccount(): Promise<AccountState> {
+    return sendExtensionMessage("account:delete", undefined);
+}

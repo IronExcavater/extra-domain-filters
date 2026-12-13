@@ -5,7 +5,7 @@ export function markOwned<T extends Element>(element: T, owner: string): T {
     return element;
 }
 
-export function getOwnedRoot(node: Node): Element | undefined {
+function getOwnedRoot(node: Node): Element | undefined {
     const element = node instanceof Element ? node : node.parentElement;
     return element?.closest(`[${OWNED_ELEMENT_ATTRIBUTE}]`) ?? undefined;
 }

@@ -1,172 +1,291 @@
+/* Popup header, as Domain's own header: the wordmark, plain text tabs (the active one in the
+ * shared selected look: green text and a green line, which slides between tabs), and the
+ * account avatar with its chevron and menu. Domain sync lives in that menu. */
 .edf-popup-navigation {
     align-items: center;
     background: var(--edf-color-surface);
     border-bottom: 1px solid var(--edf-color-border);
-    display: grid;
     column-gap: 24px;
+    display: grid;
     grid-template-columns: max-content minmax(0, 1fr) max-content;
-    padding: 0 clamp(12px, 3vw, 22px);
+    padding: 0 14px 0 22px;
+    position: relative;
+    transition:
+        column-gap 220ms ease,
+        padding 220ms ease;
+}
+
+.edf-popup-navigation-start {
+    align-items: center;
+    display: flex;
+    min-width: 0;
 }
 
 .edf-popup-brand {
     background: transparent;
     border: 0;
+    border-radius: 4px;
     cursor: pointer;
     display: inline-flex;
     line-height: 0;
     min-width: max-content;
-    overflow: visible;
-    padding: 0;
+    padding: 2px;
+    transition: opacity 150ms ease;
+}
+
+.edf-popup-brand:hover {
+    opacity: 0.8;
 }
 
 .edf-popup-wordmark {
     display: block;
-    height: 26px;
+    height: 24px;
     max-width: none;
-    overflow: visible;
     width: auto;
 }
 
-.edf-popup-primary-navigation {
+.edf-popup-primary-navigation,
+.edf-popup-navigation-actions {
     align-items: center;
     align-self: stretch;
     display: flex;
-    gap: 24px;
-    justify-content: flex-end;
     min-width: 0;
 }
 
-.edf-popup-navigation-button,
-.edf-popup-navigation-item {
+.edf-popup-primary-navigation {
+    gap: 6px;
+    justify-content: flex-end;
+}
+
+.edf-popup-nav-item {
     align-items: center;
     background: transparent;
     border: 0;
-    color: var(--edf-color-text);
+    color: rgb(60 71 91);
     cursor: pointer;
+    display: inline-flex;
     font: inherit;
     font-size: 16px;
+    font-weight: 400;
+    height: 100%;
+    justify-content: center;
     line-height: 22px;
-    padding: 0;
+    padding: 0 10px;
     position: relative;
+    transition: color 180ms ease;
+    white-space: nowrap;
 }
 
-.edf-popup-navigation-button::after,
-.edf-popup-navigation-item::after {
-    background: #0aa600;
-    bottom: -7px;
+.edf-popup-nav-item::after {
+    background: var(--edf-selected-line-color);
+    border-radius: 3px 3px 0 0;
+    bottom: 0;
     content: "";
-    height: 2.5px;
-    left: 0;
+    height: var(--edf-selected-line);
+    left: 10px;
+    opacity: 0;
+    pointer-events: none;
     position: absolute;
-    right: 0;
+    right: 10px;
     transform: scaleX(0);
-    transform-origin: center;
-    transition: transform 180ms ease;
+    transition:
+        opacity 160ms ease,
+        transform 260ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.edf-popup-navigation-button:hover::after,
-.edf-popup-navigation-button[data-active="true"]::after,
-.edf-popup-account-summary:hover::after,
-.edf-popup-account-summary:focus-visible::after,
-.edf-popup-account[open] > .edf-popup-account-summary::after {
+.edf-popup-nav-item:is(:hover, :focus-visible) {
+    color: var(--edf-color-heading);
+}
+
+/* The nav sits on the popup's top edge, which would clip a ring drawn outside. */
+.edf-popup-nav-item:focus-visible {
+    outline-offset: -2px;
+}
+
+.edf-popup-nav-item[data-active="true"] {
+    color: var(--edf-selected-color);
+}
+
+.edf-popup-nav-item[data-active="true"]::after {
+    opacity: 1;
     transform: scaleX(1);
 }
 
-.edf-popup-account {
-    align-self: stretch;
-    position: relative;
+/* While the line slides from tab to tab, the animation alone moves it. */
+.edf-popup-nav-item[data-sliding="true"]::after {
+    transform-origin: left center;
+    transition: none;
 }
 
-.edf-popup-account-summary {
-    align-items: center;
-    color: var(--edf-color-text);
-    cursor: pointer;
-    display: flex;
-    font-size: 16px;
-    gap: 2px;
-    height: 100%;
-    list-style: none;
-    overflow: visible;
-    padding: 0;
-    position: relative;
-}
-
-.edf-popup-account-summary::-webkit-details-marker {
-    display: none;
-}
-
-.edf-popup-chevron {
-    align-items: center;
+/* Bold when active without changing width: a hidden bold copy sizes the label, and the
+ * variable font eases between the weights. */
+.edf-popup-nav-item-label {
     display: inline-flex;
-    transition: transform 160ms ease;
+    flex-direction: column;
+    transition: font-weight 220ms ease;
 }
 
-.edf-popup-chevron svg {
-    height: 14px;
-    width: 14px;
+.edf-popup-nav-item-label::before {
+    content: attr(data-text);
+    font-weight: var(--edf-selected-weight);
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+    visibility: hidden;
 }
 
-.edf-popup-account[open] .edf-popup-chevron {
+.edf-popup-nav-item[data-active="true"] .edf-popup-nav-item-label {
+    font-weight: var(--edf-selected-weight);
+}
+
+/* Account trigger: Domain's 36px avatar with a white ring, and a chevron that turns over. */
+.edf-popup-account {
+    align-items: center;
+    align-self: stretch;
+    display: flex;
+    position: relative;
+}
+
+.edf-popup-menu-trigger {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    color: rgb(98 106 120);
+    cursor: pointer;
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px 4px 2px 2px;
+    position: relative;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease;
+}
+
+.edf-popup-menu-trigger:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background: var(--edf-color-surface-muted, #f7f7f5);
+    color: var(--edf-color-heading);
+}
+
+/* Domain needs attention (signed out, unreachable): an amber dot on the avatar. */
+.edf-popup-menu-trigger::after {
+    background: #e8a200;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    content: "";
+    height: 8px;
+    left: 28px;
+    opacity: 0;
+    position: absolute;
+    top: 1px;
+    transform: scale(0.4);
+    transition:
+        opacity 160ms ease,
+        transform 220ms cubic-bezier(0.2, 0, 0, 1);
+    width: 8px;
+}
+
+.edf-popup-menu-trigger[data-domain-attention="true"]::after {
+    opacity: 1;
+    transform: none;
+}
+
+.edf-popup-menu-chevron {
+    height: 18px;
+    transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+    width: 18px;
+}
+
+.edf-popup-menu-trigger[aria-expanded="true"] .edf-popup-menu-chevron {
     transform: rotate(180deg);
 }
 
 .edf-popup-avatar {
-    border: 1px solid var(--edf-color-border);
+    align-items: center;
+    background: rgb(208 211 217);
+    border: 1.6px solid #fff;
     border-radius: 50%;
-    display: block;
+    box-shadow: 0 0 0 1px rgb(208 211 217 / 60%);
+    box-sizing: border-box;
+    color: #fff;
+    display: inline-flex;
     flex: 0 0 auto;
+    font-size: 15px;
+    font-weight: 700;
     height: 36px;
-    object-fit: cover;
+    justify-content: center;
+    overflow: hidden;
+    transition: box-shadow 200ms ease;
     width: 36px;
 }
 
-.edf-popup-avatar-fallback {
-    align-items: center;
-    background: #e8f5e9;
-    color: var(--edf-color-green-hover);
-    display: inline-flex;
-    font-size: 16px;
-    font-weight: 700;
-    justify-content: center;
+/* Syncing with Domain: the avatar's ring pulses green. */
+.edf-popup-menu-trigger[data-syncing="true"] .edf-popup-avatar {
+    animation: edf-popup-sync-ring 1.2s ease-in-out infinite;
 }
 
+@keyframes edf-popup-sync-ring {
+    50% {
+        box-shadow: 0 0 0 3px rgb(14 168 0 / 45%);
+    }
+}
+
+.edf-popup-avatar[data-initial="true"] {
+    background: var(--edf-color-green);
+}
+
+.edf-popup-avatar > img {
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+}
+
+.edf-popup-avatar-icon {
+    color: #fff;
+    height: 22px;
+    width: 22px;
+}
+
+/* Menu, as Domain's account menu: identity, 40px items with 24px icons and counts. It fades
+ * and settles in from the trigger. */
 .edf-popup-account-menu {
     background: var(--edf-color-surface);
-    border: 1px solid var(--edf-color-border);
-    border-radius: 12px;
-    box-shadow: var(--edf-shadow-popover);
+    border: 0.8px solid rgb(208 211 217);
+    border-radius: 6px;
+    box-shadow:
+        rgb(7 6 7 / 4%) 0 8px 16px 0,
+        rgb(7 6 7 / 5%) 0 2px 8px 0;
     box-sizing: border-box;
-    padding: 10px;
+    opacity: 0;
+    padding: 8px;
     position: absolute;
     right: 0;
-    top: calc(100% + 8px);
-    width: 280px;
+    top: calc(100% + 4px);
+    transform: translateY(-6px);
+    transform-origin: top right;
+    transition:
+        opacity 140ms ease,
+        transform 200ms cubic-bezier(0.2, 0, 0, 1),
+        visibility 0s linear 200ms;
+    visibility: hidden;
+    width: min(300px, calc(100vw - 24px));
     z-index: 30;
 }
 
-.edf-popup-account-menu::before {
-    background: var(--edf-color-surface);
-    border-left: 1px solid var(--edf-color-border);
-    border-top: 1px solid var(--edf-color-border);
-    content: "";
-    height: 10px;
-    position: absolute;
-    right: 20px;
-    top: -6px;
-    transform: rotate(45deg);
-    width: 10px;
+.edf-popup-account[data-open="true"] > .edf-popup-account-menu {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+    visibility: visible;
 }
 
 .edf-popup-account-card {
     align-items: center;
-    background: var(--edf-color-surface-muted);
-    border-radius: 8px;
     display: flex;
     gap: 12px;
-    margin-bottom: 8px;
-    padding: 10px;
-    position: relative;
-    z-index: 1;
+    margin: 0 0 4px;
+    padding: 6px 12px 10px;
 }
 
 .edf-popup-account-identity {
@@ -182,55 +301,39 @@
 }
 
 .edf-popup-account-name {
-    color: var(--edf-color-text);
-    font-size: 16px;
+    color: var(--edf-color-heading);
+    font-size: 15px;
     font-weight: 700;
-    line-height: 22px;
+    line-height: 20px;
 }
 
 .edf-popup-account-email {
-    color: var(--edf-color-muted);
-    font-size: 15px;
-    line-height: 22px;
+    color: rgb(60 71 91);
+    font-size: 13px;
+    line-height: 18px;
 }
 
 .edf-popup-account-menu-item {
     align-items: center;
     background: transparent;
     border: 0;
-    border-radius: 8px;
-    color: var(--edf-color-text);
+    border-radius: 4px;
+    color: rgb(60 71 91);
     cursor: pointer;
     display: grid;
     font: inherit;
     font-size: 16px;
     gap: 12px;
-    grid-template-columns: 24px minmax(0, 1fr) 22px;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
     line-height: 24px;
-    margin: 2px 0;
-    min-height: 44px;
+    margin: 0;
+    min-height: 40px;
     padding: 8px 12px;
-    position: relative;
     text-align: left;
     transition:
         background-color 150ms ease,
         color 150ms ease;
     width: 100%;
-    z-index: 1;
-}
-
-.edf-popup-account-menu-item:disabled {
-    cursor: default;
-    opacity: 0.55;
-}
-
-.edf-popup-account-menu-item:hover:not(:disabled) {
-    background: transparent;
-    color: var(--edf-color-green);
-}
-
-.edf-popup-account-menu-item[data-active="true"] {
-    color: var(--edf-color-green);
 }
 
 .edf-popup-account-menu-item svg {
@@ -238,18 +341,108 @@
     width: 24px;
 }
 
-.edf-popup-account-menu-count {
-    align-items: center;
-    background: #f3f1ed;
-    border-radius: 50%;
-    display: inline-flex;
-    font-size: 12px;
-    height: 22px;
-    justify-content: center;
-    line-height: 22px;
-    width: 22px;
+.edf-popup-account-menu-item:disabled {
+    cursor: default;
+    opacity: 0.55;
 }
 
-.edf-popup-account-menu-label {
-    white-space: nowrap;
+.edf-popup-account-menu-item:is(:hover, :focus-visible):not(:disabled) {
+    background: var(--edf-hover-surface);
+    color: var(--edf-color-heading);
+}
+
+.edf-popup-account-menu-item[data-active="true"] {
+    background: var(--edf-selected-surface);
+    color: var(--edf-selected-color);
+    font-weight: var(--edf-selected-weight);
+}
+
+.edf-popup-account-menu-count {
+    background: rgb(250 251 252);
+    border-radius: 10px;
+    color: rgb(60 71 91);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    min-width: 12px;
+    padding: 0 4px;
+    text-align: center;
+}
+
+.edf-popup-account-menu-note {
+    color: var(--edf-color-muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+/* The Domain sync row: green when synced, amber when it needs you, turning while it syncs. */
+.edf-popup-domain-item[data-state="connected"] svg {
+    color: var(--edf-color-green-hover);
+}
+
+.edf-popup-domain-item[data-state="signed-out"] svg {
+    color: #b07600;
+}
+
+.edf-popup-domain-item[data-state="syncing"] svg {
+    animation: edf-popup-spin 900ms linear infinite;
+}
+
+.edf-popup-domain-item:disabled[data-state="syncing"] {
+    opacity: 1;
+}
+
+@keyframes edf-popup-spin {
+    to {
+        rotate: 360deg;
+    }
+}
+
+.edf-popup-account-menu-divider {
+    border: 0;
+    border-top: 1px solid var(--edf-color-border);
+    margin: 6px 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .edf-popup-navigation,
+    .edf-popup-nav-item,
+    .edf-popup-nav-item-label,
+    .edf-popup-nav-item::after,
+    .edf-popup-menu-chevron,
+    .edf-popup-account-menu {
+        transition: none;
+    }
+
+    .edf-popup-menu-trigger[data-syncing="true"] .edf-popup-avatar,
+    .edf-popup-domain-item[data-state="syncing"] svg {
+        animation-duration: 2.4s;
+    }
+}
+
+/* Below 540px the tabs no longer fit beside the wordmark; the menu carries them. */
+@media (width < 540px) {
+    .edf-popup-navigation {
+        column-gap: 12px;
+        grid-template-columns: minmax(0, 1fr) max-content;
+        padding: 0 12px;
+    }
+
+    .edf-popup-primary-navigation {
+        display: none;
+    }
+
+    .edf-popup-wordmark {
+        height: 20px;
+    }
+
+    .edf-popup-account-menu {
+        border-left: 0;
+        border-radius: 0 0 12px 12px;
+        border-right: 0;
+        position: fixed;
+        right: 0;
+        top: var(--edf-popup-navigation-height, 60px);
+        width: 100vw;
+    }
 }

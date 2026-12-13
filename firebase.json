@@ -1,15 +1,72 @@
 {
-  "hosting": {
-    "public": "hosting",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "**/*.map"],
-    "cleanUrls": true,
-    "rewrites": [
-      { "source": "/auth/**", "destination": "/auth/index.html" },
-      { "source": "**", "destination": "/index.html" }
-    ]
-  },
-  "firestore": {
-    "rules": "firebase/firestore.rules",
-    "indexes": "firebase/firestore.indexes.json"
-  }
+    "hosting": {
+        "public": "hosting",
+        "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "**/*.map"],
+        "cleanUrls": true,
+        "rewrites": [
+            {
+                "source": "**",
+                "destination": "/index.html"
+            }
+        ],
+        "headers": [
+            {
+                "source": "**",
+                "headers": [
+                    {
+                        "key": "Content-Security-Policy",
+                        "value": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+                    },
+                    {
+                        "key": "X-Content-Type-Options",
+                        "value": "nosniff"
+                    },
+                    {
+                        "key": "Referrer-Policy",
+                        "value": "strict-origin-when-cross-origin"
+                    },
+                    {
+                        "key": "Permissions-Policy",
+                        "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+                    },
+                    {
+                        "key": "Cross-Origin-Opener-Policy",
+                        "value": "same-origin"
+                    },
+                    {
+                        "key": "Strict-Transport-Security",
+                        "value": "max-age=63072000; includeSubDomains; preload"
+                    }
+                ]
+            }
+        ]
+    },
+    "firestore": {
+        "rules": "firebase/firestore.rules",
+        "indexes": "firebase/firestore.indexes.json"
+    },
+    "functions": [
+        {
+            "source": "apps/api",
+            "codebase": "api",
+            "runtime": "nodejs24",
+            "predeploy": ["pnpm --filter @extra-domain-filters/api build"],
+            "ignore": ["node_modules", "src", "tsconfig.json", ".env.local", ".secret.local"]
+        }
+    ],
+    "emulators": {
+        "auth": {
+            "port": 9099
+        },
+        "firestore": {
+            "port": 8080
+        },
+        "functions": {
+            "port": 5001
+        },
+        "ui": {
+            "enabled": false
+        },
+        "singleProjectMode": true
+    }
 }

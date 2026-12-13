@@ -3,15 +3,8 @@ import PQueue from "p-queue";
 import { getBlacklist, setBlacklist } from "../domain/blacklist/store";
 import { normalizeListingUrl } from "../domain/listings/url";
 import type { BlacklistEntry } from "../domain/matching";
-import {
-    getDeviceId,
-    nextLogicalClock,
-    observeLogicalClocks,
-} from "../domain/sync/device";
-import {
-    isDeleted,
-    type SyncRecord,
-} from "../domain/sync/merge";
+import { getDeviceId, nextLogicalClock, observeLogicalClocks } from "../domain/sync/device";
+import { isDeleted, type SyncRecord } from "../domain/sync/merge";
 import {
     createEmptySyncRecordState,
     mergeSyncRecordMaps,
@@ -19,11 +12,8 @@ import {
     normalizeSyncRecordState,
     type SyncRecordState,
 } from "../domain/sync/records";
-import { getFirebaseServices } from "../infrastructure/firebase/client";
-import {
-    readSyncCollection,
-    writeSyncCollection,
-} from "../infrastructure/firebase/syncCollection";
+import { isSignedIn, onSignedIn } from "../infrastructure/api/client";
+import { readSyncCollection, writeSyncCollection } from "../infrastructure/api/sync";
 import { createLogger } from "../platform/logging";
 import { createStorageRepository } from "../platform/repository";
 import { onStorageChange } from "../platform/storage";
@@ -49,18 +39,17 @@ let ignoredBlacklist = "";
 const syncQueue = new PQueue({ concurrency: 1 });
 
 function fingerprint(entries: readonly BlacklistEntry[]): string {
-    return JSON.stringify(entries.map(entry => ({
-        url: normalizeListingUrl(entry.url),
-        removedAt: entry.removedAt ?? null,
-    })));
+    return JSON.stringify(
+        entries.map(entry => ({
+            url: normalizeListingUrl(entry.url),
+            removedAt: entry.removedAt ?? null,
+        })),
+    );
 }
 
 function normalizeBlacklistSyncValue(value: unknown): BlacklistSyncValue | undefined {
     if (!isPlainObject(value)) return undefined;
-    if (
-        typeof value.url !== "string" ||
-        typeof value.addedAt !== "number"
-    ) return undefined;
+    if (typeof value.url !== "string" || typeof value.addedAt !== "number") return undefined;
 
     return {
         url: normalizeListingUrl(value.url),
@@ -75,9 +64,7 @@ function normalizeRecord(value: unknown): SyncRecord<BlacklistSyncValue> | undef
 async function getRecordId(url: string): Promise<string> {
     const bytes = new TextEncoder().encode(normalizeListingUrl(url));
     const digest = await crypto.subtle.digest("SHA-256", bytes);
-    return [...new Uint8Array(digest)]
-        .map(value => value.toString(16).padStart(2, "0"))
-        .join("");
+    return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
 }
 
 async function seedRecords(
@@ -92,27 +79,21 @@ async function seedRecords(
             id,
             value: { url: normalizeListingUrl(entry.url), addedAt: entry.addedAt },
             updated: { counter: 0, deviceId, timestamp: entry.addedAt },
-            deleted: entry.removedAt
-                ? { counter: 0, deviceId, timestamp: entry.removedAt }
-                : undefined,
+            deleted: entry.removedAt ? { counter: 0, deviceId, timestamp: entry.removedAt } : undefined,
         };
     }
 
     return records;
 }
 
-async function recordLocalChange(
-    next: readonly BlacklistEntry[],
-    previous: readonly BlacklistEntry[],
-): Promise<void> {
+async function recordLocalChange(next: readonly BlacklistEntry[], previous: readonly BlacklistEntry[]): Promise<void> {
     const deviceId = await getDeviceId();
     const previousByUrl = new Map(previous.map(entry => [normalizeListingUrl(entry.url), entry]));
     const nextByUrl = new Map(next.map(entry => [normalizeListingUrl(entry.url), entry]));
 
     await syncRepository.update(async state => {
-        const records = Object.keys(state.records).length > 0
-            ? { ...state.records }
-            : await seedRecords(previous, deviceId);
+        const records =
+            Object.keys(state.records).length > 0 ? { ...state.records } : await seedRecords(previous, deviceId);
         const urls = new Set([...previousByUrl.keys(), ...nextByUrl.keys()]);
 
         for (const url of urls) {
@@ -134,7 +115,7 @@ async function recordLocalChange(
                     url,
                     addedAt: existing?.value.addedAt ?? source.addedAt,
                 },
-                updated: isActive ? clock : existing?.updated ?? clock,
+                updated: isActive ? clock : (existing?.updated ?? clock),
                 deleted: isActive ? existing?.deleted : clock,
             };
         }
@@ -163,8 +144,7 @@ function materializeBlacklist(
 }
 
 async function synchronize(): Promise<void> {
-    const services = await getFirebaseServices();
-    if (!services?.auth.currentUser || !(await getSettings()).sync.enabled) return;
+    if (!(await isSignedIn()) || !(await getSettings()).sync.enabled) return;
 
     const current = await getBlacklist();
     const deviceId = await getDeviceId();
@@ -173,14 +153,10 @@ async function synchronize(): Promise<void> {
         local = { records: await seedRecords(current, deviceId) };
     }
 
-    const remote = await readSyncCollection(
-        services.firestore,
-        ["users", services.auth.currentUser.uid, "blacklist"],
-        normalizeRecord,
+    const remote = await readSyncCollection("blacklist", normalizeRecord);
+    await observeLogicalClocks(
+        Object.values(remote).flatMap(record => (record.deleted ? [record.updated, record.deleted] : [record.updated])),
     );
-    await observeLogicalClocks(Object.values(remote).flatMap(record =>
-        record.deleted ? [record.updated, record.deleted] : [record.updated]
-    ));
 
     const merged = mergeSyncRecordMaps(local.records, remote);
     const resolved = materializeBlacklist(merged, current);
@@ -189,15 +165,11 @@ async function synchronize(): Promise<void> {
         await setBlacklist(resolved);
     }
 
-    await writeSyncCollection(
-        services.firestore,
-        ["users", services.auth.currentUser.uid, "blacklist"],
-        merged,
-    );
+    await writeSyncCollection("blacklist", merged);
     await syncRepository.set({ records: merged, lastSyncedAt: Date.now() });
 }
 
-export function requestBlacklistSync(): Promise<void> {
+function requestBlacklistSync(): Promise<void> {
     return syncQueue.add(() => synchronize());
 }
 
@@ -214,10 +186,5 @@ export function startBlacklistSync(): void {
             .catch(error => logger.warn("Blacklist sync failed", error));
     });
 
-    void getFirebaseServices().then(services => {
-        if (!services) return;
-        services.auth.onAuthStateChanged(user => {
-            if (user) void requestBlacklistSync();
-        });
-    });
+    onSignedIn(() => void requestBlacklistSync());
 }

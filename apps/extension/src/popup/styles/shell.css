@@ -1,6 +1,5 @@
 html,
-body,
-#app {
+body {
     height: 600px;
     overflow: hidden;
     width: 760px;
@@ -9,6 +8,13 @@ body,
 body {
     background: rgb(253 252 251);
     margin: 0;
+}
+
+#app {
+    display: block;
+    height: 100%;
+    overflow: hidden;
+    width: 100%;
 }
 
 .edf-settings-popup {
@@ -35,7 +41,13 @@ body {
     grid-template-rows: minmax(0, 1fr);
 }
 
-.edf-popup-navigation-host,
+.edf-popup-navigation-host {
+    min-height: 0;
+    overflow: visible;
+    position: relative;
+    z-index: 40;
+}
+
 .edf-popup-view-host {
     min-height: 0;
     overflow: hidden;
@@ -54,6 +66,29 @@ body {
     overflow: auto;
     padding: 22px 24px;
     scrollbar-gutter: stable;
+    transition: padding 220ms ease;
+}
+
+/* Layout eases between breakpoints as the popup is resized, rather than snapping. */
+.edf-settings-popup :is(.edf-collection-toolbar, .edf-collection-frame-cards, .edf-profile-grid, .edf-filters-chips) {
+    transition:
+        gap 220ms ease,
+        padding 220ms ease,
+        margin 220ms ease;
+}
+
+@media (width < 600px) {
+    .edf-popup-content {
+        padding: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .edf-popup-content,
+    .edf-settings-popup
+        :is(.edf-collection-toolbar, .edf-collection-frame-cards, .edf-profile-grid, .edf-filters-chips) {
+        transition: none;
+    }
 }
 
 .edf-popup-content > * {
