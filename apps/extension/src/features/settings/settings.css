@@ -97,6 +97,14 @@
     flex: 0 0 auto;
 }
 
+.edf-settings-action.edf-settings-danger {
+    color: var(--edf-color-danger);
+}
+
+.edf-settings-row[hidden] {
+    display: none;
+}
+
 .edf-settings-section-description {
     color: var(--edf-settings-muted);
     font-size: 15px;

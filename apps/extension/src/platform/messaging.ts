@@ -19,6 +19,7 @@ export interface ExtensionProtocolMap {
     "account:login-provider": (data: { provider: AccountProvider }) => AccountState;
     "account:reset-password": (data: { email: string }) => void;
     "account:sign-out": () => AccountState;
+    "account:delete": () => AccountState;
     "domain-alert:apply": (data: { frequency: SearchNotificationFrequency; search: SavedSearch }) => void;
     "domain-saved-search:remove": (data: { domainId: string }) => void;
     "domain-saved-search:sync": () => DomainSessionState;
@@ -41,6 +42,7 @@ const REQUEST_VALIDATORS = {
         value.provider === "apple" || value.provider === "facebook" || value.provider === "google",
     "account:reset-password": value => isEmail(value.email),
     "account:sign-out": () => true,
+    "account:delete": () => true,
     "domain-alert:apply": value => isDomainAlertRequest(value),
     "domain-saved-search:remove": value =>
         typeof value.domainId === "string" && value.domainId.length > 0 && value.domainId.length <= 200,

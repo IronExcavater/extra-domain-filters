@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import type { Request } from "firebase-functions/https";
 
@@ -8,6 +9,8 @@ const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
 const BATCH_SIZE = 400;
 const MAX_RECORDS = 10_000;
+// Each change on any device pushes; a busy hour of blacklisting stays well under this.
+const SYNC_WRITES_PER_HOUR = 600;
 const SHARE_LIFETIME_MS = 7 * DAY;
 const TELEMETRY_RETENTION_MS = 30 * DAY;
 
@@ -21,6 +24,7 @@ export async function readSettings(request: Request) {
 
 export async function writeSettings(request: Request): Promise<void> {
     const uid = await requireUser(request);
+    await rateLimit(`sync:${uid}:settings`, SYNC_WRITES_PER_HOUR, HOUR);
     const fields = settingsFields((request.body as { fields?: unknown }).fields);
     await settingsDoc(uid).set({ fields, schemaVersion: 1, updatedAt: Date.now() });
 }
@@ -41,8 +45,19 @@ export async function writeRecords(request: Request, name: CollectionName): Prom
     const uid = await requireUser(request);
     const input = (request.body as { records?: unknown }).records;
     if (!Array.isArray(input) || input.length > MAX_RECORDS) throw badRequest(`Send up to ${MAX_RECORDS} records.`);
+    await rateLimit(`sync:${uid}:${name}`, SYNC_WRITES_PER_HOUR, HOUR);
     const records = input.map(record => syncRecord(record, name));
     const collection = db().collection(`users/${uid}/${name}`);
+    // A cap on what one account can store, not just on one request: new ids would otherwise
+    // pile up without end. ponytail: counts once per write; fine at this many records.
+    const stored = (await collection.count().get()).data().count;
+    if (stored + records.length > MAX_RECORDS) {
+        const existing = await db().getAll(...records.map(record => collection.doc(record.id as string)), {
+            fieldMask: ["id"],
+        });
+        const added = existing.filter(snapshot => !snapshot.exists).length;
+        if (stored + added > MAX_RECORDS) throw badRequest(`An account can keep up to ${MAX_RECORDS} of these.`);
+    }
     for (let offset = 0; offset < records.length; offset += BATCH_SIZE) {
         const batch = db().batch();
         for (const record of records.slice(offset, offset + BATCH_SIZE)) {
@@ -106,7 +121,10 @@ export async function writeTelemetry(request: Request): Promise<void> {
             throw badRequest("A telemetry event is malformed.");
         }
         const createdAt = event.createdAt as number;
-        batch.set(db().collection("telemetry").doc(event.id), {
+        // Scoped to the account, so nobody can overwrite another account's events by id; the
+        // account itself isn't stored.
+        const docId = createHash("sha256").update(`${uid}:${event.id}`).digest("base64url");
+        batch.set(db().collection("telemetry").doc(docId), {
             id: event.id,
             createdAt,
             deviceId,

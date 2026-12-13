@@ -13,8 +13,14 @@ initializeApp();
 getFirestore().settings({ ignoreUndefinedProperties: true });
 
 const API_KEY = defineSecret("IDENTITY_API_KEY");
-// Where this API is reached from outside: Hosting's /api rewrite, or the emulator's URL in .env.local.
-const PUBLIC_API_URL = defineString("PUBLIC_API_URL", { default: "https://extra-domain-filters.web.app/api" });
+// Where this API is reached from outside: the function's own run.app URL (not a Hosting rewrite,
+// so the caller's address can be trusted; see clientIp), or the emulator's URL in .env.local.
+const PUBLIC_API_URL = defineString("PUBLIC_API_URL", {
+    default: "https://api-545632371936.australia-southeast1.run.app",
+});
+
+const BROWSER_PAGES = /^\/auth\/(start|callback|done)$/;
+const EXTENSION_ORIGIN = /^(chrome-extension|moz-extension|safari-web-extension):\/\/[\w.-]+$/;
 
 type Handler = (request: Request, response: Response, params: string[]) => Promise<unknown>;
 
@@ -34,6 +40,7 @@ const ROUTES: Array<[string, RegExp, Handler]> = [
     ["GET", /^\/auth\/done$/, async (request, response) => auth.donePage(request, response)],
     ["POST", /^\/auth\/exchange$/, request => auth.exchangeProviderSignIn(request)],
     ["GET", /^\/account$/, request => auth.account(request)],
+    ["DELETE", /^\/account$/, request => auth.deleteAccount(request)],
     ["GET", /^\/sync\/settings$/, request => data.readSettings(request)],
     ["PUT", /^\/sync\/settings$/, request => data.writeSettings(request)],
     ["GET", /^\/sync\/(\w+)$/, (request, _, [name]) => data.readRecords(request, data.collectionName(name))],
@@ -47,9 +54,17 @@ export const api = onRequest(
     { region: "australia-southeast1", secrets: [API_KEY], maxInstances: 10, memory: "256MiB", timeoutSeconds: 30 },
     async (request, response) => {
         response.setHeader("Cache-Control", "no-store");
-        // Hosting sends /api/…; the function's own URL and the emulator send the rest.
-        const path = request.path.replace(/^\/api(?=\/)/, "");
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        response.setHeader("Referrer-Policy", "no-referrer");
+        response.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains");
+        const path = request.path;
         try {
+            // Only the extension calls the JSON endpoints. A web page's request carries its own
+            // origin; the provider pages (start, callback, done) are browser navigations.
+            const origin = request.headers.origin;
+            if (origin && !BROWSER_PAGES.test(path) && !EXTENSION_ORIGIN.test(origin)) {
+                throw new ApiError(403, "FORBIDDEN", "This API is only for the Extra Domain Filters extension.");
+            }
             for (const [method, pattern, handler] of ROUTES) {
                 const match = pattern.exec(path);
                 if (!match || method !== request.method) continue;

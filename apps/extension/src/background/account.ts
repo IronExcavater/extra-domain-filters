@@ -74,6 +74,13 @@ export async function resetPassword(email: string): Promise<void> {
     }
 }
 
+/** Deletes the account and its synced data on the server. What's on this browser stays. */
+export async function deleteAccount(): Promise<AccountState> {
+    await api("DELETE", "/account");
+    await saveSession(undefined);
+    return toState(undefined);
+}
+
 export async function signOut(): Promise<AccountState> {
     // Revoke on the server too, so a copied refresh token stops working; offline, sign out anyway.
     await api("POST", "/auth/sign-out").catch(() => undefined);

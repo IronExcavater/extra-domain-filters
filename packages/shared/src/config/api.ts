@@ -3,7 +3,9 @@ declare global {
     const __API_URL__: string;
 }
 
-const PRODUCTION_API_URL = "https://extra-domain-filters.web.app/api";
+// The function's own URL, not a Hosting rewrite: there the caller's address can be trusted for
+// rate limits (see apps/api/src/http.ts). Change PUBLIC_API_URL in apps/api with it.
+const PRODUCTION_API_URL = "https://api-545632371936.australia-southeast1.run.app";
 
 /**
  * Store builds use the hosted API. Dev builds do too, unless VITE_API_URL points them at the

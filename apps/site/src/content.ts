@@ -250,7 +250,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                     "When you create or use an account, Firebase Authentication may process your Firebase user ID, email address, display name, chosen sign-in provider and session information. If you choose Google, Facebook or Apple sign-in, the selected provider may provide account information needed to complete that sign-in.",
                     "The extension stores settings, saved searches, blacklist records, sync/device metadata and queued telemetry locally in Chrome extension storage. Saved searches can include search URLs, filter parameters, titles, alert preferences and timestamps. Blacklist records can include listing URLs and timestamps.",
                     "If you sign in and enable sync, the extension stores your settings, saved-search records and blacklist records in Firebase Firestore under your Firebase user ID. If you create a shared search link, its search parameters, owner identifier, creation time and expiry are stored so that the link can be opened.",
-                    "Sign-in, sign-up and password-reset requests pass through our server. To limit abuse, it keeps a one-way hash of your IP address with a request count, and deletes it once the limit window (up to an hour) has passed, usually within a day. It does not store the IP address itself.",
+                    "Sign-in, sign-up and password-reset requests pass through our server. To limit abuse, it keeps a keyed one-way hash of your IP address (for IPv6, of your network block) and, for password resets, of your email address, with a request count. It deletes these once the limit window (up to an hour) has passed, usually within a day, and never stores the address itself.",
                     "If usage analytics or diagnostics are enabled in the extension, we may process an installation/device identifier and the configured event data. We do not ask you to send passwords, recovery codes or OAuth tokens to us by email.",
                 ],
             },
@@ -417,11 +417,19 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
     },
     "/data-deletion/": {
         title: "Data Deletion Instructions",
-        intro: "How to have your account and synced data deleted, and what a request covers.",
+        intro: "How to delete your account and synced data, and what a request covers.",
         sections: [
             {
+                id: "delete-in-the-extension",
+                title: "Delete your account in the extension",
+                body: [
+                    "Open the extension, go to Preferences, and choose Delete account under Account, then confirm. This deletes your account, your synced settings, saved searches and blacklist, and your shared-search links straight away. What's stored in your browser stays until you uninstall the extension.",
+                    "For your safety, deletion needs a recent sign-in: if it's been more than 15 minutes, log out and back in first.",
+                ],
+            },
+            {
                 id: "make-a-request",
-                title: "How to make a request",
+                title: "Or ask us by email",
                 body: [
                     'Email us at the address in <a href="/support/#contact">Support\'s contact details</a>, from the email address used for your Extra Domain Filters account. Use the subject line: Extra Domain Filters data deletion request.',
                     "Include the account email address and, if relevant, any shared-search links you created. Do not include your password, recovery codes, OAuth tokens or other credentials in an email.",
@@ -439,7 +447,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 title: "What a verified request covers",
                 body: [
                     "A verified request can cover the Firebase Authentication account, synced Firestore settings, saved-search records, blacklist records, owned shared-search records where identifiable, and eligible telemetry held by the service. Some records may remain temporarily in backups or provider systems before being overwritten under their normal retention processes.",
-                    'Uninstalling the extension or using Chrome\'s extension-data controls removes data stored locally in Chrome on that device. It does not automatically remove cloud-synced data, so <a href="/support/#contact">contact us</a> if you also want the account and synced data deleted.',
+                    "Uninstalling the extension or using Chrome's extension-data controls removes data stored locally in Chrome on that device. It does not remove cloud-synced data: delete your account in the extension first.",
                 ],
             },
             {

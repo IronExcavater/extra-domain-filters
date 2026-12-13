@@ -52,13 +52,13 @@ For Edge and Opera, `pnpm dev:edge` and `pnpm dev:opera` build into `.output/edg
 
 ## The API
 
-`apps/api` is one Firebase Function behind Hosting at `/api`. The extension never talks to Firebase itself: the API holds the Identity Toolkit key, and Firestore's rules deny every client.
+`apps/api` is one Firebase Function, which the extension calls at its own run.app address (not through Hosting, so rate limits can trust the caller's address). The extension never talks to Firebase itself: the API holds the Identity Toolkit key, and Firestore's rules deny every client. [Authentication setup](docs/authentication.md) lists its protections.
 
 - `pnpm emulators` builds the API and starts the Auth, Firestore and Functions emulators. Set `VITE_API_URL` in `.env` (see `.env.example`) and restart `pnpm dev` to point the extension at them.
-- `pnpm --filter @extra-domain-filters/api smoke`, with the emulators running, calls every endpoint once.
+- `pnpm --filter @extra-domain-filters/api smoke`, with the emulators running, checks every endpoint and protection.
 - `pnpm deploy:api` deploys the function and the Firestore rules. The key comes from Secret Manager: set it once with `npx firebase-tools functions:secrets:set IDENTITY_API_KEY`.
 
-Google, Apple and Facebook sign-in open a tab at `/api/auth/start`; the provider returns to `/api/auth/callback`, and the extension picks the session up when the tab reaches `/api/auth/done`. [Authentication setup](docs/authentication.md) has the console steps.
+Google, Apple and Facebook sign-in open a tab at `/auth/start`; the provider returns to `/auth/callback`, and the extension picks the session up when the tab reaches `/auth/done`. [Authentication setup](docs/authentication.md) has the console steps.
 
 ## Checks
 

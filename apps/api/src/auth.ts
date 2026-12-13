@@ -3,11 +3,12 @@ import { getAuth, type UserRecord } from "firebase-admin/auth";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import type { Request, Response } from "firebase-functions/https";
 
-import { ApiError, badRequest, clientIp, rateLimit, readString, releaseLimit, requireUser } from "./http.js";
+import { ApiError, badRequest, clientIp, rateLimit, readString, requireToken, requireUser } from "./http.js";
 import { identity, readTokens, refresh, type Tokens } from "./identity.js";
 
 const HOUR = 60 * 60_000;
 const FLOW_LIFETIME_MS = 10 * 60_000;
+const RECENT_SIGN_IN_S = 15 * 60;
 const PROVIDERS = {
     apple: { id: "apple.com", scope: "email name" },
     facebook: { id: "facebook.com", scope: "email" },
@@ -19,7 +20,6 @@ const PROVIDER_IDS: Record<string, string> = {
     "google.com": "google",
     password: "email",
 };
-// Hosting forwards only this cookie to functions.
 const FLOW_COOKIE = "__session";
 
 function profile(user: UserRecord) {
@@ -47,6 +47,18 @@ function readCredentials(body: unknown): { email: string; password: string } {
     return { email: readString(body, "email", 254).trim(), password: readString(body, "password", 4096) };
 }
 
+// Admin SDK errors, for the sign-up that goes through it.
+const ADMIN_ERRORS: Record<string, [status: number, code: string, message: string]> = {
+    "auth/email-already-exists": [
+        409,
+        "EMAIL_EXISTS",
+        "An account already exists for this email. Try logging in instead.",
+    ],
+    "auth/invalid-email": [400, "INVALID_EMAIL", "Enter a valid email address."],
+    "auth/invalid-password": [400, "WEAK_PASSWORD", "Choose a stronger password with at least 8 characters."],
+    "auth/invalid-display-name": [400, "BAD_REQUEST", "That name can't be used."],
+};
+
 export async function signUp(request: Request, key: string) {
     const { email, password } = readCredentials(request.body);
     if (password.length < 8) throw badRequest("Choose a stronger password with at least 8 characters.");
@@ -55,15 +67,22 @@ export async function signUp(request: Request, key: string) {
     // Each sign-up sends an email; a cap for everyone bounds abuse that rotates addresses.
     await rateLimit("sign-up", 300, HOUR);
 
-    let tokens = readTokens(await identity(key, "signUp", { email, password, returnSecureToken: true }));
-    if (typeof displayName === "string" && displayName.trim()) {
-        const updated = await identity(key, "update", {
-            idToken: tokens.idToken,
-            displayName: displayName.trim().slice(0, 100),
-            returnSecureToken: true,
+    // Through the Admin SDK: Identity Toolkit's own sign-up allows 100 accounts an hour per
+    // address, and every sign-up comes from this server's address.
+    try {
+        await getAuth().createUser({
+            email,
+            password,
+            ...(typeof displayName === "string" && displayName.trim()
+                ? { displayName: displayName.trim().slice(0, 100) }
+                : {}),
         });
-        if (typeof updated.idToken === "string") tokens = readTokens(updated);
+    } catch (error) {
+        const known = ADMIN_ERRORS[(error as { code?: string }).code ?? ""];
+        if (known) throw new ApiError(...known);
+        throw error;
     }
+    const tokens = readTokens(await identity(key, "signInWithPassword", { email, password, returnSecureToken: true }));
     // The account exists by now; a lost verification email shouldn't fail the sign-up.
     await identity(key, "sendOobCode", { requestType: "VERIFY_EMAIL", idToken: tokens.idToken }).catch(error =>
         console.error("Verification email failed", error),
@@ -74,20 +93,16 @@ export async function signUp(request: Request, key: string) {
 export async function signIn(request: Request, key: string) {
     const { email, password } = readCredentials(request.body);
     await rateLimit(`sign-in:${clientIp(request)}`, 20, 10 * 60_000);
-    // Per account as well, since a direct call to the function can fake its address. Each attempt
-    // takes a slot up front (so a burst can't slip past), and a right password gives it back.
-    // ponytail: someone can still lock an account for the rest of the hour with 20 wrong passwords;
-    // key it on account + device, or add a CAPTCHA, if that happens.
-    const failures = `sign-in-failures:${email.toLowerCase()}`;
-    await rateLimit(failures, 20, HOUR);
-    const tokens = readTokens(await identity(key, "signInWithPassword", { email, password, returnSecureToken: true }));
-    await releaseLimit(failures).catch(() => undefined);
-    return session(tokens);
+    // ponytail: per address only. A per-account limit would let anyone lock a person out; Identity
+    // Toolkit's own brute-force protection covers each account (TOO_MANY_ATTEMPTS_TRY_LATER).
+    return session(readTokens(await identity(key, "signInWithPassword", { email, password, returnSecureToken: true })));
 }
 
 export async function resetPassword(request: Request, key: string): Promise<void> {
     const email = readString(request.body, "email", 254).trim();
     await rateLimit(`reset:${clientIp(request)}`, 5, HOUR);
+    // Per inbox too, so nobody can flood one person with reset emails from many addresses.
+    await rateLimit(`reset-email:${email.toLowerCase()}`, 3, HOUR);
     await rateLimit("reset", 300, HOUR);
     try {
         await identity(key, "sendOobCode", { requestType: "PASSWORD_RESET", email });
@@ -110,6 +125,24 @@ export async function refreshSession(request: Request, key: string) {
 
 export async function signOut(request: Request): Promise<void> {
     await getAuth().revokeRefreshTokens(await requireUser(request));
+}
+
+/**
+ * Deletes the account and everything stored for it. Needs a sign-in from the last 15 minutes,
+ * so a copied session can't do it.
+ */
+export async function deleteAccount(request: Request): Promise<void> {
+    const token = await requireToken(request);
+    if (Date.now() / 1000 - token.auth_time > RECENT_SIGN_IN_S) {
+        throw new ApiError(403, "REAUTH_REQUIRED", "For your safety, log out and back in, then delete your account.");
+    }
+    const db = getFirestore();
+    await db.recursiveDelete(db.doc(`users/${token.uid}`));
+    const shares = await db.collection("sharedSearches").where("ownerId", "==", token.uid).get();
+    const writer = db.bulkWriter();
+    shares.docs.forEach(share => void writer.delete(share.ref));
+    await writer.close();
+    await getAuth().deleteUser(token.uid);
 }
 
 export async function account(request: Request) {
@@ -143,7 +176,10 @@ export async function startProviderSignIn(request: Request, response: Response, 
     const state = String(request.query.state ?? "");
     const challenge = String(request.query.challenge ?? "");
     if (!provider || !STATE.test(state) || !CHALLENGE.test(challenge)) throw badRequest("This sign-in link is broken.");
-    await rateLimit(`start:${clientIp(request)}`, 30, 10 * 60_000);
+    await rateLimit(`start:${clientIp(request)}`, 10, HOUR);
+    // Identity Toolkit allows 120 provider starts an hour per address, and they all come from
+    // this server; stopping short keeps it from blocking this server for everyone.
+    await rateLimit("start", 100, HOUR);
 
     const { authUri, sessionId } = await identity(key, "createAuthUri", {
         providerId: provider.id,

@@ -1,6 +1,6 @@
 import { browser } from "wxt/browser";
 import { CHROME_WEB_STORE_URL, GITHUB_URL } from "@extra-domain-filters/shared/config/links";
-import { getAccountState, loginWithProvider, signOut } from "../../domain/account/client";
+import { deleteAccount, getAccountState, loginWithProvider, signOut } from "../../domain/account/client";
 import type { AccountProvider, AccountState } from "../../domain/account/model";
 import { setBlacklist } from "../../domain/blacklist/store";
 import { clearListingCache } from "../../domain/listings/cache";
@@ -318,8 +318,10 @@ function createAccountSection(
             delete button.dataset.busy;
         }
     };
+    const deleteRow = createDeleteAccountRow(toastScope, state => render(state));
     const render = (state: AccountState): void => {
         body.ariaBusy = "false";
+        deleteRow.hidden = state.status !== "signed-in";
         if (state.status === "unavailable") {
             const copy = document.createElement("div");
             const title = document.createElement("p");
@@ -458,8 +460,59 @@ function createAccountSection(
         createHeading(options.sectionHeading, "edf-settings-section-title", "Account"),
         body,
         ...(sync?.settings.map(definition => createSettingRow(definition, settings)) ?? []),
+        deleteRow,
     );
     return section;
+}
+
+/**
+ * Deletes the account and its synced data. The first click asks, the second (within a few
+ * seconds) deletes; no browser dialog, since those block the page.
+ */
+function createDeleteAccountRow(toastScope: ToastScope, onDeleted: (state: AccountState) => void): HTMLElement {
+    const row = document.createElement("div");
+    const copy = document.createElement("div");
+    const title = document.createElement("p");
+    const description = document.createElement("p");
+    const button = document.createElement("button");
+    const label = "Delete account";
+    let confirmTimer: number | undefined;
+
+    row.className = "edf-settings-row";
+    row.hidden = true;
+    copy.className = "edf-settings-copy";
+    title.className = "edf-settings-row-title";
+    description.className = "edf-settings-row-description";
+    button.className = "edf-settings-action edf-settings-danger edf-domain-button";
+    button.type = "button";
+    title.textContent = "Delete account";
+    description.textContent = "Removes your account and everything synced to it. What's saved on this browser stays.";
+    button.textContent = label;
+    button.addEventListener("click", async () => {
+        if (confirmTimer === undefined) {
+            button.textContent = "Click again to delete";
+            confirmTimer = window.setTimeout(() => {
+                confirmTimer = undefined;
+                button.textContent = label;
+            }, 5000);
+            return;
+        }
+        window.clearTimeout(confirmTimer);
+        confirmTimer = undefined;
+        button.disabled = true;
+        try {
+            onDeleted(await deleteAccount());
+            showToast("Account deleted", toastScope);
+        } catch (error) {
+            showToast(error instanceof Error ? error.message : "Couldn't delete your account.", toastScope);
+        } finally {
+            button.disabled = false;
+            button.textContent = label;
+        }
+    });
+    copy.append(title, description);
+    row.append(copy, button);
+    return row;
 }
 
 /** One settings card (toggles and choices) by section id. */

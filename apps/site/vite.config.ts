@@ -49,7 +49,8 @@ export default defineConfig({
         strictPort: true,
     },
     build: {
-        emptyOutDir: false,
+        // The site is all that's deployed: clear what an old build left, like the retired /auth/ page.
+        emptyOutDir: true,
         outDir: resolve(repositoryRoot, "hosting"),
         sourcemap: false,
     },

@@ -157,22 +157,60 @@ await call("POST", "/auth/sign-up", {
     headers: flood,
 });
 
-// Sign-out revokes the refresh token
+// Sign-out revokes the session: the refresh token, and the ID token too
 await call("POST", "/auth/sign-out", { token, expect: 204 });
 await call("POST", "/auth/refresh", { body: { refreshToken: signedIn.refreshToken }, expect: 401 });
+await call("GET", "/account", { token, expect: 401 });
 
-// Wrong passwords count against the account, from any address; the 21st attempt is refused,
-// right password or not. One wrong password was used above.
-const anywhere = () => ({
-    "X-Forwarded-For": `10.8.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
-});
-for (let attempt = 0; attempt < 19; attempt++) {
+// Only the last X-Forwarded-For entry (the one Google appends) counts: made-up entries in front
+// of it don't give a fresh limit
+const real = `10.7.${Math.floor(Math.random() * 255)}.7`;
+const spoofed = () => ({ "X-Forwarded-For": `${randomBytes(2).join(".")}.1.1, ${real}` });
+for (let attempt = 0; attempt < 20; attempt++) {
     await call("POST", "/auth/sign-in", {
         body: { email, password: "wrong password" },
         expect: 401,
-        headers: anywhere(),
+        headers: spoofed(),
     });
 }
-await call("POST", "/auth/sign-in", { body: { email, password: "correct horse" }, expect: 429, headers: anywhere() });
+await call("POST", "/auth/sign-in", { body: { email, password: "correct horse" }, expect: 429, headers: spoofed() });
+// That address is limited, not the account: another address signs in fine
+const { data: again } = await call("POST", "/auth/sign-in", {
+    body: { email, password: "correct horse" },
+    headers: ip,
+});
+
+// IPv6 counts per /64, so new addresses in one block share a limit
+const block = `2001:db8:${randomBytes(2).toString("hex")}:1`;
+for (let index = 0; index < 5; index += 1) {
+    await call("POST", "/auth/sign-up", {
+        body: { email: `v6-${index}-${email}`, password: "correct horse" },
+        headers: { "X-Forwarded-For": `${block}::${index + 1}` },
+    });
+}
+await call("POST", "/auth/sign-up", {
+    body: { email: `v6-x-${email}`, password: "correct horse" },
+    expect: 429,
+    headers: { "X-Forwarded-For": `${block}:0:0:0:99` },
+});
+
+// Three reset emails an hour per inbox, from any address
+const resetsFrom = () => ({ "X-Forwarded-For": `10.6.${randomBytes(2).join(".")}` });
+await call("POST", "/auth/reset", { body: { email }, expect: 204, headers: resetsFrom() });
+await call("POST", "/auth/reset", { body: { email }, expect: 204, headers: resetsFrom() });
+await call("POST", "/auth/reset", { body: { email }, expect: 429, headers: resetsFrom() });
+
+// Web pages can't call the API; the extension can
+await call("POST", "/auth/sign-in", {
+    body: { email, password: "correct horse" },
+    expect: 403,
+    headers: { ...ip, Origin: "https://example.com" },
+});
+await call("GET", "/account", { token: again.idToken, headers: { Origin: "chrome-extension://abcdefghijklmnop" } });
+
+// Deleting the account removes it, its synced data and its share links
+await call("DELETE", "/account", { token: again.idToken, expect: 204 });
+await call("GET", `/shares/${share.id}`, { expect: 404 });
+await call("POST", "/auth/sign-in", { body: { email, password: "correct horse" }, expect: 401, headers: ip });
 
 console.log("API smoke test passed.");
