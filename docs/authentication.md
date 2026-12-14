@@ -73,7 +73,7 @@ The emulator reads its key from `apps/api/.secret.local` (a placeholder; the Aut
 
     should answer `{"error":{"code":"UNAUTHENTICATED",…}}`. If the deploy printed a different URL, put it in `packages/shared/src/config/api.ts` and as `PUBLIC_API_URL` in `apps/api/.env`, then rebuild and redeploy.
 
-5. **TTL policies.** In Google Cloud Console > **Firestore > Time-to-live**, add a policy on the `expiresAt` field for each of `authFlows`, `rateLimits`, `locks`, `telemetry` and `sharedSearches`, so expired documents get deleted.
+5. **TTL policies.** `pnpm deploy:api` sets them from `firebase/firestore.indexes.json`: Firestore deletes `authFlows`, `rateLimits`, `locks`, `telemetry` and `sharedSearches` documents once their `expiresAt` passes. Check them under **Firestore > Time-to-live**.
 6. **The old key.** Once every store runs a version that uses the API, delete the old browser key in **APIs & Services > Credentials**. Until then, older installs still use it.
 
 ## Firebase Authentication
