@@ -16,5 +16,6 @@ firestore-debug.log*
 ui-debug.log*
 web-ext.config.ts
 
-# The API emulator settings hold no secrets.
+# The API settings files hold no secrets.
 !apps/api/.env.local
+!apps/api/.env.extra-domain-filters
