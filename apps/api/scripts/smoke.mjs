@@ -2,6 +2,7 @@
 // run `pnpm --filter @extra-domain-filters/api smoke`. Exits non-zero on the first failure.
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
+import { createServer } from "node:net";
 
 const API = process.env.API_URL ?? "http://127.0.0.1:5001/extra-domain-filters/australia-southeast1/api";
 const email = `smoke-${Date.now()}@example.com`;
@@ -24,6 +25,37 @@ async function call(method, path, { body, token, expect = 200, headers = {}, red
 
 const clock = (counter = 1) => ({ counter, deviceId: "smoke-device", timestamp: Date.now() });
 const ip = { "X-Forwarded-For": `10.0.${Math.floor(Math.random() * 255)}.1` };
+
+// A mail server that keeps what it's sent, at the address in .secret.local
+const inbox = [];
+const mailServer = createServer(socket => {
+    let buffer = "";
+    let message;
+    socket.write("220 smoke\r\n");
+    socket.on("data", chunk => {
+        buffer += chunk;
+        for (let end; (end = buffer.indexOf("\r\n")) >= 0;) {
+            const line = buffer.slice(0, end);
+            buffer = buffer.slice(end + 2);
+            if (message !== undefined && line !== ".") {
+                message += `${line}\n`;
+                continue;
+            }
+            const verb = line.slice(0, 4).toUpperCase();
+            if (line === ".") {
+                inbox.push(message.replaceAll("=\n", "").replaceAll("=3D", "="));
+                message = undefined;
+                socket.write("250 kept\r\n");
+            } else if (verb === "DATA") {
+                message = "";
+                socket.write("354 go on\r\n");
+            } else if (verb === "EHLO") socket.write("250-smoke\r\n250 AUTH PLAIN\r\n");
+            else if (verb === "AUTH") socket.write("235 welcome\r\n");
+            else if (verb === "QUIT") socket.end("221 bye\r\n");
+            else socket.write("250 ok\r\n");
+        }
+    });
+}).listen(2525, "127.0.0.1");
 
 // Email accounts
 const weak = await call("POST", "/auth/sign-up", { body: { email, password: "short" }, expect: 400, headers: ip });
@@ -217,10 +249,16 @@ await call("POST", "/auth/sign-in", {
 await call("GET", "/account", { token: again.idToken, headers: { Origin: "chrome-extension://abcdefghijklmnop" } });
 
 // Emailed links open our own page: looking at it changes nothing, sending the form does, once
-const OOB = "http://127.0.0.1:9099/emulator/v1/projects/extra-domain-filters/oobCodes";
-const { oobCodes } = await (await fetch(OOB, { headers: { Authorization: "Bearer owner" } })).json();
-const oobCode = type => oobCodes.findLast(one => one.email === email && one.requestType === type).oobCode;
-const verify = { mode: "verifyEmail", oobCode: oobCode("VERIFY_EMAIL") };
+const sentTo = address => inbox.filter(message => message.includes(`\nTo: ${address}\n`));
+assert.equal(sentTo(email).length, 4, "One verification email, and resets up to the limit of 3 an inbox");
+assert.equal(sentTo("nobody@example.com").length, 0, "No email without an account");
+const emailed = mode => {
+    const message = sentTo(email).findLast(one => one.includes(`mode=${mode}`));
+    const link = new URL(message.match(/^https?:\S+$/m)[0]);
+    assert.equal(link.origin + link.pathname, `${API}/auth/action`);
+    return Object.fromEntries(link.searchParams);
+};
+const verify = emailed("verifyEmail");
 assert.match((await call("GET", `/auth/action?${new URLSearchParams(verify)}`)).data, /Verify email/);
 assert.equal((await call("GET", "/account", { token: again.idToken })).data.profile.emailVerified, false);
 // Browsers send "Origin: null" from this page, because of its no-referrer policy
@@ -228,7 +266,7 @@ await call("POST", "/auth/action", { body: verify, headers: { ...ip, Origin: "nu
 assert.equal((await call("GET", "/account", { token: again.idToken })).data.profile.emailVerified, true);
 await call("GET", "/auth/action?mode=resetPassword&oobCode=%22%3E%3Cscript%3E", { expect: 400 });
 await call("GET", "/auth/action?mode=constructor&oobCode=abcdefghijkl", { expect: 400 });
-const reset = { mode: "resetPassword", oobCode: oobCode("PASSWORD_RESET") };
+const reset = emailed("resetPassword");
 await call("POST", "/auth/action", { body: { ...reset, password: "short" }, expect: 400, headers: ip });
 await call("POST", "/auth/action", { body: { ...reset, password: "a new password" }, headers: ip });
 await call("POST", "/auth/action", { body: { ...reset, password: "another one" }, expect: 400, headers: ip });
@@ -240,4 +278,5 @@ await call("DELETE", "/account", { token: again.idToken, expect: 204 });
 await call("GET", `/shares/${share.id}`, { expect: 404 });
 await call("POST", "/auth/sign-in", { body: { email, password: "a new password" }, expect: 401, headers: ip });
 
+mailServer.close();
 console.log("API smoke test passed.");

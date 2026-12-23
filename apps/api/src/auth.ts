@@ -5,6 +5,7 @@ import type { Request, Response } from "firebase-functions/https";
 
 import { ApiError, badRequest, clientIp, rateLimit, readString, requireToken, requireUser } from "./http.js";
 import { identity, readTokens, refresh, type Tokens } from "./identity.js";
+import { sendAccountEmail, type MailSettings } from "./mail.js";
 
 const HOUR = 60 * 60_000;
 const FLOW_LIFETIME_MS = 10 * 60_000;
@@ -59,7 +60,13 @@ const ADMIN_ERRORS: Record<string, [status: number, code: string, message: strin
     "auth/invalid-display-name": [400, "BAD_REQUEST", "That name can't be used."],
 };
 
-export async function signUp(request: Request, key: string) {
+/** The answer for an Admin SDK error a person can act on; anything else is thrown as it is. */
+function toAdminError(error: unknown): unknown {
+    const known = ADMIN_ERRORS[(error as { code?: string }).code ?? ""];
+    return known ? new ApiError(...known) : error;
+}
+
+export async function signUp(request: Request, key: string, mail: MailSettings) {
     const { email, password } = readCredentials(request.body);
     if (password.length < 8) throw badRequest("Choose a stronger password with at least 8 characters.");
     const displayName = (request.body as { displayName?: unknown }).displayName;
@@ -78,13 +85,11 @@ export async function signUp(request: Request, key: string) {
                 : {}),
         });
     } catch (error) {
-        const known = ADMIN_ERRORS[(error as { code?: string }).code ?? ""];
-        if (known) throw new ApiError(...known);
-        throw error;
+        throw toAdminError(error);
     }
     const tokens = readTokens(await identity(key, "signInWithPassword", { email, password, returnSecureToken: true }));
     // The account exists by now; a lost verification email shouldn't fail the sign-up.
-    await identity(key, "sendOobCode", { requestType: "VERIFY_EMAIL", idToken: tokens.idToken }).catch(error =>
+    await sendAccountEmail("verifyEmail", email, mail).catch(error =>
         console.error("Verification email failed", error),
     );
     return session(tokens);
@@ -98,18 +103,20 @@ export async function signIn(request: Request, key: string) {
     return session(readTokens(await identity(key, "signInWithPassword", { email, password, returnSecureToken: true })));
 }
 
-export async function resetPassword(request: Request, key: string): Promise<void> {
+export async function resetPassword(request: Request, mail: MailSettings): Promise<void> {
     const email = readString(request.body, "email", 254).trim();
     await rateLimit(`reset:${clientIp(request)}`, 5, HOUR);
     // Per inbox too, so nobody can flood one person with reset emails from many addresses.
     await rateLimit(`reset-email:${email.toLowerCase()}`, 3, HOUR);
     await rateLimit("reset", 300, HOUR);
-    try {
-        await identity(key, "sendOobCode", { requestType: "PASSWORD_RESET", email });
-    } catch (error) {
-        // Same answer whether or not the account exists, so this can't list accounts.
-        if (!(error instanceof ApiError && error.code === "EMAIL_NOT_FOUND")) throw error;
-    }
+    const user = await getAuth()
+        .getUserByEmail(email)
+        .catch((error: { code?: string }) => {
+            if (error.code === "auth/user-not-found") return undefined;
+            throw toAdminError(error);
+        });
+    // Same answer whether or not the account exists, so this can't list accounts.
+    if (user && !user.disabled) await sendAccountEmail("resetPassword", email, mail);
 }
 
 export async function refreshSession(request: Request, key: string) {
@@ -304,8 +311,7 @@ const PAGE_STYLE =
     "button{border:0;background:#1f7a34;color:#fff;font-weight:600;cursor:pointer}" +
     ":focus-visible{outline:3px solid #5aa86c;outline-offset:2px}[role=alert]{color:light-dark(#b3261e,#ffb4ab)}";
 
-// The links in Firebase's emails open here (Firebase Console > Authentication > Templates >
-// Customize action URL). Firebase's own page would need a public API key.
+// The links in our account emails (mail.ts) open here.
 const OOB_CODE = /^[\w-]{10,512}$/;
 const EMAIL_ACTIONS: Record<string, { title: string; form: string; done: string }> = {
     resetPassword: {

@@ -13,6 +13,7 @@ initializeApp();
 getFirestore().settings({ ignoreUndefinedProperties: true });
 
 const API_KEY = defineSecret("IDENTITY_API_KEY");
+const SMTP_URL = defineSecret("SMTP_URL");
 // Where this API is reached from outside: the function's own run.app URL (not a Hosting rewrite,
 // so the caller's address can be trusted; see clientIp), or the emulator's URL in .env.local.
 const PUBLIC_API_URL = defineString("PUBLIC_API_URL", {
@@ -26,12 +27,13 @@ type Handler = (request: Request, response: Response, params: string[]) => Promi
 
 const key = () => API_KEY.value();
 const url = () => PUBLIC_API_URL.value();
+const mail = () => ({ apiUrl: url(), smtpUrl: SMTP_URL.value() });
 
 // [method, path pattern, handler]. A handler's return value is sent as JSON; undefined is 204.
 const ROUTES: Array<[string, RegExp, Handler]> = [
-    ["POST", /^\/auth\/sign-up$/, request => auth.signUp(request, key())],
+    ["POST", /^\/auth\/sign-up$/, request => auth.signUp(request, key(), mail())],
     ["POST", /^\/auth\/sign-in$/, request => auth.signIn(request, key())],
-    ["POST", /^\/auth\/reset$/, request => auth.resetPassword(request, key())],
+    ["POST", /^\/auth\/reset$/, request => auth.resetPassword(request, mail())],
     ["POST", /^\/auth\/refresh$/, request => auth.refreshSession(request, key())],
     ["POST", /^\/auth\/sign-out$/, request => auth.signOut(request)],
     ["GET", /^\/auth\/start$/, (request, response) => auth.startProviderSignIn(request, response, key(), url())],
@@ -53,7 +55,13 @@ const ROUTES: Array<[string, RegExp, Handler]> = [
 ];
 
 export const api = onRequest(
-    { region: "australia-southeast1", secrets: [API_KEY], maxInstances: 10, memory: "256MiB", timeoutSeconds: 30 },
+    {
+        region: "australia-southeast1",
+        secrets: [API_KEY, SMTP_URL],
+        maxInstances: 10,
+        memory: "256MiB",
+        timeoutSeconds: 30,
+    },
     async (request, response) => {
         response.setHeader("Cache-Control", "no-store");
         response.setHeader("X-Content-Type-Options", "nosniff");

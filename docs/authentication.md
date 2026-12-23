@@ -25,7 +25,7 @@ That builds the API and starts the Auth (9099), Firestore (8080) and Functions (
 VITE_API_URL=http://127.0.0.1:5001/extra-domain-filters/australia-southeast1/api
 ```
 
-The emulator reads its key from `apps/api/.secret.local` (a placeholder; the Auth emulator accepts any key). With the emulators running, `pnpm --filter @extra-domain-filters/api smoke` checks every endpoint and protection. The Auth emulator can't do Google, Apple or Facebook sign-in, so test those against the real project.
+The emulator reads its secrets from `apps/api/.secret.local` (placeholders; the Auth emulator accepts any key). Emails go to the smoke test's own mail server, so a password reset only works locally while that runs. With the emulators running, `pnpm --filter @extra-domain-filters/api smoke` checks every endpoint and protection. The Auth emulator can't do Google, Apple or Facebook sign-in, so test those against the real project.
 
 ## Protections
 
@@ -36,6 +36,7 @@ The emulator reads its key from `apps/api/.secret.local` (a placeholder; the Aut
     | What             | Limit                                                                               |
     | ---------------- | ----------------------------------------------------------------------------------- |
     | Sign-up          | 5 an hour per address, 300 an hour overall                                          |
+    | Emails           | 400 a day overall                                                                   |
     | Sign-in          | 20 every 10 minutes per address, plus Identity Toolkit's own brute-force protection |
     | Password reset   | 5 an hour per address, 3 an hour per inbox, 300 an hour overall                     |
     | Provider sign-in | 10 an hour per address, 100 an hour overall (Identity Toolkit allows 120)           |
@@ -58,14 +59,22 @@ The emulator reads its key from `apps/api/.secret.local` (a placeholder; the Aut
     npx firebase-tools functions:secrets:set IDENTITY_API_KEY
     ```
 
-3. **Deploy** the API and the Firestore rules, then the website:
+3. **The mail login.** The API emails verification and password-reset links itself, over SMTP ([mail.ts](../apps/api/src/mail.ts)). Firebase's own emails link to a page that needs a public API key, and Google has locked changing that link on this project (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`). Store the login as one URL, with `@` in the address written as `%40`:
+
+    ```sh
+    npx firebase-tools functions:secrets:set SMTP_URL
+    ```
+
+    For a Gmail account made for this, turn on 2-Step Verification, create an app password, and enter `smtps://name%40gmail.com:apppassword@smtp.gmail.com`. The login is also the sender. The API stops at 400 emails a day; Gmail stops at about 500.
+
+4. **Deploy** the API and the Firestore rules, then the website:
 
     ```sh
     pnpm deploy:api
     pnpm deploy:hosting
     ```
 
-4. **Check the address.** The function's address must match the one built into the extension:
+5. **Check the address.** The function's address must match the one built into the extension:
 
     ```sh
     curl -s https://api-545632371936.australia-southeast1.run.app/account
@@ -73,16 +82,14 @@ The emulator reads its key from `apps/api/.secret.local` (a placeholder; the Aut
 
     should answer `{"error":{"code":"UNAUTHENTICATED",…}}`. If the deploy printed a different URL, put it in `packages/shared/src/config/api.ts` and as `PUBLIC_API_URL` in `apps/api/.env`, then rebuild and redeploy.
 
-5. **TTL policies.** `pnpm deploy:api` sets them from `firebase/firestore.indexes.json`: Firestore deletes `authFlows`, `rateLimits`, `locks`, `telemetry` and `sharedSearches` documents once their `expiresAt` passes. Check them under **Firestore > Time-to-live**.
-6. **The old key.** Once every store runs a version that uses the API, delete the old browser key in **APIs & Services > Credentials**. Until then, older installs still use it.
+6. **TTL policies.** `pnpm deploy:api` sets them from `firebase/firestore.indexes.json`: Firestore deletes `authFlows`, `rateLimits`, `locks`, `telemetry` and `sharedSearches` documents once their `expiresAt` passes. Check them under **Firestore > Time-to-live**.
+7. **The old key.** No published version uses the old browser key. Once no emailed link from Firebase is still in use, delete it in **APIs & Services > Credentials**.
 
 ## Firebase Authentication
 
 1. Open **Authentication > Sign-in method** and enable **Email/Password**.
 2. Under **Authentication > Settings**, set a password policy of at least eight characters and turn on **Email enumeration protection**.
 3. Under **Authentication > Settings > Authorized domains**, add `api-545632371936.australia-southeast1.run.app`: provider sign-in returns there.
-4. Customize the verification and password-reset emails under **Authentication > Templates**. Sign-up sends the verification email.
-5. On the same page choose **Customize action URL** and enter `https://api-545632371936.australia-southeast1.run.app/auth/action`. The API serves the pages those emails link to. Firebase's own page needs a public API key that can call Identity Toolkit, and this project has none, so its links fail with "Permission denied". If the console answers "An error occurred when updating action URL" (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`), Google has locked email customization on the project.
 
 ## Provider redirect URI
 
@@ -104,7 +111,7 @@ Facebook's App Secret is stored in Firebase Console only.
 1. In [Meta for Developers](https://developers.facebook.com/apps/), create an app with **Facebook Login**. Give it a public name, contact email, privacy-policy URL (`https://extra-domain-filters.web.app/privacy/`), data-deletion URL (`https://extra-domain-filters.web.app/data-deletion/`), and the app domains `extra-domain-filters.web.app` and `api-545632371936.australia-southeast1.run.app`.
 2. In **Facebook Login > Settings**, enable **Client OAuth Login** and **Web OAuth Login**, turn on **Enforce HTTPS** and **Use Strict Mode for redirect URIs**, and add the redirect URI above to **Valid OAuth Redirect URIs**.
 3. Copy the App ID and App Secret into **Authentication > Sign-in method > Facebook**.
-4. While the app is in development mode, add each tester under the app's roles. Before going live, complete Meta's privacy, data-use and review requirements. The extension asks only for basic identity and email.
+4. While the app is unpublished, only people under its roles can sign in. Publishing needs Meta to verify a registered business, so the extension hides the button for now: turn on `facebook` in `apps/extension/src/domain/account/model.ts` once the app is published.
 
 ## Apple
 
@@ -122,7 +129,7 @@ Apple posts its response to the callback; the API handles both GET and POST.
 
 | Symptom                                        | Check                                                                                                  |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| "Couldn't reach the server"                    | The `curl` in setup step 4 should answer `UNAUTHENTICATED`. If not, deploy the API or fix the address. |
+| "Couldn't reach the server"                    | The `curl` in setup step 5 should answer `UNAUTHENTICATED`. If not, deploy the API or fix the address. |
 | Every sign-in fails with a configuration error | The `IDENTITY_API_KEY` secret is missing, or its API restrictions leave out Identity Toolkit.          |
 | Provider sign-in says the domain isn't allowed | Add the run.app domain under **Authorized domains**.                                                   |
 | Provider is not enabled                        | Enable it under **Authentication > Sign-in method**.                                                   |

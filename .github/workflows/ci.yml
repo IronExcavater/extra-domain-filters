@@ -46,11 +46,8 @@ jobs:
                   distribution: temurin
                   java-version: 21
 
-            # The emulator accepts any key.
             - name: Smoke test against the emulators
-              run: |
-                  echo "IDENTITY_API_KEY=emulator" > apps/api/.secret.local
-                  pnpm test:api
+              run: pnpm test:api
 
     extension:
         name: Extension (${{ matrix.browser }})
