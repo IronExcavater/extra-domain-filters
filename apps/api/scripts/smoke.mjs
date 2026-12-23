@@ -78,7 +78,8 @@ const { data: refreshed } = await call("POST", "/auth/refresh", { body: { refres
 assert.equal(refreshed.profile.uid, signedIn.profile.uid);
 assert.equal((await call("GET", "/account", { token })).data.profile.uid, signedIn.profile.uid);
 await call("GET", "/account", { expect: 401 });
-await call("POST", "/auth/reset", { body: { email }, expect: 204, headers: ip });
+// Goes to the address on the account, however it was typed
+await call("POST", "/auth/reset", { body: { email: email.toUpperCase() }, expect: 204, headers: ip });
 await call("POST", "/auth/reset", { body: { email: "nobody@example.com" }, expect: 204, headers: ip });
 
 // Settings

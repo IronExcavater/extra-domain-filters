@@ -16,6 +16,7 @@ const TIMEOUT_MS = 10_000; // the function itself stops after 30 seconds
 
 const EMAILS = {
     resetPassword: {
+        dailyLimit: 250,
         subject: "Reset your Extra Domain Filters password",
         text: "Someone asked to reset the password of your Extra Domain Filters account. To choose a new one:",
         button: "Choose a new password",
@@ -23,6 +24,7 @@ const EMAILS = {
         link: (email: string) => getAuth().generatePasswordResetLink(email),
     },
     verifyEmail: {
+        dailyLimit: 150,
         subject: "Verify your email for Extra Domain Filters",
         text: "Thanks for creating an Extra Domain Filters account. To verify this email address:",
         button: "Verify email",
@@ -31,15 +33,24 @@ const EMAILS = {
     },
 };
 
-/** Emails a link to our own page (see emailAction). The account must exist. */
-export async function sendAccountEmail(
-    mode: keyof typeof EMAILS,
-    to: string,
-    { apiUrl, smtpUrl }: MailSettings,
-): Promise<void> {
-    // Free mail accounts stop at around 500 a day, and going over can get one suspended.
-    await rateLimit("mail", 400, DAY);
+/**
+ * Emails a link to our own page (see emailAction) to an account's stored address. Never throws:
+ * a failure is logged by its code alone, as mail errors carry the address and the login.
+ */
+export async function sendAccountEmail(mode: keyof typeof EMAILS, to: string, settings: MailSettings): Promise<void> {
+    try {
+        await send(mode, to, settings);
+    } catch (error) {
+        const { code, responseCode } = error as { code?: string; responseCode?: number };
+        console.error("Account email failed", mode, code, responseCode);
+    }
+}
+
+async function send(mode: keyof typeof EMAILS, to: string, { apiUrl, smtpUrl }: MailSettings): Promise<void> {
     const email = EMAILS[mode];
+    // Free mail accounts stop at around 500 a day, and going over can get one suspended. Counted
+    // apart, so a flood of sign-ups can't use up the password resets.
+    await rateLimit(`mail:${mode}`, email.dailyLimit, DAY);
     const oobCode = new URL(await email.link(to)).searchParams.get("oobCode");
     if (!oobCode) throw new Error("Firebase returned a link without a code.");
     const link = `${apiUrl}/auth/action?${new URLSearchParams({ mode, oobCode })}`;

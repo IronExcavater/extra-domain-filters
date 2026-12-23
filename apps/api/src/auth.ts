@@ -76,8 +76,9 @@ export async function signUp(request: Request, key: string, mail: MailSettings) 
 
     // Through the Admin SDK: Identity Toolkit's own sign-up allows 100 accounts an hour per
     // address, and every sign-up comes from this server's address.
+    let created: UserRecord;
     try {
-        await getAuth().createUser({
+        created = await getAuth().createUser({
             email,
             password,
             ...(typeof displayName === "string" && displayName.trim()
@@ -88,10 +89,8 @@ export async function signUp(request: Request, key: string, mail: MailSettings) 
         throw toAdminError(error);
     }
     const tokens = readTokens(await identity(key, "signInWithPassword", { email, password, returnSecureToken: true }));
-    // The account exists by now; a lost verification email shouldn't fail the sign-up.
-    await sendAccountEmail("verifyEmail", email, mail).catch(error =>
-        console.error("Verification email failed", error),
-    );
+    // The account exists by now; a lost verification email doesn't fail the sign-up.
+    await sendAccountEmail("verifyEmail", created.email ?? email, mail);
     return session(tokens);
 }
 
@@ -115,8 +114,10 @@ export async function resetPassword(request: Request, mail: MailSettings): Promi
             if (error.code === "auth/user-not-found") return undefined;
             throw toAdminError(error);
         });
-    // Same answer whether or not the account exists, so this can't list accounts.
-    if (user && !user.disabled) await sendAccountEmail("resetPassword", email, mail);
+    // To the address on the account, never the one typed: look-alike letters can match both.
+    // The answer is the same with no account or a failed send, so it doesn't say which emails
+    // have one. (Its timing might; sign-up tells anyway, under the same limit per address.)
+    if (user?.email && !user.disabled) await sendAccountEmail("resetPassword", user.email, mail);
 }
 
 export async function refreshSession(request: Request, key: string) {

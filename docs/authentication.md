@@ -36,7 +36,7 @@ The emulator reads its secrets from `apps/api/.secret.local` (placeholders; the 
     | What             | Limit                                                                               |
     | ---------------- | ----------------------------------------------------------------------------------- |
     | Sign-up          | 5 an hour per address, 300 an hour overall                                          |
-    | Emails           | 400 a day overall                                                                   |
+    | Emails           | 250 resets and 150 verifications a day, counted apart |
     | Sign-in          | 20 every 10 minutes per address, plus Identity Toolkit's own brute-force protection |
     | Password reset   | 5 an hour per address, 3 an hour per inbox, 300 an hour overall                     |
     | Provider sign-in | 10 an hour per address, 100 an hour overall (Identity Toolkit allows 120)           |
@@ -65,7 +65,7 @@ The emulator reads its secrets from `apps/api/.secret.local` (placeholders; the 
     npx firebase-tools functions:secrets:set SMTP_URL
     ```
 
-    For a Gmail account made for this, turn on 2-Step Verification, create an app password, and enter `smtps://name%40gmail.com:apppassword@smtp.gmail.com`. The login is also the sender. The API stops at 400 emails a day; Gmail stops at about 500.
+    For a Gmail account made for this, turn on 2-Step Verification, create an app password, and enter `smtps://name%40gmail.com:apppassword@smtp.gmail.com`. The login is also the sender. The API stops at 400 emails a day; Gmail stops at about 500. A failed send only shows in the function's logs, as "Account email failed".
 
 4. **Deploy** the API and the Firestore rules, then the website:
 
