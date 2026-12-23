@@ -248,9 +248,9 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 title: "Information we collect",
                 body: [
                     "When you create or use an account, Firebase Authentication may process your Firebase user ID, email address, display name, chosen sign-in provider and session information. If you choose Google, Facebook or Apple sign-in, the selected provider may provide account information needed to complete that sign-in.",
-                    "The extension stores settings, saved searches, blacklist records, sync/device metadata and queued telemetry locally in Chrome extension storage. Saved searches can include search URLs, filter parameters, titles, alert preferences and timestamps. Blacklist records can include listing URLs and timestamps.",
+                    "The extension stores settings, saved searches, blacklist records, sync/device metadata and queued telemetry locally in your browser's extension storage. Saved searches can include search URLs, filter parameters, titles, alert preferences and timestamps. Blacklist records can include listing URLs and timestamps.",
                     "If you sign in and enable sync, the extension stores your settings, saved-search records and blacklist records in Firebase Firestore under your Firebase user ID. If you create a shared search link, its search parameters, owner identifier, creation time and expiry are stored so that the link can be opened.",
-                    "Sign-in, sign-up and password-reset requests pass through our server. To limit abuse, it keeps a keyed one-way hash of your IP address (for IPv6, of your network block) and, for password resets, of your email address, with a request count. It deletes these once the limit window (up to an hour) has passed, usually within a day, and never stores the address itself.",
+                    "Sign-in, sign-up and password-reset requests pass through our server. To limit abuse, it keeps a keyed one-way hash of your IP address (for IPv6, of your network block) and, for the emails we send, of your email address, with a request count. It deletes these once the limit window (up to an hour) has passed, usually within a day, and never stores the address itself.",
                     "We send verification and password-reset emails through an email provider, which handles your email address to deliver them.",
                     "If usage analytics or diagnostics are enabled in the extension, we may process an installation/device identifier and the configured event data. We do not ask you to send passwords, recovery codes or OAuth tokens to us by email.",
                 ],
@@ -267,7 +267,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 id: "storage-and-sharing",
                 title: "Storage and sharing",
                 body: [
-                    "The extension uses Chrome extension storage on your device and Firebase services supplied by Google to provide authentication and optional cloud sync. Depending on the service and your chosen provider, information may be processed outside Australia.",
+                    "The extension uses your browser's extension storage on your device and Firebase services supplied by Google to provide authentication and optional cloud sync. Depending on the service and your chosen provider, information may be processed outside Australia.",
                     "When you choose a federated sign-in method, the relevant identity provider processes that sign-in under its own terms. When you open a shared-search link, anyone with that link can view the search parameters in it until it expires, so do not share a link that includes information you would not want another person to see.",
                     "We may disclose information where required or permitted by law, to protect the security of the service, or to service providers that process it for the purposes described in this policy.",
                 ],
@@ -284,7 +284,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 id: "your-choices",
                 title: "Your choices, access and correction",
                 body: [
-                    "You can change many preferences in the extension, disable optional analytics or diagnostics in its settings, and remove local data by uninstalling the extension or using Chrome's extension-data controls.",
+                    "You can change many preferences in the extension, disable optional analytics or diagnostics in its settings, and remove local data by uninstalling the extension or using your browser's extension-data controls.",
                     'To request access to, correction of or deletion of personal information we hold, <a href="/support/#contact">contact us</a>. For deletion, follow the <a href="/data-deletion/">data deletion instructions</a>. We may need to verify that a request relates to your account before acting on it.',
                     'If you believe we have mishandled personal information, please <a href="/support/#contact">contact us</a> first so we can investigate. Privacy rights and complaint options may vary based on where you live.',
                 ],
@@ -448,7 +448,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 title: "What a verified request covers",
                 body: [
                     "A verified request can cover the Firebase Authentication account, synced Firestore settings, saved-search records, blacklist records, owned shared-search records where identifiable, and eligible telemetry held by the service. Some records may remain temporarily in backups or provider systems before being overwritten under their normal retention processes.",
-                    "Uninstalling the extension or using Chrome's extension-data controls removes data stored locally in Chrome on that device. It does not remove cloud-synced data: delete your account in the extension first.",
+                    "Uninstalling the extension or using your browser's extension-data controls removes data stored locally in Chrome on that device. It does not remove cloud-synced data: delete your account in the extension first.",
                 ],
             },
             {

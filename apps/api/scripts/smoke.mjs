@@ -235,11 +235,11 @@ await call("POST", "/auth/sign-up", {
     headers: { "X-Forwarded-For": `${block}:0:0:0:99` },
 });
 
-// Three reset emails an hour per inbox, from any address
+// Three reset emails an hour per inbox, from any address. The fourth is dropped without saying so (counted below).
 const resetsFrom = () => ({ "X-Forwarded-For": `10.6.${randomBytes(2).join(".")}` });
 await call("POST", "/auth/reset", { body: { email }, expect: 204, headers: resetsFrom() });
 await call("POST", "/auth/reset", { body: { email }, expect: 204, headers: resetsFrom() });
-await call("POST", "/auth/reset", { body: { email }, expect: 429, headers: resetsFrom() });
+await call("POST", "/auth/reset", { body: { email }, expect: 204, headers: resetsFrom() });
 
 // Web pages can't call the API; the extension can
 await call("POST", "/auth/sign-in", {

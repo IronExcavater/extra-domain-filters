@@ -105,8 +105,6 @@ export async function signIn(request: Request, key: string) {
 export async function resetPassword(request: Request, mail: MailSettings): Promise<void> {
     const email = readString(request.body, "email", 254).trim();
     await rateLimit(`reset:${clientIp(request)}`, 5, HOUR);
-    // Per inbox too, so nobody can flood one person with reset emails from many addresses.
-    await rateLimit(`reset-email:${email.toLowerCase()}`, 3, HOUR);
     await rateLimit("reset", 300, HOUR);
     const user = await getAuth()
         .getUserByEmail(email)

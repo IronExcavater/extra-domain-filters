@@ -6,6 +6,7 @@ import {
     requestPasswordReset,
 } from "../../domain/account/client";
 import { CAPABILITIES, type AccountProvider, type AccountState } from "../../domain/account/model";
+import { requestAccountData } from "../../platform/dataConsent";
 import { createSvgIcon } from "../../ui/elements";
 import {
     PROVIDER_ICONS,
@@ -441,6 +442,7 @@ export function createLoginView(options: LoginViewOptions): HTMLElement {
         setBanner();
         const address = email.input.value.trim();
         try {
+            await requestAccountData();
             if (mode === "reset") {
                 await requestPasswordReset(address);
                 showResetSent(address);
@@ -477,6 +479,7 @@ export function createLoginView(options: LoginViewOptions): HTMLElement {
             setBusy(button);
             setBanner(`Finish signing in with ${label} in the window that opened.`, "info");
             try {
+                await requestAccountData();
                 await loginWithProvider(provider);
                 showPopupToast(`Logged in with ${label}`);
                 options.onComplete();

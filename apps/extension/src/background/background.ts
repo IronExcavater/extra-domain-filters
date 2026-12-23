@@ -1,3 +1,4 @@
+import { onAccountDataWithdrawn } from "../platform/dataConsent";
 import { onMessage } from "../platform/messaging";
 import {
     applyDomainAlertFromExtensionPage,
@@ -25,6 +26,8 @@ startListingEnrichment();
 startSettingsSync();
 startSavedSearchSync();
 startTelemetry();
+
+onAccountDataWithdrawn(() => void signOut());
 
 onMessage("account:get", () => getAccountState());
 onMessage("account:create-email", ({ email, password, displayName }) => signUpWithEmail(email, password, displayName));

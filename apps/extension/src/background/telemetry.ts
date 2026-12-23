@@ -3,6 +3,7 @@ import PQueue from "p-queue";
 import { getDeviceId } from "../domain/sync/device";
 import type { TelemetryEvent, TelemetryEventInput } from "../domain/telemetry/model";
 import { api, isSignedIn, onSignedIn } from "../infrastructure/api/client";
+import { canShareUsage } from "../platform/dataConsent";
 import { createStorageRepository } from "../platform/repository";
 import { onStorageChange } from "../platform/storage";
 import { getSettings, type Settings } from "../state/settings";
@@ -35,7 +36,7 @@ export async function trackTelemetry(event: TelemetryEventInput): Promise<void> 
 
 async function flush(): Promise<void> {
     const [signedIn, settings, events] = await Promise.all([isSignedIn(), getSettings(), telemetryRepository.get()]);
-    if (!signedIn || events.length === 0) return;
+    if (!signedIn || events.length === 0 || !(await canShareUsage())) return;
 
     const allowed = events.filter(event => isEnabled(event.input, settings));
     if (allowed.length === 0) {

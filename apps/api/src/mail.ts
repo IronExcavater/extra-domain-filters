@@ -11,7 +11,8 @@ export interface MailSettings {
     smtpUrl: string;
 }
 
-const DAY = 24 * 60 * 60_000;
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
 const TIMEOUT_MS = 10_000; // the function itself stops after 30 seconds
 
 const EMAILS = {
@@ -48,6 +49,9 @@ export async function sendAccountEmail(mode: keyof typeof EMAILS, to: string, se
 
 async function send(mode: keyof typeof EMAILS, to: string, { apiUrl, smtpUrl }: MailSettings): Promise<void> {
     const email = EMAILS[mode];
+    // Nobody can flood one person from many addresses. Counted by the stored address, which every
+    // spelling of it leads to, and first, so a flood doesn't use up everyone's daily emails.
+    await rateLimit(`mail:${mode}:${to}`, 3, HOUR);
     // Free mail accounts stop at around 500 a day, and going over can get one suspended. Counted
     // apart, so a flood of sign-ups can't use up the password resets.
     await rateLimit(`mail:${mode}`, email.dailyLimit, DAY);

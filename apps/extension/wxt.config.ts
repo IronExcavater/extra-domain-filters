@@ -13,7 +13,7 @@ const description = "Extra filters, a blacklist and better saved searches for ho
 // Auto Icons draws each size from the brand SVG into icons/<size>.png (grey in dev builds).
 const iconSizes = [16, 32, 48, 128];
 const icons = Object.fromEntries(iconSizes.map(size => [size, `icons/${size}.png`]));
-const permissions = ["storage", "alarms", "unlimitedStorage", "activeTab"];
+const permissions = ["storage", "alarms", "unlimitedStorage"];
 
 // Store builds always use the hosted API; a dev build can point VITE_API_URL at the emulator.
 function apiUrl(mode: string): string {
@@ -22,8 +22,8 @@ function apiUrl(mode: string): string {
 
 const chromium: UserManifest = { minimum_chrome_version: "116", permissions };
 
-// Firefox needs a fixed ID and a data-collection declaration: nothing is required; sync, its
-// sign-in and the anonymous analytics only run once someone signs in.
+// Firefox needs a fixed ID and a data-collection declaration. Nothing is required: signing in asks
+// for the account types (platform/dataConsent.ts), and Firefox has its own switch for usage data.
 const firefox: UserManifest = {
     permissions,
     browser_specific_settings: {
@@ -32,7 +32,12 @@ const firefox: UserManifest = {
             strict_min_version: "142.0",
             data_collection_permissions: {
                 required: ["none"],
-                optional: ["authenticationInfo", "personallyIdentifyingInfo", "technicalAndInteraction"],
+                optional: [
+                    "authenticationInfo",
+                    "personallyIdentifyingInfo",
+                    "browsingActivity",
+                    "technicalAndInteraction",
+                ],
             },
         },
     },
