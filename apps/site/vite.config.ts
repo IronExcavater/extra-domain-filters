@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig, type Plugin } from "vite";
@@ -7,11 +8,17 @@ const repositoryRoot = resolve(appRoot, "../..");
 const SITE_URL = "https://extra-domain-filters.web.app";
 const PAGES = ["/", "/support/", "/privacy/", "/terms/", "/data-deletion/"];
 
-/** sitemap.xml (linked from the footer) and robots.txt pointing at it, written with the build. */
-function sitemap(): Plugin {
+/** The root files, written with the build: sitemap.xml (linked from the footer), robots.txt
+ * pointing at it, and the link-preview image index.html names. */
+function rootFiles(): Plugin {
     return {
-        name: "site-sitemap",
+        name: "site-root-files",
         generateBundle() {
+            this.emitFile({
+                fileName: "preview.png",
+                source: readFileSync(resolve(repositoryRoot, "docs/store/promo-marquee-1400x560.png")),
+                type: "asset",
+            });
             const urls = PAGES.map(page => `  <url><loc>${SITE_URL}${page}</loc></url>`).join("\n");
             this.emitFile({
                 fileName: "sitemap.xml",
@@ -31,7 +38,7 @@ export default defineConfig({
     root: appRoot,
     publicDir: resolve(repositoryRoot, "packages/assets"),
     plugins: [
-        sitemap(),
+        rootFiles(),
         {
             // Vite rebuilds the entry's script tag without blocking="render"; put it back, so
             // a page is drawn (and cross-faded into) only once its content is in.

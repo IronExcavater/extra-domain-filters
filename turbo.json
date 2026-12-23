@@ -1,5 +1,6 @@
 {
     "$schema": "https://turbo.build/schema.json",
+    "globalDependencies": ["packages/assets/**", "docs/store/promo-marquee-1400x560.png"],
     "tasks": {
         "build": {
             "dependsOn": ["^build"],
