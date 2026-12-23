@@ -187,7 +187,7 @@ export async function startProviderSignIn(request: Request, response: Response, 
         oauthScope: provider.scope,
     });
     if (typeof authUri !== "string" || typeof sessionId !== "string") throw badRequest("The provider isn't set up.");
-    // create() fails if the state was used before.
+    // create() fails if the state was used before (gRPC 6, ALREADY_EXISTS).
     await flows()
         .doc(state)
         .create({
@@ -195,6 +195,9 @@ export async function startProviderSignIn(request: Request, response: Response, 
             sessionId,
             status: "pending",
             expiresAt: Timestamp.fromMillis(Date.now() + FLOW_LIFETIME_MS),
+        })
+        .catch((error: { code?: number }) => {
+            throw error.code === 6 ? badRequest("This sign-in link was already used. Start again.") : error;
         });
     // SameSite=None: Apple posts the callback from its own site.
     response.setHeader(
