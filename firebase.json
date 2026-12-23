@@ -50,7 +50,7 @@
             "source": "apps/api",
             "codebase": "api",
             "runtime": "nodejs24",
-            "predeploy": ["pnpm --filter @extra-domain-filters/api build"],
+            "predeploy": ["pnpm --dir apps/api build"],
             "ignore": ["node_modules", "src", "tsconfig.json", ".env.local", ".secret.local"]
         }
     ],
