@@ -55,7 +55,7 @@ For Edge and Opera, `pnpm dev:edge` and `pnpm dev:opera` build into `.output/edg
 `apps/api` is one Firebase Function, which the extension calls at its own run.app address (not through Hosting, so rate limits can trust the caller's address). The extension never talks to Firebase itself: the API holds the Identity Toolkit key, and Firestore's rules deny every client. [Authentication setup](docs/authentication.md) lists its protections.
 
 - `pnpm emulators` builds the API and starts the Auth, Firestore and Functions emulators. Set `VITE_API_URL` in `.env` (see `.env.example`) and restart `pnpm dev` to point the extension at them.
-- `pnpm --filter @extra-domain-filters/api smoke`, with the emulators running, checks every endpoint and protection.
+- `pnpm test:api` starts the emulators, checks every endpoint and protection, and stops them. With `pnpm emulators` already running, use `pnpm --filter @extra-domain-filters/api smoke`. The emulators need Java 21 or later, and `IDENTITY_API_KEY=anything` in `apps/api/.secret.local`.
 - `pnpm deploy:api` deploys the function and the Firestore rules. The key comes from Secret Manager: set it once with `npx firebase-tools functions:secrets:set IDENTITY_API_KEY`.
 
 Google, Apple and Facebook sign-in open a tab at `/auth/start`; the provider returns to `/auth/callback`, and the extension picks the session up when the tab reaches `/auth/done`. [Authentication setup](docs/authentication.md) has the console steps.
@@ -63,6 +63,8 @@ Google, Apple and Facebook sign-in open a tab at `/auth/start`; the provider ret
 ## Checks
 
 `pnpm check:all` runs the type check, oxlint (with a browser-support check against `.browserslistrc`), stylelint, Prettier and knip (unused files, exports and dependencies). Commits run lint-staged through husky, which fixes and formats the staged files. `pnpm fix:all` does the same for the whole repo.
+
+`pnpm test` runs the unit tests for the matching and sync rules (`apps/extension/tests`). A change to either needs a test: a wrong match hides a home from someone.
 
 After a build, `pnpm check:css` in `apps/extension` checks the built CSS against `.browserslistrc`, and `pnpm lint:firefox` runs the Firefox Add-ons linter. CI runs all of these on each pull request, and the PR title check wants a title like `fix(extension): keep the bin beside the logo`.
 

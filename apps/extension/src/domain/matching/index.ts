@@ -20,7 +20,8 @@ const PREFERENCES = [
     {
         id: "pool",
         label: "Pool",
-        pattern: /pool|swimming|jacuzzi|hot.{0,10}tub/i,
+        // Not "Liverpool" or "Blackpool".
+        pattern: /\bpool|swimming|jacuzzi|hot.{0,10}tub/i,
     },
     {
         id: "spa",
@@ -82,6 +83,15 @@ export function couldHaveFromId(id: string): CouldHaveOption | undefined {
 }
 
 /**
+ * Finds any of the phrases, ignoring case, from a word start: "unit" finds "units" but not
+ * "community".
+ */
+function phrasePattern(phrases: readonly string[]): RegExp {
+    const body = phrases.map(phrase => phrase.replace(REGEX_SPECIAL, "\\$&").replace(/\s+/g, "\\s+")).join("|");
+    return new RegExp(`(?<!\\w)(?:${body})`, "i");
+}
+
+/**
  * A typed could-have matches its phrase case-insensitively from a word start, so "pool"
  * won't match "whirlpool". "Ocean view / sea view" matches either phrase.
  */
@@ -92,8 +102,7 @@ function phraseRule(option: CouldHaveOption): PreferenceRule {
         .split("/")
         .map(part => part.trim())
         .filter(Boolean);
-    const body = phrases.map(phrase => phrase.replace(REGEX_SPECIAL, "\\$&").replace(/\s+/g, "\\s+")).join("|");
-    const rule = { id: option.id, label: option.label, pattern: new RegExp(`(?<!\\w)(?:${body})`, "i") };
+    const rule = { id: option.id, label: option.label, pattern: phrasePattern(phrases) };
     phraseRules.set(option.id, rule);
     return rule;
 }
@@ -159,7 +168,18 @@ export interface ListingMatchPolicy {
     isFilteredListingRevealed?(url: string): boolean;
 }
 
-const STRATA_PATTERN = /(?:strata|body corporate|owners corporation)[^\d]{0,80}\$?\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/i;
+const AMOUNT = String.raw`(\d+(?:,\d{3})*(?:\.\d{1,2})?)`;
+// "per quarter", "a year", "pq", "p.a.", "/q", "pcm": the first letter says which.
+const PERIOD = String.raw`\s*(?:(?:per|an?|\/)?\s*(quarter|qtr|year|annum|annual|month|week)|(?:p[./]?|\/)\s*([qaymwc]))`;
+// An amount needs a dollar sign or a period: "Strata Plan 82345" is a plan number, not a fee.
+const STRATA_PATTERN = new RegExp(
+    String.raw`(?<!\bno\s+)(?:strata|body corporate|owners corporation)[^$]{0,80}?` +
+        String.raw`(?:\$\s*${AMOUNT}(?:${PERIOD})?|\b${AMOUNT}${PERIOD})`,
+    "i",
+);
+const PERIODS_PER_QUARTER: Record<string, number> = { a: 1 / 4, c: 3, m: 3, q: 1, w: 13, y: 1 / 4 };
+/** More than this a quarter is the sale price ("Low strata! Offers over $850,000"), not a fee. */
+const STRATA_PLAUSIBLE_MAX = 25_000;
 
 function hasUrl(entry: BlacklistEntry, url: string): boolean {
     return normalizeListingUrl(entry.url) === normalizeListingUrl(url);
@@ -218,27 +238,21 @@ export function getBlacklistListing(entry: BlacklistEntry): ListingSnapshot {
 }
 
 function findKeyword(text: string, keywords: readonly string[]): string | undefined {
-    const normalizedText = text.toLowerCase();
-
-    return keywords
-        .find(keyword => {
-            const normalizedKeyword = keyword.trim().toLowerCase();
-
-            return normalizedKeyword !== "" && normalizedText.includes(normalizedKeyword);
-        })
-        ?.trim();
+    return keywords.map(keyword => keyword.trim()).find(keyword => keyword && phrasePattern([keyword]).test(text));
 }
 
-/** The listing's strata fee when it is above the user's maximum. */
+/** The listing's strata fee a quarter, when it is above the user's maximum. */
 function strataOverMax(text: string, maximum: number): number | undefined {
     if (maximum >= STRATA_MAX) return undefined;
 
     const match = text.match(STRATA_PATTERN);
     if (!match) return undefined;
 
-    const amount = Number(match[1].replaceAll(",", ""));
+    const [, dollars, longPeriod, shortPeriod, plain, plainLongPeriod, plainShortPeriod] = match;
+    const period = longPeriod ?? shortPeriod ?? plainLongPeriod ?? plainShortPeriod ?? "q";
+    const amount = Number((dollars ?? plain).replaceAll(",", "")) * PERIODS_PER_QUARTER[period[0].toLowerCase()];
 
-    return Number.isFinite(amount) && amount > maximum ? amount : undefined;
+    return amount > maximum && amount <= STRATA_PLAUSIBLE_MAX ? amount : undefined;
 }
 
 /**
@@ -351,7 +365,7 @@ export function matchListing(
         strata === undefined
             ? undefined
             : `Strata ${formatDollars(strata)} a quarter, over your ${formatDollars(filters.strataMaxDollars)} limit`,
-        excludedTypeReason(listing, filters.excludePropertyKeywords),
+        filters.enabled.propertyTypes ? excludedTypeReason(listing, filters.excludePropertyKeywords) : undefined,
         excludesCouldHaveMismatch ? "Has none of your could-haves" : undefined,
     ].filter((reason): reason is string => typeof reason === "string" && reason !== "");
     const filterMatched = filterReasons.length > 0;

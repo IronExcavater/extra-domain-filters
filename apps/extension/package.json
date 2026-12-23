@@ -17,6 +17,7 @@
         "zip:all": "wxt zip && wxt zip -b edge && wxt zip -b firefox && wxt zip -b opera && wxt zip -b safari && pnpm zip:sources",
         "zip:sources": "node scripts/zip-sources.mjs",
         "typecheck": "tsc --noEmit",
+        "test": "vitest run",
         "postinstall": "wxt prepare",
         "lint:firefox": "web-ext lint --source-dir .output/firefox-mv3",
         "check:css": "node scripts/check-css.mjs"
@@ -35,6 +36,7 @@
         "postcss": "^8.5.34",
         "typescript": "^6.0.3",
         "vite": "^8.4.2",
+        "vitest": "^5.1.2",
         "web-ext": "^10.9.0",
         "wxt": "^0.21.5"
     }

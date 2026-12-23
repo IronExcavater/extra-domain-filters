@@ -27,8 +27,30 @@ jobs:
             - name: Typecheck, lint, stylelint and knip
               run: pnpm check:all
 
+            - name: Unit tests
+              run: pnpm test
+
             - name: Build the website
               run: pnpm build:hosting
+
+    api:
+        name: API
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            - uses: ./.github/actions/setup
+
+            - uses: actions/setup-java@v5
+              with:
+                  distribution: temurin
+                  java-version: 21
+
+            # The emulator accepts any key.
+            - name: Smoke test against the emulators
+              run: |
+                  echo "IDENTITY_API_KEY=emulator" > apps/api/.secret.local
+                  pnpm test:api
 
     extension:
         name: Extension (${{ matrix.browser }})
@@ -111,7 +133,7 @@ jobs:
     release:
         name: Release
         if: startsWith(github.ref, 'refs/tags/v')
-        needs: [check, extension, safari]
+        needs: [check, api, extension, safari]
         runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions:

@@ -16,6 +16,8 @@
         "deploy:hosting": "pnpm build:hosting && firebase deploy --only hosting",
         "prepare": "husky",
         "typecheck": "turbo run typecheck",
+        "test": "turbo run test",
+        "test:api": "pnpm --filter @extra-domain-filters/api build && firebase emulators:exec --only auth,firestore,functions \"pnpm --filter @extra-domain-filters/api smoke\"",
         "lint": "oxlint apps packages *.config.js",
         "lint:fix": "oxlint apps packages *.config.js --fix",
         "stylelint": "stylelint \"apps/**/*.css\" \"packages/**/*.css\" --allow-empty-input",
