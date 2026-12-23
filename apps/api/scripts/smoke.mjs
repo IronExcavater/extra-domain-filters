@@ -183,7 +183,7 @@ for (let attempt = 0; attempt < 20; attempt++) {
 }
 await call("POST", "/auth/sign-in", { body: { email, password: "correct horse" }, expect: 429, headers: spoofed() });
 // That address is limited, not the account: another address signs in fine
-const { data: again } = await call("POST", "/auth/sign-in", {
+let { data: again } = await call("POST", "/auth/sign-in", {
     body: { email, password: "correct horse" },
     headers: ip,
 });
@@ -216,9 +216,28 @@ await call("POST", "/auth/sign-in", {
 });
 await call("GET", "/account", { token: again.idToken, headers: { Origin: "chrome-extension://abcdefghijklmnop" } });
 
+// Emailed links open our own page: looking at it changes nothing, sending the form does, once
+const OOB = "http://127.0.0.1:9099/emulator/v1/projects/extra-domain-filters/oobCodes";
+const { oobCodes } = await (await fetch(OOB, { headers: { Authorization: "Bearer owner" } })).json();
+const oobCode = type => oobCodes.findLast(one => one.email === email && one.requestType === type).oobCode;
+const verify = { mode: "verifyEmail", oobCode: oobCode("VERIFY_EMAIL") };
+assert.match((await call("GET", `/auth/action?${new URLSearchParams(verify)}`)).data, /Verify email/);
+assert.equal((await call("GET", "/account", { token: again.idToken })).data.profile.emailVerified, false);
+// Browsers send "Origin: null" from this page, because of its no-referrer policy
+await call("POST", "/auth/action", { body: verify, headers: { ...ip, Origin: "null" } });
+assert.equal((await call("GET", "/account", { token: again.idToken })).data.profile.emailVerified, true);
+await call("GET", "/auth/action?mode=resetPassword&oobCode=%22%3E%3Cscript%3E", { expect: 400 });
+await call("GET", "/auth/action?mode=constructor&oobCode=abcdefghijkl", { expect: 400 });
+const reset = { mode: "resetPassword", oobCode: oobCode("PASSWORD_RESET") };
+await call("POST", "/auth/action", { body: { ...reset, password: "short" }, expect: 400, headers: ip });
+await call("POST", "/auth/action", { body: { ...reset, password: "a new password" }, headers: ip });
+await call("POST", "/auth/action", { body: { ...reset, password: "another one" }, expect: 400, headers: ip });
+await call("POST", "/auth/sign-in", { body: { email, password: "correct horse" }, expect: 401, headers: ip });
+({ data: again } = await call("POST", "/auth/sign-in", { body: { email, password: "a new password" }, headers: ip }));
+
 // Deleting the account removes it, its synced data and its share links
 await call("DELETE", "/account", { token: again.idToken, expect: 204 });
 await call("GET", `/shares/${share.id}`, { expect: 404 });
-await call("POST", "/auth/sign-in", { body: { email, password: "correct horse" }, expect: 401, headers: ip });
+await call("POST", "/auth/sign-in", { body: { email, password: "a new password" }, expect: 401, headers: ip });
 
 console.log("API smoke test passed.");

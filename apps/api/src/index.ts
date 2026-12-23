@@ -19,7 +19,7 @@ const PUBLIC_API_URL = defineString("PUBLIC_API_URL", {
     default: "https://api-545632371936.australia-southeast1.run.app",
 });
 
-const BROWSER_PAGES = /^\/auth\/(start|callback|done)$/;
+const BROWSER_PAGES = /^\/auth\/(start|callback|done|action)$/;
 const EXTENSION_ORIGIN = /^(chrome-extension|moz-extension|safari-web-extension):\/\/[\w.-]+$/;
 
 type Handler = (request: Request, response: Response, params: string[]) => Promise<unknown>;
@@ -38,6 +38,8 @@ const ROUTES: Array<[string, RegExp, Handler]> = [
     ["GET", /^\/auth\/callback$/, (request, response) => auth.finishProviderSignIn(request, response, key(), url())],
     ["POST", /^\/auth\/callback$/, (request, response) => auth.finishProviderSignIn(request, response, key(), url())],
     ["GET", /^\/auth\/done$/, async (request, response) => auth.donePage(request, response)],
+    ["GET", /^\/auth\/action$/, (request, response) => auth.emailAction(request, response, key())],
+    ["POST", /^\/auth\/action$/, (request, response) => auth.emailAction(request, response, key())],
     ["POST", /^\/auth\/exchange$/, request => auth.exchangeProviderSignIn(request)],
     ["GET", /^\/account$/, request => auth.account(request)],
     ["DELETE", /^\/account$/, request => auth.deleteAccount(request)],

@@ -276,17 +276,88 @@ export function donePage(request: Request, response: Response): void {
     const message = error
         ? (DONE_ERRORS[error] ?? "The provider sign-in didn't complete. Close this tab and try again.")
         : "You're signed in to Extra Domain Filters. This tab closes by itself.";
-    response.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'");
-    response.setHeader("Referrer-Policy", "no-referrer");
+    page(response, error ? "Sign-in didn't finish" : "Signed in", `<p>${message}</p>`);
+}
+
+/** A small page of ours. `body` is HTML: only pass text from this file or checked values. */
+function page(response: Response, title: string, body: string, status = 200): void {
+    response.setHeader(
+        "Content-Security-Policy",
+        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    );
     response
-        .status(200)
+        .status(status)
         .type("html")
         .send(
             `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">` +
-                `<title>Extra Domain Filters</title>` +
-                `<body style="font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.5rem;color:#1d2a1d">` +
-                `<h1 style="font-size:1.4rem">${error ? "Sign-in didn't finish" : "Signed in"}</h1><p>${message}</p></body></html>`,
+                `<title>${title} - Extra Domain Filters</title><style>${PAGE_STYLE}</style>` +
+                `<main><h1>${title}</h1>${body}</main></html>`,
         );
+}
+
+const PAGE_STYLE =
+    ":root{color-scheme:light dark}" +
+    "body{font:16px/1.5 system-ui,sans-serif;margin:0;color:light-dark(#1d2a1d,#e8efe8);background:light-dark(#fff,#151b15)}" +
+    "main{max-width:26rem;margin:15vh auto;padding:0 1.5rem}h1{font-size:1.4rem}label{display:block;font-weight:600}" +
+    "input,button{box-sizing:border-box;width:100%;min-height:2.75rem;font:inherit;border-radius:.5rem}" +
+    "#hint{margin:0 0 1.25rem}input{margin:.35rem 0 .35rem;padding:0 .75rem;border:1px solid #7a867a;background:transparent;color:inherit}" +
+    "button{border:0;background:#1f7a34;color:#fff;font-weight:600;cursor:pointer}" +
+    ":focus-visible{outline:3px solid #5aa86c;outline-offset:2px}[role=alert]{color:light-dark(#b3261e,#ffb4ab)}";
+
+// The links in Firebase's emails open here (Firebase Console > Authentication > Templates >
+// Customize action URL). Firebase's own page would need a public API key.
+const OOB_CODE = /^[\w-]{10,512}$/;
+const EMAIL_ACTIONS: Record<string, { title: string; form: string; done: string }> = {
+    resetPassword: {
+        title: "Choose a new password",
+        form:
+            `<label for="password">New password</label><input id="password" name="password" type="password"` +
+            ` autocomplete="new-password" minlength="8" maxlength="4096" required aria-describedby="hint">` +
+            `<p id="hint">Use at least 8 characters.</p><button>Save password</button>`,
+        done: "Your password is changed. Log in from the extension with the new one.",
+    },
+    // A button, not on load: mail scanners open links and would use the code up.
+    verifyEmail: {
+        title: "Verify your email",
+        form: "<button>Verify email</button>",
+        done: "Your email is verified. You can close this tab.",
+    },
+    recoverEmail: {
+        title: "Restore your old email",
+        form: "<p>This puts back the email your account used before.</p><button>Restore email</button>",
+        done: "Your old email is back. If you didn't change it, reset your password too.",
+    },
+};
+
+/** GET shows the form for an emailed link; POST does what it says. */
+export async function emailAction(request: Request, response: Response, key: string): Promise<void> {
+    const source = (request.method === "POST" ? request.body : request.query) as Record<string, unknown> | undefined;
+    const mode = String(source?.mode);
+    const code = String(source?.oobCode);
+    const action = Object.hasOwn(EMAIL_ACTIONS, mode) ? EMAIL_ACTIONS[mode] : undefined;
+    if (!action || !OOB_CODE.test(code)) {
+        return page(response, "This link is broken", "<p>Open it again from the email, or ask for a new one.</p>", 400);
+    }
+    const form = (error = "") =>
+        `${error && `<p role="alert">${error}</p>`}<form method="post" action="?">` +
+        `<input type="hidden" name="mode" value="${mode}"><input type="hidden" name="oobCode" value="${code}">` +
+        `${action.form}</form>`;
+    if (request.method !== "POST") return page(response, action.title, form());
+
+    try {
+        await rateLimit(`email-action:${clientIp(request)}`, 20, 10 * 60_000);
+        if (mode === "resetPassword") {
+            const newPassword = readString(source, "password", 4096);
+            if (newPassword.length < 8) throw badRequest("Choose a stronger password with at least 8 characters.");
+            await identity(key, "resetPassword", { oobCode: code, newPassword });
+        } else {
+            await identity(key, "update", { oobCode: code });
+        }
+    } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        return page(response, action.title, form(error.message), error.status);
+    }
+    page(response, "Done", `<p>${action.done}</p>`);
 }
 
 function matches(hash: unknown, value: string): boolean {

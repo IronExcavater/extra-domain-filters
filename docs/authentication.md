@@ -82,6 +82,7 @@ The emulator reads its key from `apps/api/.secret.local` (a placeholder; the Aut
 2. Under **Authentication > Settings**, set a password policy of at least eight characters and turn on **Email enumeration protection**.
 3. Under **Authentication > Settings > Authorized domains**, add `api-545632371936.australia-southeast1.run.app`: provider sign-in returns there.
 4. Customize the verification and password-reset emails under **Authentication > Templates**. Sign-up sends the verification email.
+5. On the same page choose **Customize action URL** and enter `https://api-545632371936.australia-southeast1.run.app/auth/action`. The API serves the pages those emails link to. Firebase's own page needs a public API key that can call Identity Toolkit, and this project has none, so its links fail with "Permission denied". If the console answers "An error occurred when updating action URL" (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`), Google has locked email customization on the project.
 
 ## Provider redirect URI
 

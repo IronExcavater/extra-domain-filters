@@ -28,6 +28,8 @@ const MESSAGES: Record<string, [status: number, message: string]> = {
     USER_DISABLED: [403, "This account has been disabled."],
     TOO_MANY_ATTEMPTS_TRY_LATER: [429, "Too many attempts. Wait a moment, then try again."],
     OPERATION_NOT_ALLOWED: [403, "This sign-in method isn't enabled yet."],
+    EXPIRED_OOB_CODE: [400, "This link has expired. Ask for a new one from the extension."],
+    INVALID_OOB_CODE: [400, "This link was already used or has expired. Ask for a new one from the extension."],
     TOKEN_EXPIRED: [401, "Your session expired. Log in again."],
     INVALID_REFRESH_TOKEN: [401, "Your session expired. Log in again."],
     USER_NOT_FOUND: [401, "Your session expired. Log in again."],
