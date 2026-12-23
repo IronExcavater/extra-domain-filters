@@ -54,7 +54,7 @@ function ticks(items: readonly string[]): string {
  */
 const HERO_TABS = [
     {
-        label: "My Searches",
+        label: "My searches",
         left: 50.8,
         width: 14.4,
         shot: "saved-searches",

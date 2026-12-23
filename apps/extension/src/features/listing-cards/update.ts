@@ -90,8 +90,8 @@ export async function updateListingCards(
     // Descriptions are only needed by text filters; skip background fetches otherwise.
     const needsDetail =
         getSelectedPreferences(settings.filters).length > 0 ||
-        settings.filters.excludeKeywords.length > 0 ||
-        settings.filters.strataMaxDollars < STRATA_MAX;
+        (settings.filters.enabled.excludeKeywords && settings.filters.excludeKeywords.length > 0) ||
+        (settings.filters.enabled.strataFees && settings.filters.strataMaxDollars < STRATA_MAX);
     if (settings.filters.enrichListingDetails && needsDetail) {
         requestListingEnrichment([
             ...cards.map(({ snapshot }) => snapshot),

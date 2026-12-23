@@ -132,16 +132,30 @@ describe("excluded property types", () => {
         expect(reasons("", excludeApartments, { propertyType: "House" })).toEqual([]);
     });
 
-    it("stops when the setting is off", () => {
-        const enabled = { couldHaves: true, excludeKeywords: true, propertyTypes: false, strataFees: true };
-        expect(reasons("", { ...excludeApartments, enabled }, { propertyType: "Apartment" })).toEqual([]);
-    });
-
     it("catches a wrong tag from the description, but not an address or an extra", () => {
         const house = { propertyType: "House" };
         expect(reasons("A 2 bedroom apartment", excludeApartments, house)).toHaveLength(1);
         expect(reasons("Unit 3, Smith Street", excludeApartments, house)).toEqual([]);
         expect(reasons("3 bedroom house plus a 2 bedroom unit", excludeApartments, house)).toEqual([]);
+    });
+});
+
+describe("a filter that is switched off", () => {
+    it("hides nothing, whatever it is set to", () => {
+        const gym = createCouldHave("gym")!;
+        const filters = {
+            excludeKeywords: ["studio"],
+            strataMaxDollars: 500,
+            excludePropertyKeywords: ["apartment / unit / flat"],
+            couldHaveOptions: [gym],
+            couldHaveRuleIds: [gym.id],
+            excludeWhenNoCouldHaveMatch: true,
+        };
+        const text = "A studio. Strata $900 per quarter";
+        const apartment = { propertyType: "Apartment" };
+        expect(reasons(text, filters, apartment)).toHaveLength(4);
+        const enabled = { couldHaves: false, excludeKeywords: false, propertyTypes: false, strataFees: false };
+        expect(reasons(text, { ...filters, enabled }, apartment)).toEqual([]);
     });
 });
 

@@ -64,8 +64,8 @@ export const features: readonly Feature[] = [
         title: "Sync",
         summary: "The same setup on every browser",
         shot: "sign-in",
-        alt: "The extension's sign-in page, with Google, Apple, Facebook and email",
-        bullets: ["Optional: it all works without an account", "Google, Apple, Facebook or email"],
+        alt: "The extension's sign-in page, with Google, Apple and email",
+        bullets: ["Optional: it all works without an account", "Google, Apple or email"],
     },
 ];
 
@@ -202,11 +202,11 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 questions: [
                     {
                         question: "What does signing in do?",
-                        answer: "It keeps your filters, blacklist and saved searches the same on every browser you use. Sign in with Google, Apple, Facebook or email.",
+                        answer: "It keeps your filters, blacklist and saved searches the same on every browser you use. Sign in with Google, Apple or email.",
                     },
                     {
                         question: "Why did sign-in open a new tab?",
-                        answer: "On Chrome, sign-in finishes in the popup. Other browsers finish it in a sign-in tab, which closes by itself.",
+                        answer: "Google and Apple ask you to sign in on their own page. The tab closes by itself when you're done.",
                     },
                     {
                         question: "Where is my data kept?",
@@ -251,6 +251,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                     "The extension stores settings, saved searches, blacklist records, sync/device metadata and queued telemetry locally in Chrome extension storage. Saved searches can include search URLs, filter parameters, titles, alert preferences and timestamps. Blacklist records can include listing URLs and timestamps.",
                     "If you sign in and enable sync, the extension stores your settings, saved-search records and blacklist records in Firebase Firestore under your Firebase user ID. If you create a shared search link, its search parameters, owner identifier, creation time and expiry are stored so that the link can be opened.",
                     "Sign-in, sign-up and password-reset requests pass through our server. To limit abuse, it keeps a keyed one-way hash of your IP address (for IPv6, of your network block) and, for password resets, of your email address, with a request count. It deletes these once the limit window (up to an hour) has passed, usually within a day, and never stores the address itself.",
+                    "We send verification and password-reset emails through an email provider, which handles your email address to deliver them.",
                     "If usage analytics or diagnostics are enabled in the extension, we may process an installation/device identifier and the configured event data. We do not ask you to send passwords, recovery codes or OAuth tokens to us by email.",
                 ],
             },

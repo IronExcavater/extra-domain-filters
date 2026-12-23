@@ -450,10 +450,19 @@
     width: 20px;
 }
 
+.edf-filters-card-actions {
+    margin-left: auto;
+}
+
 .edf-filters-card-body {
     display: grid;
     gap: 12px;
     margin-top: 12px;
+    transition: opacity 150ms ease;
+}
+
+.edf-filters-card [inert] {
+    opacity: 0.45;
 }
 
 .edf-filters-text-action {

@@ -109,7 +109,10 @@ const SUPPORT_GROUPS: readonly SupportGroup[] = [
     },
 ];
 
-function createToggle(definition: SettingDefinition, settings: Settings): HTMLLabelElement {
+export function createToggle(
+    definition: Omit<SettingDefinition, "description" | "kind">,
+    settings: Settings,
+): HTMLLabelElement {
     const toggle = document.createElement("label");
     const control = document.createElement("div");
     const input = document.createElement("input");

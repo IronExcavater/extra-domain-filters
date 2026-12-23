@@ -125,6 +125,7 @@ export function parseCustomPreferences(text: string): CouldHaveOption[] {
 
 /** Every could-have the user has ticked. */
 export function getSelectedPreferences(filters: FilterSettings): PreferenceRule[] {
+    if (!filters.enabled.couldHaves) return [];
     const selected = new Set(filters.couldHaveRuleIds);
     return filters.couldHaveOptions.filter(option => selected.has(option.id)).map(getCouldHaveRule);
 }
@@ -355,8 +356,8 @@ export function matchListing(
     const excludesCouldHaveMismatch =
         filters.excludeWhenNoCouldHaveMatch && selectedPreferences.length > 0 && matchedPreferences.length === 0;
     const blacklistedProfile = findBlacklistedProfile(blacklist, listing);
-    const keyword = findKeyword(text, filters.excludeKeywords);
-    const strata = strataOverMax(text, filters.strataMaxDollars);
+    const keyword = filters.enabled.excludeKeywords ? findKeyword(text, filters.excludeKeywords) : undefined;
+    const strata = filters.enabled.strataFees ? strataOverMax(text, filters.strataMaxDollars) : undefined;
     // Each reason reads on its own, as a summary chip or after "Filtered:" on a hidden card.
     const filterReasons = [
         blacklistedProfile &&

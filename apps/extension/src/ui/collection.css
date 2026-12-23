@@ -50,7 +50,7 @@
     margin-bottom: 18px;
 }
 
-.edf-collection-toolbar:empty {
+.edf-collection-toolbar:is(:empty, [hidden]) {
     display: none;
 }
 

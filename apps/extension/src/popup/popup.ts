@@ -193,7 +193,7 @@ onStorageChange("domainSession", async () => {
     const previous = data.domainSession.status;
     data = { ...data, domainSession: await getDomainSession() };
     navigation.update({ activeView, data });
-    // Only the signed-out notice in My Searches depends on it.
+    // Only the signed-out notice in My searches depends on it.
     if (activeView === "saved-searches" && previous !== data.domainSession.status) void render(false);
 });
 window.addEventListener("focus", () => refreshDomainSavedSearches());

@@ -322,7 +322,7 @@
         filters: {
             title: "Filters <em>Domain doesn't have</em>",
             text: "Pick your could-haves, exclude keywords, cap strata fees and hide property types. Changes apply straight away.",
-            callouts: [["could-haves", "Tick extras, or add your own", 920, 470, true], ["strata", "Strata caps and keyword filters", 60, 735]],
+            callouts: [["could-haves", "Tick extras, or add your own", 940, 612, true], ["strata", "Strata caps and keyword filters", 60, 735]],
         },
         blacklist: {
             title: "Hide it once, and <em>it stays hidden</em>",
@@ -332,12 +332,12 @@
         "sign-in": {
             title: "Your setup, <em>on every browser</em>",
             text: "Sign in to sync your filters, blacklist and saved searches wherever you search.",
-            callouts: [["sync", "Synced across your browsers", 920, 330], ["person", "Google, Apple, Facebook or email", 860, 610]],
+            callouts: [["sync", "Synced across your browsers", 920, 330], ["person", "Google, Apple or email", 860, 610]],
         },
     };
     const params = new URLSearchParams(location.search);
     const tile = params.get("tile");
-    const icon = '<img class="brand-icon" src="../../packages/assets/icons/brand/icon.png" alt="">';
+    const icon = '<img class="brand-icon" src="../../packages/assets/icons/brand/icon.svg" alt="">';
     const popup = (name, className = "") => `<div class="popup ${className}"><img src="raw/${name}.png" alt=""></div>`;
     const ICON_PATHS = {
         bell: "search/bell", "could-haves": "filters/could-haves", hide: "actions/hide", person: "account/person",

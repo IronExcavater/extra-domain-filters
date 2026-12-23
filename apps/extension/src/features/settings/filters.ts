@@ -1,5 +1,5 @@
 import { STRATA_MAX } from "../../domain/matching";
-import { createSettingRow, createSettingsSection } from "./view";
+import { createSettingRow, createSettingsSection, createToggle } from "./view";
 import { onStorageChange } from "../../platform/storage";
 import {
     addCouldHave,
@@ -9,6 +9,7 @@ import {
     resetCouldHaves,
     setCouldHaveSelected,
     updateSettings,
+    type FilterSettings,
     type Settings,
 } from "../../state/settings";
 import { createSvgIcon, type IconRenderer } from "../../ui/elements";
@@ -35,16 +36,21 @@ function formatStrata(value: number): string {
         : `Up to ${value.toLocaleString("en-AU", { currency: "AUD", maximumFractionDigits: 0, style: "currency" })} a quarter`;
 }
 
+interface FilterCard {
+    actions: HTMLElement;
+    card: HTMLElement;
+    body: HTMLElement;
+    /** Off: the filter's own switch still works, the rest is dimmed and can't be used. */
+    setEnabled(enabled: boolean): void;
+}
+
 function createCard(
+    filter: keyof FilterSettings["enabled"],
     title: string,
     description: string,
     icon: IconRenderer,
-    level: "h2" | "h3",
-): {
-    actions: HTMLElement;
-    body: HTMLElement;
-    card: HTMLElement;
-} {
+    { level, settings }: { level: "h2" | "h3"; settings: Settings },
+): FilterCard {
     const card = document.createElement("section");
     const head = document.createElement("div");
     const heading = document.createElement(level);
@@ -60,9 +66,22 @@ function createCard(
     copy.className = "edf-settings-section-description";
     copy.textContent = description;
     body.className = "edf-filters-card-body";
-    head.append(heading, actions);
+    const toggle = createToggle(
+        {
+            title: `Use ${title.toLowerCase()}`,
+            read: current => current.filters.enabled[filter],
+            write: enabled => ({ filters: { enabled: { [filter]: enabled } } }),
+        },
+        settings,
+    );
+    const setEnabled = (enabled: boolean): void => {
+        body.inert = !enabled;
+        actions.inert = !enabled;
+    };
+    toggle.addEventListener("change", event => setEnabled((event.target as HTMLInputElement).checked));
+    head.append(heading, actions, toggle);
     card.append(head, copy, body);
-    return { actions, body, card };
+    return { actions, body, card, setEnabled };
 }
 
 /** A text field with an Add button; Enter adds too. */
@@ -166,10 +185,11 @@ export function createFiltersView(options: FiltersViewOptions): HTMLElement {
 
     // Could-haves
     const couldHaves = createCard(
+        "couldHaves",
         "Could-haves",
         "Tick the extras you'd like. Listings that mention one are tagged on their photo and get a gold pin on the map.",
         replaceWithCouldHavesFilterIcon,
-        level,
+        { level, settings },
     );
     const couldHaveChips = document.createElement("div");
     const reset = document.createElement("button");
@@ -192,10 +212,11 @@ export function createFiltersView(options: FiltersViewOptions): HTMLElement {
 
     // Exclude keywords
     const keywords = createCard(
+        "excludeKeywords",
         "Exclude keywords",
         "Listings whose description mentions any of these are hidden.",
         replaceWithExcludeKeywordsFilterIcon,
-        level,
+        { level, settings },
     );
     const keywordChips = document.createElement("div");
     keywordChips.className = "edf-filters-chips";
@@ -209,10 +230,11 @@ export function createFiltersView(options: FiltersViewOptions): HTMLElement {
 
     // Strata
     const strata = createCard(
+        "strataFees",
         "Strata fees",
         "Hide listings whose quarterly strata or body corporate fee is above your maximum.",
         replaceWithStrataFilterIcon,
-        level,
+        { level, settings },
     );
     const strataValue = document.createElement("output");
     const strataInput = document.createElement("input");
@@ -238,10 +260,11 @@ export function createFiltersView(options: FiltersViewOptions): HTMLElement {
 
     // Property types
     const types = createCard(
+        "propertyTypes",
         "Property types",
         "Types you untick in Domain's property type filter are hidden, along with listings described as one. Remove a type to show it again.",
         replaceWithExcludeKeywordsFilterIcon,
-        level,
+        { level, settings },
     );
     const typeChips = document.createElement("div");
     typeChips.className = "edf-filters-chips";
@@ -249,6 +272,10 @@ export function createFiltersView(options: FiltersViewOptions): HTMLElement {
 
     const render = (): void => {
         const { filters } = settings;
+        couldHaves.setEnabled(filters.enabled.couldHaves);
+        keywords.setEnabled(filters.enabled.excludeKeywords);
+        strata.setEnabled(filters.enabled.strataFees);
+        types.setEnabled(filters.enabled.propertyTypes);
         const selected = new Set(filters.couldHaveRuleIds);
         couldHaveChips.replaceChildren(
             ...filters.couldHaveOptions.map(option =>

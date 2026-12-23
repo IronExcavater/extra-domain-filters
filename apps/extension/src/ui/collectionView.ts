@@ -63,6 +63,8 @@ export function createCollectionFrame(options: CollectionFrameOptions = {}): Col
             empty.replaceChildren(...(emptyState ? [emptyState] : []));
             empty.hidden = !emptyState;
             cards.hidden = Boolean(emptyState);
+            // Nothing to select or sort.
+            toolbar.hidden = Boolean(emptyState);
         },
         setTabs: tabs => tabsSlot.replaceChildren(...(tabs ? [tabs] : [])),
         setToolbar: nodes => toolbar.replaceChildren(...nodes),

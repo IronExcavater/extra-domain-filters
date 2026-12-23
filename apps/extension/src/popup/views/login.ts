@@ -5,7 +5,7 @@ import {
     loginWithProvider,
     requestPasswordReset,
 } from "../../domain/account/client";
-import type { AccountProvider, AccountState } from "../../domain/account/model";
+import { CAPABILITIES, type AccountProvider, type AccountState } from "../../domain/account/model";
 import { createSvgIcon } from "../../ui/elements";
 import {
     PROVIDER_ICONS,
@@ -460,9 +460,10 @@ export function createLoginView(options: LoginViewOptions): HTMLElement {
         }
     });
 
-    // Providers show whenever sync is configured, even if the account state was slow to load.
+    // Without waiting for the account state, which can be slow to load.
+    const capabilities = options.account?.capabilities ?? CAPABILITIES;
     for (const [provider, label] of PROVIDERS) {
-        if (options.account && !options.account.capabilities[provider]) continue;
+        if (!capabilities[provider]) continue;
         const button = document.createElement("button");
         const mark = document.createElement("span");
         button.className = "edf-login-provider";

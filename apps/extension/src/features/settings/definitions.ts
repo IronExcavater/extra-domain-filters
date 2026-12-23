@@ -34,7 +34,7 @@ export interface SettingsSection {
 
 /**
  * Settings, grouped compactly: General (the master switch and every on-page feature), the
- * filter-panel options (shown on the Filters page), cross-device sync (inside the Account
+ * listing details (shown on the Filters page), cross-device sync (inside the Account
  * card) and privacy (whose card also holds the maintenance actions).
  */
 export const SETTINGS_SECTIONS: SettingsSection[] = [
@@ -88,36 +88,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     },
     {
         id: "filters",
-        title: "On Domain",
+        title: "Listing details",
         settings: [
-            {
-                kind: "toggle",
-                title: "Could-haves",
-                description: "Show your could-haves in Domain's filter panel.",
-                read: settings => settings.filters.enabled.couldHaves,
-                write: (couldHaves: boolean) => ({ filters: { enabled: { couldHaves } } }),
-            },
-            {
-                kind: "toggle",
-                title: "Exclude keywords",
-                description: "Show the exclude keywords field in Domain's filter panel.",
-                read: settings => settings.filters.enabled.excludeKeywords,
-                write: (excludeKeywords: boolean) => ({ filters: { enabled: { excludeKeywords } } }),
-            },
-            {
-                kind: "toggle",
-                title: "Strata fees",
-                description: "Show the maximum strata fee slider in Domain's filter panel.",
-                read: settings => settings.filters.enabled.strataFees,
-                write: (strataFees: boolean) => ({ filters: { enabled: { strataFees } } }),
-            },
-            {
-                kind: "toggle",
-                title: "Property type exclusions",
-                description: "Hide listings of the types you untick, including ones described as that type.",
-                read: settings => settings.filters.enabled.propertyTypes,
-                write: (propertyTypes: boolean) => ({ filters: { enabled: { propertyTypes } } }),
-            },
             {
                 kind: "toggle",
                 title: "Read listing details",

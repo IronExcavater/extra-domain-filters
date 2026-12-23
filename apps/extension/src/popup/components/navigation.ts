@@ -38,7 +38,7 @@ interface NavigationOptions {
 }
 
 const NAV_ITEMS = [
-    { label: "My Searches", view: "saved-searches" },
+    { label: "My searches", view: "saved-searches" },
     { label: "Filters", view: "filters" },
     { label: "Blacklist", view: "blacklist" },
 ] satisfies Array<{ label: string; view: PopupView }>;

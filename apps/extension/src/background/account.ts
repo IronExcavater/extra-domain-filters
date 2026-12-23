@@ -1,9 +1,6 @@
-import type { AccountProvider, AccountState } from "../domain/account/model";
+import { CAPABILITIES, type AccountProvider, type AccountState } from "../domain/account/model";
 import { api, ApiError, getSession, publicApi, saveSession, type AccountSession } from "../infrastructure/api/client";
 import { signInWithProvider } from "./providerSignIn";
-
-// Every method works in every browser: email through the API, providers through a tab.
-const CAPABILITIES: AccountState["capabilities"] = { apple: true, emailPassword: true, facebook: true, google: true };
 
 function toState(session: AccountSession | undefined): AccountState {
     return session

@@ -86,7 +86,7 @@ After a build, `pnpm check:css` in `apps/extension` checks the built CSS against
 | `raw/*.png`                  | 1520×1200 | The popup captured at 2× (760×600 popup)                                                            |
 | `web/*.webp`                 | 1520×1200 | Lighter copies the website uses; `filters-more` is the Filters page scrolled to keywords and strata |
 
-The store icon is `packages/assets/icons/brand/icon.png` (128×128).
+The icon is `packages/assets/icons/brand/icon.svg`, everywhere. For a store that asks for a 128×128 PNG, use `apps/extension/.output/chrome-mv3/icons/128.png` from a build.
 
 To make new ones:
 
