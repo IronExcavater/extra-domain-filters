@@ -4,7 +4,7 @@
     border-radius: 6px;
     box-shadow: var(--edf-shadow-popover);
     color: #fff;
-    font-family: "F37 Bolton", Helvetica, Arial, sans-serif;
+    font-family: inherit;
     font-size: 12px;
     line-height: 16px;
     max-width: 240px;

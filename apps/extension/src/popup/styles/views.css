@@ -103,9 +103,6 @@
     transition:
         background-color 150ms ease,
         color 150ms ease;
-
-    /* Optical: line up with the wordmark's "Extra Filters" text, which sits below its box's middle. */
-    translate: 0 3px;
     width: 36px;
 }
 

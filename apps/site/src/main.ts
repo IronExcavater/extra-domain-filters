@@ -57,7 +57,7 @@ function navigation(route: SiteRoute): string {
         <header class="site-header">
             <div class="site-shell site-header-inner">
                 <a class="site-brand" href="/" aria-label="Extra Domain Filters home">
-                    <img class="site-wordmark" src="/icons/brand/wordmark.svg" alt="Extra Domain Filters" width="230" height="28">
+                    <img class="site-wordmark" src="/icons/brand/wordmark.svg" alt="Extra Domain Filters" width="215" height="28">
                 </a>
                 <button class="site-menu-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" aria-label="Menu">
                     <span class="site-menu-toggle-icon" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -84,7 +84,7 @@ function footer(): string {
             <div class="site-shell">
                 <div class="site-footer-top">
                     <div class="site-footer-brand">
-                        <img src="/icons/brand/wordmark.svg" alt="Extra Domain Filters" width="190" height="23">
+                        <img src="/icons/brand/wordmark.svg" alt="Extra Domain Filters" width="177" height="23">
                         <p>Extra filters, a blacklist and better saved searches for house hunting on domain.com.au.</p>
                     </div>
                     <nav class="site-footer-nav" aria-label="Site pages">

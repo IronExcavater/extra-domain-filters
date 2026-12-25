@@ -94,7 +94,6 @@ export default defineConfig({
             "https://auth.domain.com.au/*",
             `${new URL(apiUrl(mode)).origin}/*`,
         ],
-        web_accessible_resources: [{ resources: ["fonts/F37Bolton-VF.ttf"], matches: DOMAIN_MATCH_PATTERNS }],
         ...(browserManifests[browser] ?? chromium),
     }),
     vite: ({ mode }) => ({

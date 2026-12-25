@@ -1,6 +1,6 @@
 .edf-toast-tray {
     bottom: 24px;
-    font-family: "F37 Bolton", Helvetica, Arial, sans-serif;
+    font-family: inherit;
     display: flex;
     flex-direction: column;
     left: 24px;

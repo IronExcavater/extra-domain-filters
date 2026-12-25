@@ -31,7 +31,7 @@ body {
     background: rgb(253 252 251);
     color: var(--edf-color-heading);
     display: grid;
-    font-family: "F37 Bolton", Helvetica, Arial, sans-serif;
+    font-family: "Hanken Grotesk", Helvetica, Arial, sans-serif;
     grid-template-rows: 60px minmax(0, 1fr);
     height: 100%;
     overflow: hidden;

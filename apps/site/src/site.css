@@ -3,10 +3,10 @@
 
 @font-face {
     font-display: swap;
-    font-family: "F37 Bolton";
+    font-family: "Hanken Grotesk";
     font-style: normal;
     font-weight: 100 900;
-    src: url("/fonts/F37Bolton-VF.ttf") format("truetype");
+    src: url("/fonts/HankenGrotesk-VF.woff2") format("woff2");
 }
 
 /* Pages cross-fade into each other; the header and the bars under the current link carry over. */
@@ -49,7 +49,7 @@ html {
 body {
     background: var(--site-surface);
     color: var(--site-heading);
-    font-family: "F37 Bolton", Helvetica, Arial, sans-serif;
+    font-family: "Hanken Grotesk", Helvetica, Arial, sans-serif;
     margin: 0;
     min-width: 320px;
     overflow-x: hidden;
