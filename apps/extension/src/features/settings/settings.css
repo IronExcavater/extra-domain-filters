@@ -15,7 +15,7 @@
     --edf-settings-text: #3c475b;
 
     color: var(--edf-settings-text);
-    font-family: inherit;
+    font-family: var(--type-body-family, inherit);
 }
 
 .edf-settings-panel {

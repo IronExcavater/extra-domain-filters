@@ -1,6 +1,6 @@
 .edf-toast-tray {
     bottom: 24px;
-    font-family: inherit;
+    font-family: var(--type-body-family, inherit);
     display: flex;
     flex-direction: column;
     left: 24px;
