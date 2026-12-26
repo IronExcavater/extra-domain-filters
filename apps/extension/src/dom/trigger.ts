@@ -10,14 +10,10 @@ export function bindLazyTrigger(
     let observer: MutationObserver | undefined;
 
     const findClickedSelector = (target: EventTarget | null): string | undefined =>
-        selectors.find(selector =>
-            target instanceof Element && Boolean(target.closest(selector))
-        );
+        selectors.find(selector => target instanceof Element && Boolean(target.closest(selector)));
 
     const findTarget = (): Element | undefined =>
-        [...document.querySelectorAll(targetSelector)].find(element =>
-            element.getClientRects().length > 0
-        );
+        [...document.querySelectorAll(targetSelector)].find(element => element.getClientRects().length > 0);
 
     const waitForTarget = (): void => {
         if (frame !== undefined || observer) return;
@@ -46,11 +42,15 @@ export function bindLazyTrigger(
         observer?.disconnect();
     });
 
-    document.addEventListener('click', event => {
-        const selector = findClickedSelector(event.target);
-        if (!selector) return;
+    document.addEventListener(
+        "click",
+        event => {
+            const selector = findClickedSelector(event.target);
+            if (!selector) return;
 
-        context.logger.info('Trigger clicked', selector);
-        waitForTarget();
-    }, { signal: context.signal, capture: true });
+            context.logger.info("Trigger clicked", selector);
+            waitForTarget();
+        },
+        { signal: context.signal, capture: true },
+    );
 }

@@ -13,14 +13,24 @@ export interface TooltipOptions {
 const EDGE_GAP = 8;
 const TOOLTIP_GAP = 8;
 const TOOLTIP_HANDLES = new WeakMap<HTMLElement, InternalTooltipHandle>();
+let activeTooltip: { hide(): void; target: HTMLElement } | undefined;
 
 interface InternalTooltipHandle extends TooltipHandle {
     setPlacement(placement: NonNullable<TooltipOptions["placement"]>): void;
 }
 
+/** Hides a control's tooltip if it's showing (its menu just opened over it). */
+export function hideTooltip(target: HTMLElement): void {
+    if (activeTooltip?.target === target) activeTooltip.hide();
+}
+
+/** No tooltip on a disabled or busy control, or one whose menu is open (it would cover it). */
 function isUnavailable(target: HTMLElement): boolean {
-    return (target instanceof HTMLButtonElement && target.disabled)
-        || target.getAttribute("aria-busy") === "true";
+    return (
+        (target instanceof HTMLButtonElement && target.disabled) ||
+        target.getAttribute("aria-busy") === "true" ||
+        target.getAttribute("aria-expanded") === "true"
+    );
 }
 
 function setDescription(target: HTMLElement, id: string, original: string | null): void {
@@ -30,10 +40,12 @@ function setDescription(target: HTMLElement, id: string, original: string | null
 }
 
 function restoreDescription(target: HTMLElement, id: string, original: string | null): void {
-    const ids = (target.getAttribute("aria-describedby") ?? "")
-        .split(/\s+/)
-        .filter(value => value && value !== id);
-    if (original) original.split(/\s+/).filter(Boolean).forEach(value => ids.push(value));
+    const ids = (target.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(value => value && value !== id);
+    if (original)
+        original
+            .split(/\s+/)
+            .filter(Boolean)
+            .forEach(value => ids.push(value));
     const unique = [...new Set(ids)];
     if (unique.length > 0) target.setAttribute("aria-describedby", unique.join(" "));
     else target.removeAttribute("aria-describedby");
@@ -50,30 +62,37 @@ function placeTooltip(
     const bottomCandidate = targetRect.bottom + TOOLTIP_GAP;
     const topFits = topCandidate >= EDGE_GAP;
     const bottomFits = bottomCandidate + tooltipRect.height <= window.innerHeight - EDGE_GAP;
-    const placement = requested === "top"
-        ? (topFits || !bottomFits ? "top" : "bottom")
-        : requested === "bottom"
-            ? (bottomFits || !topFits ? "bottom" : "top")
-            : topFits ? "top" : "bottom";
+    const placement =
+        requested === "top"
+            ? topFits || !bottomFits
+                ? "top"
+                : "bottom"
+            : requested === "bottom"
+              ? bottomFits || !topFits
+                  ? "bottom"
+                  : "top"
+              : topFits
+                ? "top"
+                : "bottom";
     const desiredTop = placement === "top" ? topCandidate : bottomCandidate;
     const desiredLeft = targetRect.left + (targetRect.width - tooltipRect.width) / 2;
 
     tooltip.dataset.placement = placement;
-    tooltip.style.left = `${Math.min(
-        window.innerWidth - tooltipRect.width - EDGE_GAP,
-        Math.max(EDGE_GAP, desiredLeft),
-    )}px`;
+    const left = Math.min(window.innerWidth - tooltipRect.width - EDGE_GAP, Math.max(EDGE_GAP, desiredLeft));
+    const arrowLeft = Math.min(
+        tooltipRect.width - EDGE_GAP,
+        Math.max(EDGE_GAP, targetRect.left + targetRect.width / 2 - left),
+    );
+
+    tooltip.style.left = `${left}px`;
     tooltip.style.top = `${Math.min(
         window.innerHeight - tooltipRect.height - EDGE_GAP,
         Math.max(EDGE_GAP, desiredTop),
     )}px`;
+    tooltip.style.setProperty("--edf-tooltip-arrow-left", `${arrowLeft}px`);
 }
 
-export function attachTooltip(
-    target: HTMLElement,
-    initialText: string,
-    options: TooltipOptions = {},
-): TooltipHandle {
+export function attachTooltip(target: HTMLElement, initialText: string, options: TooltipOptions = {}): TooltipHandle {
     const existing = TOOLTIP_HANDLES.get(target);
     if (existing) {
         existing.setText(initialText);
@@ -93,10 +112,13 @@ export function attachTooltip(
     const hide = (): void => {
         tooltip?.remove();
         tooltip = undefined;
+        if (activeTooltip?.target === target) activeTooltip = undefined;
         restoreDescription(target, id, originalDescribedBy);
     };
     const show = (): void => {
         if (destroyed || tooltip || !text || isUnavailable(target)) return;
+
+        if (activeTooltip?.target !== target) activeTooltip?.hide();
 
         tooltip = markOwned(document.createElement("div"), "tooltip");
         tooltip.className = "edf-tooltip";
@@ -104,6 +126,7 @@ export function attachTooltip(
         tooltip.role = "tooltip";
         tooltip.textContent = text;
         document.body.append(tooltip);
+        activeTooltip = { hide, target };
         setDescription(target, id, originalDescribedBy);
         placeTooltip(target, tooltip, placement);
     };
@@ -158,4 +181,9 @@ export function attachTooltip(
 
 export function setTooltipText(target: HTMLElement, text: string): void {
     attachTooltip(target, text).setText(text);
+}
+
+export function removeTooltip(target: HTMLElement): void {
+    TOOLTIP_HANDLES.get(target)?.destroy();
+    target.removeAttribute("title");
 }

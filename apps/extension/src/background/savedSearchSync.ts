@@ -6,15 +6,8 @@ import {
     setSavedSearches,
     type SavedSearch,
 } from "../domain/searches/savedSearches";
-import {
-    getDeviceId,
-    nextLogicalClock,
-    observeLogicalClocks,
-} from "../domain/sync/device";
-import {
-    isDeleted,
-    type SyncRecord,
-} from "../domain/sync/merge";
+import { getDeviceId, nextLogicalClock, observeLogicalClocks } from "../domain/sync/device";
+import { isDeleted, type SyncRecord } from "../domain/sync/merge";
 import {
     createEmptySyncRecordState,
     mergeSyncRecordMaps,
@@ -22,11 +15,8 @@ import {
     normalizeSyncRecordState,
     type SyncRecordState,
 } from "../domain/sync/records";
-import { getFirebaseServices } from "../infrastructure/firebase/client";
-import {
-    readSyncCollection,
-    writeSyncCollection,
-} from "../infrastructure/firebase/syncCollection";
+import { isSignedIn, onSignedIn } from "../infrastructure/api/client";
+import { readSyncCollection, writeSyncCollection } from "../infrastructure/api/sync";
 import { createLogger } from "../platform/logging";
 import { createStorageRepository } from "../platform/repository";
 import { onStorageChange } from "../platform/storage";
@@ -46,20 +36,22 @@ let ignoredSearches = "";
 const syncQueue = new PQueue({ concurrency: 1 });
 
 function fingerprint(searches: readonly SavedSearch[]): string {
-    return JSON.stringify([...searches]
-        .sort((first, second) => first.id.localeCompare(second.id))
-        .map(search => ({ ...search })));
+    return JSON.stringify(
+        [...searches].sort((first, second) => first.id.localeCompare(second.id)).map(search => ({ ...search })),
+    );
 }
 
-function seedRecords(
-    searches: readonly SavedSearch[],
-    deviceId: string,
-): Record<string, SyncRecord<SavedSearch>> {
-    return Object.fromEntries(searches.map(search => [search.id, {
-        id: search.id,
-        updated: { counter: 0, deviceId, timestamp: search.updatedAt },
-        value: search,
-    }]));
+function seedRecords(searches: readonly SavedSearch[], deviceId: string): Record<string, SyncRecord<SavedSearch>> {
+    return Object.fromEntries(
+        searches.map(search => [
+            search.id,
+            {
+                id: search.id,
+                updated: { counter: 0, deviceId, timestamp: search.updatedAt },
+                value: search,
+            },
+        ]),
+    );
 }
 
 function normalizeRecord(value: unknown): SyncRecord<SavedSearch> | undefined {
@@ -67,18 +59,13 @@ function normalizeRecord(value: unknown): SyncRecord<SavedSearch> | undefined {
     return record && record.id === record.value.id ? record : undefined;
 }
 
-async function recordLocalChange(
-    next: readonly SavedSearch[],
-    previous: readonly SavedSearch[],
-): Promise<void> {
+async function recordLocalChange(next: readonly SavedSearch[], previous: readonly SavedSearch[]): Promise<void> {
     const deviceId = await getDeviceId();
     const nextById = new Map(next.map(search => [search.id, search]));
     const previousById = new Map(previous.map(search => [search.id, search]));
 
     await syncRepository.update(async state => {
-        const records = Object.keys(state.records).length > 0
-            ? { ...state.records }
-            : seedRecords(previous, deviceId);
+        const records = Object.keys(state.records).length > 0 ? { ...state.records } : seedRecords(previous, deviceId);
         const ids = new Set([...previousById.keys(), ...nextById.keys()]);
         for (const id of ids) {
             const prior = previousById.get(id);
@@ -97,9 +84,7 @@ async function recordLocalChange(
 }
 
 async function synchronize(): Promise<void> {
-    const services = await getFirebaseServices();
-    const user = services?.auth.currentUser;
-    if (!services || !user || !(await getSettings()).sync.enabled) return;
+    if (!(await isSignedIn()) || !(await getSettings()).sync.enabled) return;
 
     const current = await getSavedSearches();
     const deviceId = await getDeviceId();
@@ -108,14 +93,10 @@ async function synchronize(): Promise<void> {
         local = { records: seedRecords(current, deviceId) };
     }
 
-    const remote = await readSyncCollection(
-        services.firestore,
-        ["users", user.uid, "savedSearches"],
-        normalizeRecord,
+    const remote = await readSyncCollection("savedSearches", normalizeRecord);
+    await observeLogicalClocks(
+        Object.values(remote).flatMap(record => (record.deleted ? [record.updated, record.deleted] : [record.updated])),
     );
-    await observeLogicalClocks(Object.values(remote).flatMap(record =>
-        record.deleted ? [record.updated, record.deleted] : [record.updated]
-    ));
 
     const merged = mergeSyncRecordMaps(local.records, remote);
     const resolved = Object.values(merged)
@@ -127,15 +108,11 @@ async function synchronize(): Promise<void> {
         await setSavedSearches(resolved);
     }
 
-    await writeSyncCollection(
-        services.firestore,
-        ["users", user.uid, "savedSearches"],
-        merged,
-    );
+    await writeSyncCollection("savedSearches", merged);
     await syncRepository.set({ records: merged, lastSyncedAt: Date.now() });
 }
 
-export function requestSavedSearchSync(): Promise<void> {
+function requestSavedSearchSync(): Promise<void> {
     return syncQueue.add(() => synchronize());
 }
 
@@ -151,10 +128,5 @@ export function startSavedSearchSync(): void {
             .catch(error => logger.warn("Saved search sync failed", error));
     });
 
-    void getFirebaseServices().then(services => {
-        if (!services) return;
-        services.auth.onAuthStateChanged(user => {
-            if (user) void requestSavedSearchSync();
-        });
-    });
+    onSignedIn(() => void requestSavedSearchSync());
 }

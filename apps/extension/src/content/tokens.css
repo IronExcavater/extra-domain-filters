@@ -7,14 +7,13 @@
     --edf-color-surface: #fff;
     --edf-color-surface-muted: #f7f7f5;
     --edf-color-icon: #867a70;
-    --edf-color-green: #008a08;
-    --edf-color-green-hover: #006d00;
+    --edf-color-green: #0ea800;
+    --edf-color-green-hover: #087f00;
     --edf-color-green-tint: #f7fcf1;
     --edf-color-danger: #dc2626;
     --edf-color-danger-hover: #b91c1c;
-    --edf-color-focus: rgb(0 138 8 / 24%);
     --edf-color-overlay: rgb(19 18 18 / 12%);
-    --edf-radius-control: 8px;
+    --edf-radius-control: 12px;
     --edf-radius-card: 3px;
     --edf-radius-dialog: 12px;
     --edf-space-1: 4px;
@@ -25,14 +24,36 @@
     --edf-control-height-sm: 36px;
     --edf-control-height-md: 40px;
     --edf-control-height-lg: 44px;
-    --edf-focus-ring: 0 0 0 3px var(--edf-color-focus);
     --edf-motion-fast: 150ms;
     --edf-motion-base: 220ms;
     --edf-shadow-card: 0 1px 3px 0 #d0d3d9;
     --edf-shadow-popover: 0 12px 32px rgb(19 18 18 / 18%), 0 2px 8px rgb(19 18 18 / 10%);
-    --edf-color-blacklist-inactive: rgb(100 100 99);
-    --edf-color-shortlist-hover: rgb(255 204 0);
-    --edf-color-shortlist-inactive: rgb(100 100 99 / 30%);
+
+    /* One "selected" look for every component: green text, a light green tint (menus,
+     * dropdowns, chips) or a green line (tabs), and a heavier weight. */
+    --edf-selected-color: #087f00;
+    --edf-selected-surface: #eef7e9;
+    --edf-selected-border: #0ea800;
+    --edf-selected-line-color: #0ea800;
+    --edf-selected-line: 3px;
+    --edf-selected-weight: 700;
+    --edf-hover-surface: #f7f7f5;
+
+    /* Domain 2026 accent-four states used by its shortlist controls. */
+    --edf-color-shortlist-hover: #ffe976;
+    --edf-color-shortlist-selected: #fc0;
+    --edf-color-shortlist-active-hover: #ffa200;
+    --edf-color-shortlist-inactive: #626a78;
+}
+
+/* Focus: the browser's own ring (its focus colour, not the text's; Firefox takes plain auto),
+ * as on Domain's own controls, for everything the extension adds
+ * to Domain (marked owned) and everything in its popup. Components don't draw their own. */
+[data-extra-domain-filters-owner]:focus-visible,
+[data-extra-domain-filters-owner] :focus-visible,
+.edf-settings-popup :focus-visible {
+    outline: auto 1px;
+    outline: -webkit-focus-ring-color auto 1px;
 }
 
 .edf-theme-2026 {

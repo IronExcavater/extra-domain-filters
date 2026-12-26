@@ -1,9 +1,7 @@
 import { Property } from "../../../state/property";
 
-export function createTextProperty(
-    input: HTMLInputElement,
-): Property<'string'> {
-    return Property.from('string', {
+export function createTextProperty(input: HTMLInputElement): Property<"string"> {
+    return Property.from("string", {
         get: () => input.value,
 
         set: value => {
@@ -13,8 +11,8 @@ export function createTextProperty(
         observe: notify => {
             const handleChange = () => void notify(input.value);
 
-            input.addEventListener('change', handleChange);
-            return () => input.removeEventListener('change', handleChange);
+            input.addEventListener("change", handleChange);
+            return () => input.removeEventListener("change", handleChange);
         },
     });
 }

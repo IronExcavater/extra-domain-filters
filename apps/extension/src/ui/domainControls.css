@@ -35,9 +35,8 @@
         box-shadow var(--edf-motion-fast) ease;
 }
 
-.edf-ui-button:focus-visible {
-    box-shadow: var(--edf-focus-ring);
-    outline: 0;
+.edf-ui-button[hidden] {
+    display: none;
 }
 
 .edf-ui-button:disabled,
@@ -93,6 +92,86 @@
     width: 20px;
 }
 
+/* stylelint-disable no-descending-specificity -- The contextual blacklist primitive intentionally overrides generic icon controls. */
+
+/* Domain uses distinct shortlist primitives in cards, carousels and listing toolbars. This
+ * base only resets the native button; each appearance owns its geometry in its context CSS. */
+.edf-blacklist-action {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    box-sizing: border-box;
+    cursor: pointer;
+    font: inherit;
+    margin: 0;
+    padding: 0;
+    position: relative;
+    text-align: inherit;
+}
+
+.edf-blacklist-action:disabled,
+.edf-blacklist-action[aria-busy="true"] {
+    cursor: default;
+    opacity: 0.58;
+}
+
+.edf-blacklist-action:is(.edf-blacklist-action-card, .edf-blacklist-action-shortlist) {
+    background: none;
+    border-radius: 0;
+    color: inherit;
+    display: inline-block;
+    line-height: normal;
+    width: 24px;
+    z-index: 3;
+}
+
+.edf-blacklist-action-card {
+    height: 27.5139px;
+    padding-top: 3.5139px;
+}
+
+.edf-blacklist-action-shortlist {
+    height: 25.9861px;
+    padding-top: 1.9861px;
+}
+
+.edf-blacklist-action:is(.edf-blacklist-action-card, .edf-blacklist-action-shortlist):focus-visible {
+    outline: auto 1px;
+    outline: -webkit-focus-ring-color auto 1px;
+    outline-offset: 0;
+}
+
+.edf-blacklist-action:is(.edf-blacklist-action-card, .edf-blacklist-action-shortlist):hover:not(:disabled) svg {
+    background: transparent;
+    color: var(--color-accent-four-trim-default, #ffe976);
+}
+
+.edf-blacklist-action:is(.edf-blacklist-action-card, .edf-blacklist-action-shortlist)[data-active="true"] svg {
+    background: transparent;
+    color: #fc0;
+}
+
+.edf-blacklist-action:is(.edf-blacklist-action-card, .edf-blacklist-action-shortlist)[data-active="true"]:hover:not(
+        :disabled
+    )
+    svg {
+    background: transparent;
+    color: #ffa200;
+}
+
+.edf-blacklist-action:is(.edf-blacklist-action-card, .edf-blacklist-action-shortlist) svg {
+    color: var(--color-neutral-medium-default, #626a78);
+    display: block;
+    fill: currentcolor;
+    height: 24px;
+    pointer-events: none;
+    transition:
+        color 200ms ease-in-out,
+        fill 200ms ease-in-out;
+    width: 24px;
+}
+/* stylelint-enable no-descending-specificity */
+
 .edf-domain-button {
     cursor: pointer;
     padding: 8px 16px;
@@ -107,7 +186,10 @@
     opacity: 0.65;
 }
 
+/* Selection controls (ui/selection.ts): Select all first, then the actions for a selection.
+ * They unfold and fold with WAAPI; labels roll inside the clipped button. */
 .edf-selection-action {
+    align-items: center;
     appearance: none;
     background: var(--edf-color-surface);
     border: 0.8px solid var(--edf-color-border);
@@ -115,16 +197,38 @@
     box-sizing: border-box;
     color: var(--edf-color-text);
     cursor: pointer;
+    display: inline-flex;
+    flex-shrink: 0;
     font: inherit;
     font-size: 16px;
-    font-weight: 700;
-    min-height: 40px;
+    gap: 10px;
     line-height: 22px;
+    min-height: 40px;
+    overflow: hidden;
     padding: 8px 16px;
+    position: relative;
     transition:
         background-color 150ms ease,
         border-color 150ms ease,
         color 150ms ease;
+    white-space: nowrap;
+}
+
+.edf-selection-action[hidden] {
+    display: none;
+}
+
+.edf-selection-action[data-edf-selection-visible="false"] {
+    pointer-events: none;
+}
+
+.edf-selection-action-label {
+    display: block;
+}
+
+.edf-selection-action-label[data-leaving] {
+    pointer-events: none;
+    position: absolute;
 }
 
 .edf-selection-action:disabled {
@@ -171,6 +275,7 @@
     color: var(--edf-color-text);
 }
 
+/* stylelint-disable-next-line no-descending-specificity -- Shared icons follow the more specific blacklist primitive above. */
 .edf-icon-button svg {
     height: 20px;
     width: 20px;
@@ -192,8 +297,8 @@
 .edf-selection-checkbox input {
     appearance: none;
     background: var(--edf-color-surface);
-    border: 1px solid #d0d3d9;
-    border-radius: 2px;
+    border: 0.8px solid #d0d3d9;
+    border-radius: 3px;
     cursor: pointer;
     display: block;
     height: 18px;
@@ -210,13 +315,11 @@
 
 .edf-selection-checkbox input:hover {
     border-color: var(--edf-color-green);
-    box-shadow: 0 0 0 2px rgb(14 168 0 / 16%);
+    box-shadow: 0 0 0 1.5px rgb(14 168 0 / 16%);
 }
 
 .edf-selection-checkbox input:focus-visible {
     border-color: var(--edf-color-green);
-    box-shadow: 0 0 0 2px rgb(14 168 0 / 24%);
-    outline: 0;
 }
 
 .edf-selection-checkbox input:checked {
@@ -229,9 +332,6 @@
     align-items: center;
     color: #fff;
     display: flex;
-    font-family: Arial, sans-serif;
-    font-size: 12px;
-    font-weight: 700;
     height: 100%;
     left: 50%;
     line-height: 1;
@@ -246,7 +346,94 @@
     z-index: 2;
 }
 
+.edf-selection-checkbox-icon {
+    display: block;
+    height: 16px;
+    width: 16px;
+}
+
 label.edf-selection-checkbox[data-checked="true"] .edf-selection-checkbox-indicator,
 .edf-selection-checkbox input:checked + .edf-selection-checkbox-indicator {
     opacity: 1;
+}
+
+/* Domain's rheostat (filter panel and the popup's Filters page): 3px grey track, 4px green progress, 28px white thumb. */
+.edf-filter-range {
+    --edf-range-green: var(--color-interactive-base-default, #008a08);
+
+    appearance: none;
+    background: transparent;
+    cursor: ew-resize;
+    display: block;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+.edf-filter-range::-webkit-slider-runnable-track {
+    background:
+        linear-gradient(var(--edf-range-green) 0 0) 0 0 / var(--edf-range-progress, 100%) 4px no-repeat,
+        linear-gradient(#e6e9ed 0 0) 0 0 / 100% 3px no-repeat;
+    border-radius: 0;
+    height: 4px;
+}
+
+.edf-filter-range::-moz-range-track {
+    background: #e6e9ed;
+    border-radius: 0;
+    height: 3px;
+}
+
+.edf-filter-range::-moz-range-progress {
+    background: var(--edf-range-green);
+    border-radius: 0;
+    height: 4px;
+}
+
+.edf-filter-range::-webkit-slider-thumb {
+    appearance: none;
+    background: #fff;
+    border: 0;
+    border-radius: 50%;
+    box-shadow:
+        rgb(30 41 61 / 20%) 0 1px 2px,
+        rgb(30 41 61 / 10%) 0 2px 3px,
+        rgb(208 211 217) 0 1px 1px inset;
+    height: 28px;
+    margin-top: -12px;
+    transition: box-shadow 0.2s ease-out;
+    width: 28px;
+}
+
+.edf-filter-range::-moz-range-thumb {
+    background: #fff;
+    border: 0;
+    border-radius: 50%;
+    box-shadow:
+        rgb(30 41 61 / 20%) 0 1px 2px,
+        rgb(30 41 61 / 10%) 0 2px 3px,
+        rgb(208 211 217) 0 1px 1px inset;
+    box-sizing: border-box;
+    height: 28px;
+    transition: box-shadow 0.2s ease-out;
+    width: 28px;
+}
+
+.edf-filter-range:is(:hover, :focus-visible)::-webkit-slider-thumb {
+    box-shadow:
+        rgb(30 41 61 / 15%) 0 3px 6px,
+        rgb(30 41 61 / 15%) 0 2px 3px,
+        rgb(208 211 217) 0 1px 1px inset;
+}
+
+.edf-filter-range:is(:hover, :focus-visible)::-moz-range-thumb {
+    box-shadow:
+        rgb(30 41 61 / 15%) 0 3px 6px,
+        rgb(30 41 61 / 15%) 0 2px 3px,
+        rgb(208 211 217) 0 1px 1px inset;
+}
+
+.edf-filter-range:focus-visible {
+    outline: 0;
 }

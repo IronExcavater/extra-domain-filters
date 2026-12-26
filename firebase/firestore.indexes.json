@@ -1,17 +1,35 @@
 {
-  "indexes": [],
-  "fieldOverrides": [
-    {
-      "collectionGroup": "sharedSearches",
-      "fieldPath": "expiresAt",
-      "indexes": [],
-      "ttl": true
-    },
-    {
-      "collectionGroup": "telemetry",
-      "fieldPath": "expiresAt",
-      "indexes": [],
-      "ttl": true
-    }
-  ]
+    "indexes": [],
+    "fieldOverrides": [
+        {
+            "collectionGroup": "authFlows",
+            "fieldPath": "expiresAt",
+            "indexes": [],
+            "ttl": true
+        },
+        {
+            "collectionGroup": "locks",
+            "fieldPath": "expiresAt",
+            "indexes": [],
+            "ttl": true
+        },
+        {
+            "collectionGroup": "rateLimits",
+            "fieldPath": "expiresAt",
+            "indexes": [],
+            "ttl": true
+        },
+        {
+            "collectionGroup": "sharedSearches",
+            "fieldPath": "expiresAt",
+            "indexes": [],
+            "ttl": true
+        },
+        {
+            "collectionGroup": "telemetry",
+            "fieldPath": "expiresAt",
+            "indexes": [],
+            "ttl": true
+        }
+    ]
 }

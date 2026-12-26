@@ -1,6 +1,6 @@
 export type AccountProvider = "apple" | "facebook" | "google";
 
-export interface AccountCapabilities {
+interface AccountCapabilities {
     apple: boolean;
     emailPassword: boolean;
     facebook: boolean;
@@ -23,10 +23,7 @@ export interface AccountState {
     status: "signed-in" | "signed-out" | "unavailable";
 }
 
-export type ProviderTransport = "chrome-identity" | "federated-bridge";
-
-export const ACCOUNT_PROVIDER_TRANSPORTS = {
-    apple: "federated-bridge",
-    facebook: "federated-bridge",
-    google: "chrome-identity",
-} as const satisfies Record<AccountProvider, ProviderTransport>;
+// Every method works in every browser: email through the API, providers through a tab.
+// Facebook only lets the app's own team sign in until Meta has verified a business for it
+// (docs/authentication.md). Turn it on here once the app is published there.
+export const CAPABILITIES: AccountCapabilities = { apple: true, emailPassword: true, facebook: false, google: true };
