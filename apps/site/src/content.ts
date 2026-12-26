@@ -104,7 +104,7 @@ export interface LegalPage {
     title: string;
 }
 
-export const EFFECTIVE_DATE = "12 August 2026";
+export const EFFECTIVE_DATE = "23 December 2026";
 
 export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = {
     "/support/": {
