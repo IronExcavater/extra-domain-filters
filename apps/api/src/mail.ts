@@ -52,6 +52,7 @@ async function send(mode: keyof typeof EMAILS, to: string, { apiUrl, smtpUrl }: 
     // Nobody can flood one person from many addresses. Counted by the stored address, which every
     // spelling of it leads to, and first, so a flood doesn't use up everyone's daily emails.
     await rateLimit(`mail:${mode}:${to}`, 3, HOUR);
+    await rateLimit(`mail-day:${mode}:${to}`, 10, DAY);
     // Free mail accounts stop at around 500 a day, and going over can get one suspended. Counted
     // apart, so a flood of sign-ups can't use up the password resets.
     await rateLimit(`mail:${mode}`, email.dailyLimit, DAY);

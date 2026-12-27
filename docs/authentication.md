@@ -35,10 +35,10 @@ The emulator reads its secrets from `apps/api/.secret.local` (placeholders; the 
 
     | What             | Limit                                                                               |
     | ---------------- | ----------------------------------------------------------------------------------- |
-    | Sign-up          | 5 an hour per address, 300 an hour overall                                          |
-    | Emails           | 3 of each kind an hour per inbox; 250 resets and 150 verifications a day |
+    | Sign-up          | 5 an hour and 10 a day per address, 300 an hour overall                              |
+    | Emails           | 3 of each kind an hour and 10 a day per inbox; 250 resets and 150 verifications a day |
     | Sign-in          | 20 every 10 minutes per address, plus Identity Toolkit's own brute-force protection |
-    | Password reset   | 5 an hour per address, 300 an hour overall                     |
+    | Password reset   | 5 a day per address, 300 an hour overall                     |
     | Provider sign-in | 10 an hour per address, 100 an hour overall (Identity Toolkit allows 120)           |
     | Sync writes      | 600 an hour per account and collection                                              |
     | Share links      | 30 an hour per account                                                              |

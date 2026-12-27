@@ -71,6 +71,7 @@ export async function signUp(request: Request, key: string, mail: MailSettings) 
     if (password.length < 8) throw badRequest("Choose a stronger password with at least 8 characters.");
     const displayName = (request.body as { displayName?: unknown }).displayName;
     await rateLimit(`sign-up:${clientIp(request)}`, 5, HOUR);
+    await rateLimit(`sign-up-day:${clientIp(request)}`, 10, 24 * HOUR);
     // Each sign-up sends an email; a cap for everyone bounds abuse that rotates addresses.
     await rateLimit("sign-up", 300, HOUR);
 
@@ -104,7 +105,8 @@ export async function signIn(request: Request, key: string) {
 
 export async function resetPassword(request: Request, mail: MailSettings): Promise<void> {
     const email = readString(request.body, "email", 254).trim();
-    await rateLimit(`reset:${clientIp(request)}`, 5, HOUR);
+    // Under the daily limits per inbox and overall (mail.ts), so one address can't use up either.
+    await rateLimit(`reset-day:${clientIp(request)}`, 5, 24 * HOUR);
     await rateLimit("reset", 300, HOUR);
     const user = await getAuth()
         .getUserByEmail(email)
