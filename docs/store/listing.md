@@ -8,9 +8,9 @@ The text and answers for each store. Upload the matching `extra-domain-filters-<
 | Summary        | Extra filters, a blacklist and better saved searches for house hunting on domain.com.au.     |
 | Category       | Shopping (Firefox: Shopping; Opera: Shopping; App Store: Lifestyle)                          |
 | Language       | English                                                                                      |
-| Website        | https://extra-domain-filters.web.app/                                                        |
-| Support        | https://extra-domain-filters.web.app/support/                                                |
-| Privacy policy | https://extra-domain-filters.web.app/privacy/                                                |
+| Website        | https://extradomainfilters.com/                                                        |
+| Support        | https://extradomainfilters.com/support/                                                |
+| Privacy policy | https://extradomainfilters.com/privacy/                                                |
 | Screenshots    | `screenshot-1` to `screenshot-4`, in order                                                   |
 | Promo images   | `promo-small-440x280.png`, `promo-marquee-1400x560.png`                                      |
 

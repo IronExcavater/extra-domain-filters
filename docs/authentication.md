@@ -35,8 +35,8 @@ The emulator reads its secrets from `apps/api/.secret.local` (placeholders; the 
 
     | What             | Limit                                                                               |
     | ---------------- | ----------------------------------------------------------------------------------- |
-    | Sign-up          | 5 an hour and 10 a day per address, 300 an hour overall                              |
-    | Emails           | 3 of each kind an hour and 10 a day per inbox; 250 resets and 150 verifications a day |
+    | Sign-up          | 5 an hour and 10 a day per address, 300 an hour overall                                          |
+    | Emails           | 3 of each kind an hour and 10 a day per inbox; 60 resets and 40 verifications a day |
     | Sign-in          | 20 every 10 minutes per address, plus Identity Toolkit's own brute-force protection |
     | Password reset   | 5 a day per address, 300 an hour overall                     |
     | Provider sign-in | 10 an hour per address, 100 an hour overall (Identity Toolkit allows 120)           |
@@ -56,16 +56,16 @@ The emulator reads its secrets from `apps/api/.secret.local` (placeholders; the 
 2. **The server key.** In Google Cloud Console > **APIs & Services > Credentials**, create an API key. Under **API restrictions**, allow only **Identity Toolkit API** and **Token Service API**. Leave application restrictions off: only the function calls it. Then store it:
 
     ```sh
-    npx firebase-tools functions:secrets:set IDENTITY_API_KEY
+    pnpm exec firebase functions:secrets:set IDENTITY_API_KEY
     ```
 
-3. **The mail login.** The API emails verification and password-reset links itself, over SMTP ([mail.ts](../apps/api/src/mail.ts)). Firebase's own emails link to a page that needs a public API key, and Google has locked changing that link on this project (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`). Store the login as one URL, with `@` in the address written as `%40`:
+3. **The mail login.** The API emails verification and password-reset links itself, over SMTP ([mail.ts](../apps/api/src/mail.ts)). Firebase's own emails link to a page that needs a public API key, and Google has locked changing that link on this project (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`). Store the login as one URL, with any `@` in the login written as `%40`:
 
     ```sh
-    npx firebase-tools functions:secrets:set SMTP_URL
+    pnpm exec firebase functions:secrets:set SMTP_URL
     ```
 
-    For a Gmail account made for this, turn on 2-Step Verification, create an app password, and enter `smtps://name%40gmail.com:apppassword@smtp.gmail.com`. The login is also the sender. The API stops at 400 emails a day; Gmail stops at about 500. A failed send only shows in the function's logs, as "Account email failed".
+    With [Resend](https://resend.com), verify `extradomainfilters.com`, create an API key that can only send, and enter `smtps://resend:APIKEY@smtp.resend.com:465`. The sender is `noreply@extradomainfilters.com`, or the login when that is an address. The API stops at 100 emails a day, which is where Resend's free plan stops. A failed send only shows in the function's logs, as "Account email failed".
 
 4. **Deploy** the API and the Firestore rules, then the website:
 
@@ -108,7 +108,7 @@ https://api-545632371936.australia-southeast1.run.app/auth/callback
 
 Facebook's App Secret is stored in Firebase Console only.
 
-1. In [Meta for Developers](https://developers.facebook.com/apps/), create an app with **Facebook Login**. Give it a public name, contact email, privacy-policy URL (`https://extra-domain-filters.web.app/privacy/`), data-deletion URL (`https://extra-domain-filters.web.app/data-deletion/`), and the app domains `extra-domain-filters.web.app` and `api-545632371936.australia-southeast1.run.app`.
+1. In [Meta for Developers](https://developers.facebook.com/apps/), create an app with **Facebook Login**. Give it a public name, contact email, privacy-policy URL (`https://extradomainfilters.com/privacy/`), data-deletion URL (`https://extradomainfilters.com/data-deletion/`), and the app domains `extradomainfilters.com` and `api-545632371936.australia-southeast1.run.app`.
 2. In **Facebook Login > Settings**, enable **Client OAuth Login** and **Web OAuth Login**, turn on **Enforce HTTPS** and **Use Strict Mode for redirect URIs**, and add the redirect URI above to **Valid OAuth Redirect URIs**.
 3. Copy the App ID and App Secret into **Authentication > Sign-in method > Facebook**.
 4. While the app is unpublished, only people under its roles can sign in. Publishing needs Meta to verify a registered business, so the extension hides the button for now: turn on `facebook` in `apps/extension/src/domain/account/model.ts` once the app is published.

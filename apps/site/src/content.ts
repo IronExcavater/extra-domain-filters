@@ -1,4 +1,4 @@
-export { GITHUB_URL, SUPPORT_EMAIL } from "@extra-domain-filters/shared/config/links";
+export { GITHUB_URL, SITE_URL, SUPPORT_EMAIL } from "@extra-domain-filters/shared/config/links";
 
 export type SiteRoute = "/" | "/support/" | "/privacy/" | "/terms/" | "/data-deletion/";
 

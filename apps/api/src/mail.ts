@@ -7,7 +7,7 @@ import { rateLimit } from "./http.js";
 
 export interface MailSettings {
     apiUrl: string;
-    /** smtps://<login>:<password>@<host>, both URL-encoded. The login is also the sender. */
+    /** smtps://<login>:<password>@<host>, both URL-encoded. */
     smtpUrl: string;
 }
 
@@ -17,7 +17,7 @@ const TIMEOUT_MS = 10_000; // the function itself stops after 30 seconds
 
 const EMAILS = {
     resetPassword: {
-        dailyLimit: 250,
+        dailyLimit: 60,
         subject: "Reset your Extra Domain Filters password",
         text: "Someone asked to reset the password of your Extra Domain Filters account. To choose a new one:",
         button: "Choose a new password",
@@ -25,7 +25,7 @@ const EMAILS = {
         link: (email: string) => getAuth().generatePasswordResetLink(email),
     },
     verifyEmail: {
-        dailyLimit: 150,
+        dailyLimit: 40,
         subject: "Verify your email for Extra Domain Filters",
         text: "Thanks for creating an Extra Domain Filters account. To verify this email address:",
         button: "Verify email",
@@ -53,15 +53,16 @@ async function send(mode: keyof typeof EMAILS, to: string, { apiUrl, smtpUrl }: 
     // spelling of it leads to, and first, so a flood doesn't use up everyone's daily emails.
     await rateLimit(`mail:${mode}:${to}`, 3, HOUR);
     await rateLimit(`mail-day:${mode}:${to}`, 10, DAY);
-    // Free mail accounts stop at around 500 a day, and going over can get one suspended. Counted
-    // apart, so a flood of sign-ups can't use up the password resets.
+    // Resend's free plan stops at 100 a day. Counted apart, so a flood of sign-ups can't use up
+    // the password resets.
     await rateLimit(`mail:${mode}`, email.dailyLimit, DAY);
     const oobCode = new URL(await email.link(to)).searchParams.get("oobCode");
     if (!oobCode) throw new Error("Firebase returned a link without a code.");
     const link = `${apiUrl}/auth/action?${new URLSearchParams({ mode, oobCode })}`;
 
-    // ponytail: the login is the sender; add a MAIL_FROM setting for a provider whose login isn't an address.
-    const sender = decodeURIComponent(new URL(smtpUrl).username);
+    // Resend's login is just "resend"; a mailbox's login is its address, and must be the sender.
+    const login = decodeURIComponent(new URL(smtpUrl).username);
+    const sender = login.includes("@") ? login : "noreply@extradomainfilters.com";
     const transport = createTransport({
         url: smtpUrl,
         connectionTimeout: TIMEOUT_MS,

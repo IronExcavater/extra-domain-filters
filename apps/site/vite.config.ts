@@ -3,9 +3,10 @@ import { resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
+import { SITE_URL } from "../../packages/shared/src/config/links";
+
 const appRoot = fileURLToPath(new URL(".", import.meta.url));
 const repositoryRoot = resolve(appRoot, "../..");
-const SITE_URL = "https://extra-domain-filters.web.app";
 const PAGES = ["/", "/support/", "/privacy/", "/terms/", "/data-deletion/"];
 
 /** The root files, written with the build: sitemap.xml (linked from the footer), robots.txt

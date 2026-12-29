@@ -6,9 +6,9 @@
 
 Tick the extras you'd love 🏊, **hide the listings you never want to see again** 🚫, and keep searches saved without the emails 🔖. It works on domain.com.au in **Chrome, Edge, Firefox, Opera and Safari**.
 
-- 🧩 **Get it for** [**Chrome**](https://chromewebstore.google.com/detail/extra-domain-filters/opblibcobnkicpdjkinngfcbjjnjldkg), [**Edge**](https://microsoftedge.microsoft.com/addons/search/extra%20domain%20filters), [**Firefox**](https://addons.mozilla.org/en-US/firefox/search/?q=extra%20domain%20filters), [**Opera**](https://addons.opera.com/en/search/?query=extra%20domain%20filters) or [**Safari**](https://apps.apple.com/au/mac/search?term=extra%20domain%20filters)
-- 🌐 **[Website](https://extra-domain-filters.web.app/)**
-- 💬 **[Support](https://extra-domain-filters.web.app/support/)**
+- 🧩 **Get it for** [**Chrome**](https://chromewebstore.google.com/detail/extra-domain-filters/opblibcobnkicpdjkinngfcbjjnjldkg), [**Edge**](https://microsoftedge.microsoft.com/addons/search/extra%20domain%20filters), [**Firefox**](https://addons.mozilla.org/firefox/addon/extra-domain-filters/), [**Opera**](https://addons.opera.com/en/search/?query=extra%20domain%20filters) or [**Safari**](https://apps.apple.com/au/mac/search?term=extra%20domain%20filters)
+- 🌐 **[Website](https://extradomainfilters.com/)**
+- 💬 **[Support](https://extradomainfilters.com/support/)**
 
 ## ✨ Features
 
@@ -57,7 +57,7 @@ Tick the extras you'd love 🏊, **hide the listings you never want to see again
 | ------------------- | :-------------------: | :---------------------------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Chrome**          |          ✅           |                 ✅                  | [Chrome Web Store](https://chromewebstore.google.com/detail/extra-domain-filters/opblibcobnkicpdjkinngfcbjjnjldkg)                                                                                                             |
 | **Edge**            |          ✅           |                 ✅                  | [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/search/extra%20domain%20filters) or the [Chrome Web Store](https://chromewebstore.google.com/detail/extra-domain-filters/opblibcobnkicpdjkinngfcbjjnjldkg) |
-| **Firefox**         |          ✅           |                 ✅                  | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/search/?q=extra%20domain%20filters)                                                                                                                                 |
+| **Firefox**         |          ✅           |                 ✅                  | [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/extra-domain-filters/)                                                                                                                                              |
 | **Opera, Opera GX** |          ✅           |                 ✅                  | [Opera add-ons](https://addons.opera.com/en/search/?query=extra%20domain%20filters) or the [Chrome Web Store](https://chromewebstore.google.com/detail/extra-domain-filters/opblibcobnkicpdjkinngfcbjjnjldkg)                  |
 | **Safari**          |          ✅           |                 ✅                  | [App Store](https://apps.apple.com/au/mac/search?term=extra%20domain%20filters)                                                                                                                                                |
 | **Brave, Vivaldi**  |          ✅           |                 ✅                  | [Chrome Web Store](https://chromewebstore.google.com/detail/extra-domain-filters/opblibcobnkicpdjkinngfcbjjnjldkg)                                                                                                             |
@@ -84,11 +84,11 @@ Open the **hidden listings summary** at the end of the results. Each listing sho
 
 In the **toolbar popup** under your avatar, and on Domain under your profile as **Extension preferences**.
 
-More answers are on the [support page](https://extra-domain-filters.web.app/support/).
+More answers are on the [support page](https://extradomainfilters.com/support/).
 
 ## 🔒 Privacy
 
-**Your filters and blacklist stay in your browser unless you sign in to sync them.** Listing descriptions are read from Domain in the background, one at a time, only to apply your filters. The extension talks to domain.com.au and, when you sign in, its own sync service, and **nothing else**. Read the [privacy policy](https://extra-domain-filters.web.app/privacy/).
+**Your filters and blacklist stay in your browser unless you sign in to sync them.** Listing descriptions are read from Domain in the background, one at a time, only to apply your filters. The extension talks to domain.com.au and, when you sign in, its own sync service, and **nothing else**. Read the [privacy policy](https://extradomainfilters.com/privacy/).
 
 ## 💚 Credits
 

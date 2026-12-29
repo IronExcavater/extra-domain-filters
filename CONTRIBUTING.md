@@ -56,7 +56,7 @@ For Edge and Opera, `pnpm dev:edge` and `pnpm dev:opera` build into `.output/edg
 
 - `pnpm emulators` builds the API and starts the Auth, Firestore and Functions emulators. Set `VITE_API_URL` in `.env` (see `.env.example`) and restart `pnpm dev` to point the extension at them.
 - `pnpm test:api` starts the emulators, checks every endpoint and protection, and stops them. With `pnpm emulators` already running, use `pnpm --filter @extra-domain-filters/api smoke`. The emulators need Java 21 or later, and `IDENTITY_API_KEY=anything` in `apps/api/.secret.local`.
-- `pnpm deploy:api` deploys the function and the Firestore rules. The key comes from Secret Manager: set it once with `npx firebase-tools functions:secrets:set IDENTITY_API_KEY`.
+- `pnpm deploy:api` deploys the function and the Firestore rules. The key comes from Secret Manager: set it once with `pnpm exec firebase functions:secrets:set IDENTITY_API_KEY`.
 
 Google, Apple and Facebook sign-in open a tab at `/auth/start`; the provider returns to `/auth/callback`, and the extension picks the session up when the tab reaches `/auth/done`. [Authentication setup](docs/authentication.md) has the console steps.
 
@@ -72,7 +72,7 @@ After a build, `pnpm check:css` in `apps/extension` checks the built CSS against
 
 ## Website
 
-`pnpm deploy:hosting` builds the website and deploys it to Firebase Hosting. Log in once with `npx firebase-tools login` first. The live site is [extra-domain-filters.web.app](https://extra-domain-filters.web.app/), with support at [/support/](https://extra-domain-filters.web.app/support/).
+`pnpm deploy:hosting` builds the website and deploys it to Firebase Hosting. Log in once with `pnpm exec firebase login` first. The live site is [extradomainfilters.com](https://extradomainfilters.com/), with support at [/support/](https://extradomainfilters.com/support/).
 
 ## Store images
 

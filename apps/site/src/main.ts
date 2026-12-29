@@ -5,6 +5,7 @@ import {
     EFFECTIVE_DATE,
     GITHUB_URL,
     legalPages,
+    SITE_URL,
     SUPPORT_EMAIL,
     type Faq,
     type LegalPage,
@@ -15,6 +16,12 @@ import copySvg from "../../../packages/assets/icons/actions/copy.svg?raw";
 import githubSvg from "../../../packages/assets/icons/support/github.svg?raw";
 import mailSvg from "../../../packages/assets/icons/support/mail.svg?raw";
 import { bindLanding, CHEVRON, icon, landing } from "./landing";
+
+// Firebase's free addresses still serve the site, and older links and listings use them.
+if (/^extra-domain-filters\.(web\.app|firebaseapp\.com)$/.test(window.location.hostname)) {
+    const { pathname, search, hash } = window.location;
+    window.location.replace(`${SITE_URL}${pathname}${search}${hash}`);
+}
 
 type PageRoute = Exclude<SiteRoute, "/">;
 
