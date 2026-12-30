@@ -53,14 +53,14 @@ async function send(mode: keyof typeof EMAILS, to: string, { apiUrl, smtpUrl }: 
     // spelling of it leads to, and first, so a flood doesn't use up everyone's daily emails.
     await rateLimit(`mail:${mode}:${to}`, 3, HOUR);
     await rateLimit(`mail-day:${mode}:${to}`, 10, DAY);
-    // Resend's free plan stops at 100 a day. Counted apart, so a flood of sign-ups can't use up
-    // the password resets.
+    // 100 a day keeps to the 3,000 a month in Cloudflare's plan. Counted apart, so a flood of
+    // sign-ups can't use up the password resets.
     await rateLimit(`mail:${mode}`, email.dailyLimit, DAY);
     const oobCode = new URL(await email.link(to)).searchParams.get("oobCode");
     if (!oobCode) throw new Error("Firebase returned a link without a code.");
     const link = `${apiUrl}/auth/action?${new URLSearchParams({ mode, oobCode })}`;
 
-    // Resend's login is just "resend"; a mailbox's login is its address, and must be the sender.
+    // Cloudflare's login is just "api_token"; a mailbox's login is its address, and must be the sender.
     const login = decodeURIComponent(new URL(smtpUrl).username);
     const sender = login.includes("@") ? login : "noreply@extradomainfilters.com";
     const transport = createTransport({

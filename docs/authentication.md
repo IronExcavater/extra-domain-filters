@@ -65,7 +65,7 @@ The emulator reads its secrets from `apps/api/.secret.local` (placeholders; the 
     pnpm exec firebase functions:secrets:set SMTP_URL
     ```
 
-    With [Resend](https://resend.com), verify `extradomainfilters.com`, create an API key that can only send, and enter `smtps://resend:APIKEY@smtp.resend.com:465`. The sender is `noreply@extradomainfilters.com`, or the login when that is an address. The API stops at 100 emails a day, which is where Resend's free plan stops. A failed send only shows in the function's logs, as "Account email failed".
+    [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/api/send-emails/smtp/) sends them, on the Workers Paid plan. Create an account API token with only the **Email Sending: Edit** permission, and enter `smtps://api_token:TOKEN@smtp.mx.cloudflare.net:465`. The sender is `noreply@extradomainfilters.com`, or the login when that is an address. The API stops at 100 emails a day, to keep to the 3,000 a month the plan includes. A failed send only shows in the function's logs, as "Account email failed".
 
 4. **Deploy** the API and the Firestore rules, then the website:
 
