@@ -14,25 +14,91 @@ export interface MailSettings {
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
 const TIMEOUT_MS = 10_000; // the function itself stops after 30 seconds
+const SITE = "https://extradomainfilters.com";
 
 const EMAILS = {
     resetPassword: {
         dailyLimit: 60,
         subject: "Reset your Extra Domain Filters password",
-        text: "Someone asked to reset the password of your Extra Domain Filters account. To choose a new one:",
+        heading: "Reset your password",
+        text: "Someone asked to reset the password of your Extra Domain Filters account. If that was you, choose a new one below.",
         button: "Choose a new password",
-        ignore: "If it wasn't you, ignore this email. Your password stays the same.",
+        note: "The link works once. If it has expired, ask for a new one from the extension.",
+        ignore: "Wasn't you? Ignore this email. Your password stays the same.",
         link: (email: string) => getAuth().generatePasswordResetLink(email),
     },
     verifyEmail: {
         dailyLimit: 40,
         subject: "Verify your email for Extra Domain Filters",
-        text: "Thanks for creating an Extra Domain Filters account. To verify this email address:",
+        heading: "Verify your email",
+        text: "Thanks for creating an Extra Domain Filters account. Confirm that this email address is yours.",
         button: "Verify email",
-        ignore: "If you didn't create an account, ignore this email.",
+        note: "The link works once.",
+        ignore: "Didn't create an account? Ignore this email.",
         link: (email: string) => getAuth().generateEmailVerificationLink(email),
     },
 };
+
+/** The email around a link. Tables and inline styles, because Outlook and Gmail ignore much of the rest. */
+function emailHtml(mode: keyof typeof EMAILS, link: string): string {
+    const { subject, heading, text, button, note, ignore } = EMAILS[mode];
+    const href = link.replaceAll("&", "&amp;");
+    const table = 'role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
+    const footerLink = (path: string, label: string) =>
+        `<a class="muted" href="${SITE}${path}" style="color:#5b655a;text-decoration:underline">${label}</a>`;
+    return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light dark">
+<title>${subject}</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.page { background: #101510 !important; }
+.card { background: #1a211a !important; border-color: #00a400 #2f392f #2f392f !important; }
+.rule { border-color: #2f392f !important; }
+.strong { color: #f2f6f0 !important; }
+.text { color: #ccd5ca !important; }
+.muted { color: #a3ada1 !important; }
+.link { color: #6fd46a !important; }
+}
+</style>
+</head>
+<body class="page" style="margin:0;padding:0;background:#f3f6f1">
+<div style="display:none;max-height:0;overflow:hidden">${text}</div>
+<table ${table} class="page" style="background:#f3f6f1;font-family:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',Arial,sans-serif">
+<tr><td align="center" style="padding:32px 16px">
+<table ${table} style="max-width:560px">
+<tr><td class="card" style="background:#ffffff;border:1px solid #e2e5e0;border-top:4px solid #00a400;border-radius:12px">
+<table ${table}>
+<tr><td class="rule" style="padding:20px 32px;border-bottom:1px solid #e2e5e0">
+<a class="strong" href="${SITE}/" style="color:#131212;font-size:17px;font-weight:700;text-decoration:none"><img src="${SITE}/email-logo.png" width="32" height="32" alt="" style="vertical-align:middle;border:0;margin-right:10px"><span style="vertical-align:middle">Extra Domain Filters</span></a>
+</td></tr>
+<tr><td style="padding:32px">
+<h1 class="strong" style="margin:0 0 12px;color:#131212;font-size:26px;line-height:32px;font-weight:700">${heading}</h1>
+<p class="text" style="margin:0 0 24px;color:#3c475b;font-size:16px;line-height:24px">${text}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#087f00" style="border-radius:8px">
+<a href="${href}" style="display:inline-block;padding:14px 28px;color:#ffffff;font-size:16px;line-height:20px;font-weight:700;text-decoration:none">${button}</a>
+</td></tr></table>
+<p class="muted" style="margin:16px 0 0;color:#5b655a;font-size:14px;line-height:20px">${note}</p>
+</td></tr>
+<tr><td class="rule" style="padding:20px 32px 24px;border-top:1px solid #e2e5e0">
+<p class="strong" style="margin:0 0 12px;color:#131212;font-size:14px;line-height:20px;font-weight:600">${ignore}</p>
+<p class="muted" style="margin:0;color:#5b655a;font-size:13px;line-height:19px">Button not working? Copy this link into your browser:<br><a class="link" href="${href}" style="color:#087f00;word-break:break-all">${href}</a></p>
+</td></tr>
+</table>
+</td></tr>
+<tr><td class="muted" align="center" style="padding:20px 16px 0;color:#5b655a;font-size:13px;line-height:20px">
+${footerLink("/", "Website")} &nbsp; ${footerLink("/support/", "Support")} &nbsp; ${footerLink("/privacy/", "Privacy")}<br>
+An independent project, not affiliated with Domain.
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>`;
+}
 
 /**
  * Emails a link to our own page (see emailAction) to an account's stored address. Never throws:
@@ -74,11 +140,7 @@ async function send(mode: keyof typeof EMAILS, to: string, { apiUrl, smtpUrl }: 
         from: { name: "Extra Domain Filters", address: sender },
         to: { name: "", address: to },
         subject: email.subject,
-        text: `${email.text}\n\n${link}\n\n${email.ignore}\n`,
-        html:
-            `<div style="font:16px/1.5 system-ui,sans-serif;max-width:32rem">` +
-            `<p>${email.text}</p>` +
-            `<p><a href="${link.replaceAll("&", "&amp;")}" style="display:inline-block;padding:.7rem 1.25rem;border-radius:.5rem;background:#1f7a34;color:#fff;font-weight:600;text-decoration:none">${email.button}</a></p>` +
-            `<p>${email.ignore}</p></div>`,
+        text: `${email.text}\n\n${link}\n\n${email.note}\n\n${email.ignore}\n\nExtra Domain Filters\n${SITE}/support/\n`,
+        html: emailHtml(mode, link),
     });
 }

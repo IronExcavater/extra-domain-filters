@@ -10,7 +10,7 @@ const repositoryRoot = resolve(appRoot, "../..");
 const PAGES = ["/", "/support/", "/privacy/", "/terms/", "/data-deletion/"];
 
 /** The root files, written with the build: sitemap.xml (linked from the footer), robots.txt
- * pointing at it, and the link-preview image index.html names. */
+ * pointing at it, the link-preview image index.html names, and the logo in the API's emails. */
 function rootFiles(): Plugin {
     return {
         name: "site-root-files",
@@ -18,6 +18,11 @@ function rootFiles(): Plugin {
             this.emitFile({
                 fileName: "preview.png",
                 source: readFileSync(resolve(repositoryRoot, "docs/store/promo-marquee-1400x560.png")),
+                type: "asset",
+            });
+            this.emitFile({
+                fileName: "email-logo.png",
+                source: readFileSync(resolve(appRoot, "src/email-logo.png")),
                 type: "asset",
             });
             const urls = PAGES.map(page => `  <url><loc>${SITE_URL}${page}</loc></url>`).join("\n");
