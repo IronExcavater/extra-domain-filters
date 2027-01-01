@@ -108,6 +108,12 @@ An account is optional and only used for sync. Firefox asks for data consent whe
 Source: https://github.com/IronExcavater/extra-domain-filters. To build the Firefox package from the sources zip (Node 26.14 or later, pnpm 11): pnpm install, then pnpm --filter @extra-domain-filters/extension build:firefox. The result is in apps/extension/.output/firefox-mv3.
 ```
 
+## Microsoft Edge
+
+Free to join at [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/public/login): sign in with a Microsoft or GitHub account and choose **Individual** (country and account type can't be changed later). Review takes up to seven business days.
+
+Use the description, privacy answers and reviewer notes above, `logo-300x300.png`, all four screenshots and both promo images. Search terms (at most 7, and 21 words in all): `domain.com.au`, `property filters`, `real estate`, `house hunting`, `strata fees`, `hide listings`, `saved searches`.
+
 ## Opera
 
 Opera takes at most three screenshots, each at most 800×600, so use `screenshot-1` to `screenshot-3` scaled to 800×500. The icon must be exactly 64×64. Opera asks for pictures taken in Opera.
