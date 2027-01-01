@@ -42,6 +42,7 @@ const iso = (value: unknown): string | undefined =>
     value instanceof Timestamp ? value.toDate().toISOString() : undefined;
 
 // ponytail: sorted here, not in the query, which would need an index; fine for 90 days of one account.
+/** @public Used by scripts/admin.mjs through the compiled copy. */
 export async function readAudit(uid: string) {
     const entries = await auditLog().where("uid", "==", uid).get();
     return entries.docs

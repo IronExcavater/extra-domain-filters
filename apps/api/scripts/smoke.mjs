@@ -281,6 +281,8 @@ await call("GET", "/auth/action?mode=resetPassword&oobCode=%22%3E%3Cscript%3E", 
 await call("GET", "/auth/action?mode=constructor&oobCode=abcdefghijkl", { expect: 400 });
 const reset = emailed("resetPassword");
 await call("POST", "/auth/action", { body: { ...reset, password: "short" }, expect: 400, headers: ip });
+// Firebase ends sessions to the second, so one from this same second would live on
+await new Promise(resolve => setTimeout(resolve, 1000));
 await call("POST", "/auth/action", { body: { ...reset, password: "a new password" }, headers: ip });
 await call("POST", "/auth/action", { body: { ...reset, password: "another one" }, expect: 400, headers: ip });
 // A changed password logs out every browser and says so by email
