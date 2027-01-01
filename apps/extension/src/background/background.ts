@@ -1,4 +1,5 @@
 import { onAccountDataWithdrawn } from "../platform/dataConsent";
+import { api } from "../infrastructure/api/client";
 import { onMessage } from "../platform/messaging";
 import {
     applyDomainAlertFromExtensionPage,
@@ -34,6 +35,8 @@ onMessage("account:create-email", ({ email, password, displayName }) => signUpWi
 onMessage("account:login-email", ({ email, password }) => signInWithEmail(email, password));
 onMessage("account:login-provider", ({ provider }) => loginWithProvider(provider));
 onMessage("account:reset-password", ({ email }) => resetPassword(email));
+onMessage("account:verify-email", () => api("POST", "/auth/verify-email"));
+onMessage("account:export", () => api("GET", "/account/export"));
 onMessage("account:sign-out", () => signOut());
 onMessage("account:delete", () => deleteAccount());
 onMessage("domain-alert:apply", ({ search, frequency }) => applyDomainAlertFromExtensionPage(search, frequency));

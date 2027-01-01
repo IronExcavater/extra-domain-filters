@@ -18,6 +18,8 @@ export interface ExtensionProtocolMap {
     "account:login-email": (data: { email: string; password: string }) => AccountState;
     "account:login-provider": (data: { provider: AccountProvider }) => AccountState;
     "account:reset-password": (data: { email: string }) => void;
+    "account:verify-email": () => void;
+    "account:export": () => unknown;
     "account:sign-out": () => AccountState;
     "account:delete": () => AccountState;
     "domain-alert:apply": (data: { frequency: SearchNotificationFrequency; search: SavedSearch }) => void;
@@ -41,6 +43,8 @@ const REQUEST_VALIDATORS = {
     "account:login-provider": value =>
         value.provider === "apple" || value.provider === "facebook" || value.provider === "google",
     "account:reset-password": value => isEmail(value.email),
+    "account:verify-email": () => true,
+    "account:export": () => true,
     "account:sign-out": () => true,
     "account:delete": () => true,
     "domain-alert:apply": value => isDomainAlertRequest(value),

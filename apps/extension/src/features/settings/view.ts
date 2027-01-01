@@ -1,6 +1,13 @@
 import { browser } from "wxt/browser";
 import { CHROME_WEB_STORE_URL, GITHUB_URL } from "@extra-domain-filters/shared/config/links";
-import { deleteAccount, getAccountState, loginWithProvider, signOut } from "../../domain/account/client";
+import {
+    deleteAccount,
+    exportAccount,
+    getAccountState,
+    loginWithProvider,
+    resendVerification,
+    signOut,
+} from "../../domain/account/client";
 import type { AccountProvider, AccountState } from "../../domain/account/model";
 import { setBlacklist } from "../../domain/blacklist/store";
 import { clearListingCache } from "../../domain/listings/cache";
@@ -33,8 +40,10 @@ interface SettingsViewOptions {
     toastScope?: ToastScope;
 }
 
-interface MaintenanceAction {
+interface RowAction {
     description: string;
+    /** The toast once it has run. */
+    done: string;
     label: string;
     run(): Promise<void>;
     title: string;
@@ -51,17 +60,43 @@ interface SupportGroup {
     title: string;
 }
 
-const MAINTENANCE_ACTIONS: MaintenanceAction[] = [
+const VERIFY_EMAIL: RowAction = {
+    title: "Verify your email",
+    description: "Open the link we emailed you, so you can always get back in if you forget your password.",
+    label: "Send it again",
+    done: "Email sent. Check your inbox.",
+    run: resendVerification,
+};
+
+const DOWNLOAD_DATA: RowAction = {
+    title: "Download your data",
+    description: "A copy of everything stored in your account: details, settings, searches, blacklist and activity.",
+    label: "Download",
+    done: "Your data was downloaded",
+    run: async () => {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(
+            new Blob([JSON.stringify(await exportAccount(), null, 2)], { type: "application/json" }),
+        );
+        link.download = "extra-domain-filters-data.json";
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    },
+};
+
+const MAINTENANCE_ACTIONS: RowAction[] = [
     {
         title: "Clear listing cache",
         description: "Forget the listing details and photos read so far. They're read again when needed.",
         label: "Clear cache",
+        done: "Listing cache cleared",
         run: clearListingCache,
     },
     {
         title: "Clear blacklist",
         description: "Show every blacklisted listing, agency and agent again.",
         label: "Clear blacklist",
+        done: "Blacklist cleared",
         run: () => setBlacklist([]),
     },
 ];
@@ -183,7 +218,7 @@ export function createSettingRow(definition: SettingsControlDefinition, settings
     return row;
 }
 
-function createActionRow(action: MaintenanceAction, toastScope: ToastScope): HTMLElement {
+function createActionRow(action: RowAction, toastScope: ToastScope): HTMLElement {
     const row = document.createElement("div");
     const copy = document.createElement("div");
     const title = document.createElement("p");
@@ -203,7 +238,9 @@ function createActionRow(action: MaintenanceAction, toastScope: ToastScope): HTM
         button.disabled = true;
         try {
             await action.run();
-            showToast(`${action.title} cleared`, toastScope);
+            showToast(action.done, toastScope);
+        } catch (error) {
+            showToast(error instanceof Error ? error.message : "That didn't work. Try again.", toastScope);
         } finally {
             button.disabled = false;
         }
@@ -321,10 +358,17 @@ function createAccountSection(
             delete button.dataset.busy;
         }
     };
+    const verifyRow = createActionRow(VERIFY_EMAIL, toastScope);
+    const downloadRow = createActionRow(DOWNLOAD_DATA, toastScope);
     const deleteRow = createDeleteAccountRow(toastScope, state => render(state));
+    verifyRow.hidden = true;
+    downloadRow.hidden = true;
     const render = (state: AccountState): void => {
         body.ariaBusy = "false";
-        deleteRow.hidden = state.status !== "signed-in";
+        const signedIn = state.status === "signed-in";
+        downloadRow.hidden = !signedIn;
+        deleteRow.hidden = !signedIn;
+        verifyRow.hidden = !(signedIn && state.profile?.email && !state.profile.emailVerified);
         if (state.status === "unavailable") {
             const copy = document.createElement("div");
             const title = document.createElement("p");
@@ -462,7 +506,9 @@ function createAccountSection(
     section.append(
         createHeading(options.sectionHeading, "edf-settings-section-title", "Account"),
         body,
+        verifyRow,
         ...(sync?.settings.map(definition => createSettingRow(definition, settings)) ?? []),
+        downloadRow,
         deleteRow,
     );
     return section;

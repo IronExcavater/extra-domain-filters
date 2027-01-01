@@ -21,6 +21,15 @@ export function requestPasswordReset(email: string): Promise<void> {
     return sendExtensionMessage("account:reset-password", { email });
 }
 
+export function resendVerification(): Promise<void> {
+    return sendExtensionMessage("account:verify-email", undefined);
+}
+
+/** Everything the server stores for this account. */
+export function exportAccount(): Promise<unknown> {
+    return sendExtensionMessage("account:export", undefined);
+}
+
 export function signOut(): Promise<AccountState> {
     return sendExtensionMessage("account:sign-out", undefined);
 }

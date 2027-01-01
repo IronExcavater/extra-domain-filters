@@ -5,7 +5,7 @@ The text and answers for each store. Upload the matching `extra-domain-filters-<
 | Field          | Value                                                                                        |
 | -------------- | -------------------------------------------------------------------------------------------- |
 | Name           | Extra Domain Filters                                                                         |
-| Summary        | Extra filters, a blacklist and better saved searches for house hunting on domain.com.au.     |
+| Summary        | Hide the listings you don't want and spot the ones you do. Extra filters, a blacklist and better saved searches for domain.com.au. |
 | Category       | Shopping (Firefox: Shopping; Opera: Shopping; App Store: Lifestyle)                          |
 | Language       | English                                                                                      |
 | Website        | https://extradomainfilters.com/                                                        |
@@ -17,25 +17,40 @@ The text and answers for each store. Upload the matching `extra-domain-filters-<
 ## Description
 
 ```text
-The filters domain.com.au doesn't have, right inside its own filter panel.
+✦ Stop scrolling past homes you'd never live in ✦
+Extra Domain Filters adds the filters domain.com.au is missing, right inside its own filter panel. Hide what you don't want, spot what you do, and get to your shortlist sooner.
 
-COULD-HAVES
-Tick the extras you'd like, such as a pool, a dishwasher or double glazing, or add your own. Listings that mention one are tagged on their photo and get a gold pin on the map.
+🏊 SPOT THE EXTRAS
+Want a pool, a dishwasher or double glazing? Tick it, or add your own. Listings that mention it are tagged on their photo and get a gold pin on the map.
 
-HIDE WHAT YOU DON'T WANT
-• Exclude keywords: hide listings whose description mentions words like "studio" or "tenanted".
-• Strata fees: hide listings above your quarterly maximum.
-• Property types: a type you untick stays hidden, even when a listing is tagged as something else.
-• Blacklist: hide a listing, an agent or a whole agency. One summary at the end of the results shows what's hidden and why, with a button to bring it back.
+🚫 SKIP THE DEALBREAKERS
+Exclude words like "studio" or "tenanted", and listings that mention them in their description are hidden.
 
-BETTER SAVED SEARCHES
-• Keep a search saved without the emails.
-• See each search's filters at a glance.
-• Share a search with a link that keeps your extra filters.
-• Add notes to shortlisted listings.
+💰 CAP THE STRATA
+Set the most you'd pay a quarter. Listings above it are hidden.
 
-SYNC, IF YOU WANT IT
-Everything works without an account. Sign in with Google, Apple or email to keep your filters, blacklist and saved searches the same in every browser.
+🏠 PROPERTY TYPES THAT STICK
+Untick townhouses and they stay hidden, even when one is tagged as a house.
+
+🗑️ HIDE IT ONCE, FOR GOOD
+Bin a listing, an agent or a whole agency. You can always see what's hidden and why, and bring it back.
+
+🔔 SAVED SEARCHES, YOUR WAY
+Save a search without the emails, share it with your extra filters included, and add notes to the homes you shortlist.
+
+▶ HOW IT WORKS
+1. Add the extension and open a search on domain.com.au.
+2. Open Filters. The new ones sit under Domain's own.
+3. Pick what matters to you, and the listings update.
+
+✅ GOOD TO KNOW
+• Free, with no ads
+• No account needed. Sign in only if you want the same setup in every browser
+• Runs only on domain.com.au
+• Your data is never sold, and you can download or delete it any time
+• Open source: https://github.com/IronExcavater/extra-domain-filters
+
+💬 Questions or ideas? https://extradomainfilters.com/support/
 
 Extra Domain Filters is an independent project. It is not affiliated with or endorsed by Domain.
 ```

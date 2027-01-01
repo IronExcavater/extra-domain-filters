@@ -1,7 +1,7 @@
 {
     "name": "extra-domain-filters",
-    "version": "1.1.0",
-    "description": "Extra filters, a blacklist and better saved searches for house hunting on domain.com.au.",
+    "version": "1.2.0",
+    "description": "Hide the listings you don't want and spot the ones you do. Extra filters, a blacklist and better saved searches for domain.com.au.",
     "author": "Niclas Rogulski",
     "type": "module",
     "private": true,
@@ -29,6 +29,7 @@
         "format": "prettier . --check",
         "format:fix": "prettier . --write",
         "deploy:api": "firebase deploy --only functions,firestore",
+        "admin": "pnpm --silent --filter @extra-domain-filters/api run admin",
         "emulators": "pnpm --filter @extra-domain-filters/api build && firebase emulators:start --only auth,firestore,functions"
     },
     "devDependencies": {

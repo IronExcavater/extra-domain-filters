@@ -6,6 +6,7 @@ import type { Request, Response } from "firebase-functions/https";
 import { ApiError, badRequest, clientIp, rateLimit, readString, requireToken, requireUser } from "./http.js";
 import { identity, readTokens, refresh, type Tokens } from "./identity.js";
 import { sendAccountEmail, type MailSettings } from "./mail.js";
+import { audit, eraseAccount, exportAccount } from "./privacy.js";
 
 const HOUR = 60 * 60_000;
 const FLOW_LIFETIME_MS = 10 * 60_000;
@@ -90,8 +91,9 @@ export async function signUp(request: Request, key: string, mail: MailSettings) 
         throw toAdminError(error);
     }
     const tokens = readTokens(await identity(key, "signInWithPassword", { email, password, returnSecureToken: true }));
+    await audit("account.created", created.uid);
     // The account exists by now; a lost verification email doesn't fail the sign-up.
-    await sendAccountEmail("verifyEmail", created.email ?? email, mail);
+    await sendAccountEmail("verifyEmail", created.email ?? email, mail, request);
     return session(tokens);
 }
 
@@ -100,7 +102,28 @@ export async function signIn(request: Request, key: string) {
     await rateLimit(`sign-in:${clientIp(request)}`, 20, 10 * 60_000);
     // ponytail: per address only. A per-account limit would let anyone lock a person out; Identity
     // Toolkit's own brute-force protection covers each account (TOO_MANY_ATTEMPTS_TRY_LATER).
-    return session(readTokens(await identity(key, "signInWithPassword", { email, password, returnSecureToken: true })));
+    const result = await identity(key, "signInWithPassword", { email, password, returnSecureToken: true }).catch(
+        async (error: unknown) => {
+            // Counted without saying whose, to show a wave of guesses in the owner's report.
+            if (error instanceof ApiError) await audit("sign_in.failed");
+            throw error;
+        },
+    );
+    const tokens = readTokens(result);
+    await audit("sign_in", tokens.uid);
+    return session(tokens);
+}
+
+/** Sends the signed-in person their verification email again. */
+export async function resendVerification(request: Request, mail: MailSettings): Promise<void> {
+    const user = await getAuth().getUser(await requireUser(request));
+    if (!user.email || user.emailVerified) return;
+    // With the one from signing up, this stays under the 3 an hour per inbox (mail.ts), which
+    // drops emails without saying so.
+    await rateLimit(`verify:${user.uid}`, 2, HOUR);
+    if (!(await sendAccountEmail("verifyEmail", user.email, mail, request))) {
+        throw new ApiError(503, "MAIL_FAILED", "The email couldn't be sent. Try again later.");
+    }
 }
 
 export async function resetPassword(request: Request, mail: MailSettings): Promise<void> {
@@ -117,7 +140,10 @@ export async function resetPassword(request: Request, mail: MailSettings): Promi
     // To the address on the account, never the one typed: look-alike letters can match both.
     // The answer is the same with no account or a failed send, so it doesn't say which emails
     // have one. (Its timing might; sign-up tells anyway, under the same limit per address.)
-    if (user?.email && !user.disabled) await sendAccountEmail("resetPassword", user.email, mail);
+    if (user?.email && !user.disabled) {
+        await audit("password.reset_requested", user.uid);
+        await sendAccountEmail("resetPassword", user.email, mail, request);
+    }
 }
 
 export async function refreshSession(request: Request, key: string) {
@@ -132,25 +158,31 @@ export async function refreshSession(request: Request, key: string) {
 }
 
 export async function signOut(request: Request): Promise<void> {
-    await getAuth().revokeRefreshTokens(await requireUser(request));
+    const uid = await requireUser(request);
+    await getAuth().revokeRefreshTokens(uid);
+    await audit("sessions.revoked", uid);
 }
 
 /**
  * Deletes the account and everything stored for it. Needs a sign-in from the last 15 minutes,
  * so a copied session can't do it.
  */
-export async function deleteAccount(request: Request): Promise<void> {
+export async function deleteAccount(request: Request, mail: MailSettings): Promise<void> {
     const token = await requireToken(request);
     if (Date.now() / 1000 - token.auth_time > RECENT_SIGN_IN_S) {
         throw new ApiError(403, "REAUTH_REQUIRED", "For your safety, log out and back in, then delete your account.");
     }
-    const db = getFirestore();
-    await db.recursiveDelete(db.doc(`users/${token.uid}`));
-    const shares = await db.collection("sharedSearches").where("ownerId", "==", token.uid).get();
-    const writer = db.bulkWriter();
-    shares.docs.forEach(share => void writer.delete(share.ref));
-    await writer.close();
-    await getAuth().deleteUser(token.uid);
+    const { email } = await getAuth().getUser(token.uid);
+    await eraseAccount(token.uid);
+    if (email) await sendAccountEmail("accountDeleted", email, mail, request);
+}
+
+/** A copy of everything stored for the signed-in person, for them to keep or take elsewhere. */
+export async function downloadData(request: Request) {
+    const uid = await requireUser(request);
+    await rateLimit(`export:${uid}`, 5, HOUR);
+    await audit("data.exported", uid);
+    return exportAccount(uid);
 }
 
 export async function account(request: Request) {
@@ -299,17 +331,18 @@ function page(response: Response, title: string, body: string, status = 200): vo
         .send(
             `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">` +
                 `<title>${title} - Extra Domain Filters</title><style>${PAGE_STYLE}</style>` +
-                `<main><h1>${title}</h1>${body}</main></html>`,
+                `<header>Extra Domain Filters</header><main><h1>${title}</h1>${body}</main></html>`,
         );
 }
 
 const PAGE_STYLE =
     ":root{color-scheme:light dark}" +
-    "body{font:16px/1.5 system-ui,sans-serif;margin:0;color:light-dark(#1d2a1d,#e8efe8);background:light-dark(#fff,#151b15)}" +
-    "main{max-width:26rem;margin:15vh auto;padding:0 1.5rem}h1{font-size:1.4rem}label{display:block;font-weight:600}" +
+    "body{font:16px/1.5 system-ui,sans-serif;margin:0;color:light-dark(#3c475b,#ccd5ca);background:light-dark(#fff,#151b15)}" +
+    "header{background:#087f00;color:#fff;font-weight:700;padding:1.1rem 1.5rem}" +
+    "main{max-width:26rem;margin:10vh auto;padding:0 1.5rem}h1{font-size:1.75rem;line-height:1.2;color:light-dark(#131212,#f2f6f0)}label{display:block;font-weight:600}" +
     "input,button{box-sizing:border-box;width:100%;min-height:2.75rem;font:inherit;border-radius:.5rem}" +
     "#hint{margin:0 0 1.25rem}input{margin:.35rem 0 .35rem;padding:0 .75rem;border:1px solid #7a867a;background:transparent;color:inherit}" +
-    "button{border:0;background:#1f7a34;color:#fff;font-weight:600;cursor:pointer}" +
+    "button{border:0;background:#087f00;color:#fff;font-weight:600;cursor:pointer}" +
     ":focus-visible{outline:3px solid #5aa86c;outline-offset:2px}[role=alert]{color:light-dark(#b3261e,#ffb4ab)}";
 
 // The links in our account emails (mail.ts) open here.
@@ -337,7 +370,12 @@ const EMAIL_ACTIONS: Record<string, { title: string; form: string; done: string 
 };
 
 /** GET shows the form for an emailed link; POST does what it says. */
-export async function emailAction(request: Request, response: Response, key: string): Promise<void> {
+export async function emailAction(
+    request: Request,
+    response: Response,
+    key: string,
+    mail: MailSettings,
+): Promise<void> {
     const source = (request.method === "POST" ? request.body : request.query) as Record<string, unknown> | undefined;
     const mode = String(source?.mode);
     const code = String(source?.oobCode);
@@ -356,15 +394,25 @@ export async function emailAction(request: Request, response: Response, key: str
         if (mode === "resetPassword") {
             const newPassword = readString(source, "password", 4096);
             if (newPassword.length < 8) throw badRequest("Choose a stronger password with at least 8 characters.");
-            await identity(key, "resetPassword", { oobCode: code, newPassword });
+            const { email } = await identity(key, "resetPassword", { oobCode: code, newPassword });
+            await passwordChanged(String(email), request, mail);
         } else {
-            await identity(key, "update", { oobCode: code });
+            const { localId } = await identity(key, "update", { oobCode: code });
+            await audit(mode === "verifyEmail" ? "email.verified" : "email.restored", localId as string | undefined);
         }
     } catch (error) {
         if (!(error instanceof ApiError)) throw error;
         return page(response, action.title, form(error.message), error.status);
     }
     page(response, "Done", `<p>${action.done}</p>`);
+}
+
+/** Signs every browser out and tells the person, in case it wasn't them. */
+async function passwordChanged(email: string, request: Request, mail: MailSettings): Promise<void> {
+    const user = await getAuth().getUserByEmail(email);
+    await getAuth().revokeRefreshTokens(user.uid);
+    await audit("password.changed", user.uid);
+    await sendAccountEmail("passwordChanged", user.email ?? email, mail, request);
 }
 
 function matches(hash: unknown, value: string): boolean {
@@ -392,5 +440,7 @@ export async function exchangeProviderSignIn(request: Request) {
     if (!flow) throw new ApiError(404, "FLOW_NOT_FOUND", "This sign-in expired. Start again from the extension.");
     if (flow.status === "pending") throw new ApiError(409, "FLOW_PENDING", "Sign-in hasn't finished yet.");
     if (flow.status === "failed") throw new ApiError(400, "PROVIDER_FAILED", flow.message as string);
-    return session(flow.tokens as Tokens);
+    const tokens = flow.tokens as Tokens;
+    await audit("sign_in", tokens.uid);
+    return session(tokens);
 }

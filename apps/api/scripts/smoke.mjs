@@ -2,7 +2,9 @@
 // run `pnpm --filter @extra-domain-filters/api smoke`. Exits non-zero on the first failure.
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
+import { execFile } from "node:child_process";
 import { createServer } from "node:net";
+import { promisify } from "node:util";
 
 const API = process.env.API_URL ?? "http://127.0.0.1:5001/extra-domain-filters/australia-southeast1/api";
 const email = `smoke-${Date.now()}@example.com`;
@@ -250,8 +252,16 @@ await call("POST", "/auth/sign-in", {
 await call("GET", "/account", { token: again.idToken, headers: { Origin: "chrome-extension://abcdefghijklmnop" } });
 
 // Emailed links open our own page: looking at it changes nothing, sending the form does, once
-const sentTo = address => inbox.filter(message => message.includes(`\nTo: ${address}\n`));
-assert.equal(sentTo(email).length, 4, "One verification email, and resets up to the limit of 3 an inbox");
+const sentTo = (address, subject = "") =>
+    inbox.filter(message => message.includes(`\nTo: ${address}\n`) && message.includes(`\nSubject: ${subject}`));
+assert.equal(sentTo(email, "Verify").length, 1);
+assert.equal(sentTo(email, "Reset").length, 3, "Resets up to the limit of 3 an inbox");
+// The verification email can be asked for again, twice an hour
+await call("POST", "/auth/verify-email", { expect: 401 });
+await call("POST", "/auth/verify-email", { token: again.idToken, expect: 204 });
+await call("POST", "/auth/verify-email", { token: again.idToken, expect: 204 });
+await call("POST", "/auth/verify-email", { token: again.idToken, expect: 429 });
+assert.equal(sentTo(email, "Verify").length, 3);
 assert.equal(sentTo("nobody@example.com").length, 0, "No email without an account");
 const emailed = mode => {
     const message = sentTo(email).findLast(one => one.includes(`mode=${mode}`));
@@ -265,17 +275,61 @@ assert.equal((await call("GET", "/account", { token: again.idToken })).data.prof
 // Browsers send "Origin: null" from this page, because of its no-referrer policy
 await call("POST", "/auth/action", { body: verify, headers: { ...ip, Origin: "null" } });
 assert.equal((await call("GET", "/account", { token: again.idToken })).data.profile.emailVerified, true);
+await call("POST", "/auth/verify-email", { token: again.idToken, expect: 204 });
+assert.equal(sentTo(email, "Verify").length, 3, "Nothing to send once it's verified");
 await call("GET", "/auth/action?mode=resetPassword&oobCode=%22%3E%3Cscript%3E", { expect: 400 });
 await call("GET", "/auth/action?mode=constructor&oobCode=abcdefghijkl", { expect: 400 });
 const reset = emailed("resetPassword");
 await call("POST", "/auth/action", { body: { ...reset, password: "short" }, expect: 400, headers: ip });
 await call("POST", "/auth/action", { body: { ...reset, password: "a new password" }, headers: ip });
 await call("POST", "/auth/action", { body: { ...reset, password: "another one" }, expect: 400, headers: ip });
+// A changed password logs out every browser and says so by email
+await call("GET", "/account", { token: again.idToken, expect: 401 });
+assert.equal(sentTo(email, "Your Extra Domain Filters password was changed").length, 1);
 await call("POST", "/auth/sign-in", { body: { email, password: "correct horse" }, expect: 401, headers: ip });
 ({ data: again } = await call("POST", "/auth/sign-in", { body: { email, password: "a new password" }, headers: ip }));
 
-// Deleting the account removes it, its synced data and its share links
+// A copy of everything stored, for the person it's about
+await call("GET", "/account/export", { expect: 401 });
+const { data: copy } = await call("GET", "/account/export", { token: again.idToken });
+assert.equal(copy.account.email, email);
+assert.deepEqual(copy.synced.savedSearches, [search]);
+assert.equal(copy.synced.blacklist.length, 4);
+assert.deepEqual(copy.synced.settings[0].fields, fields);
+assert.equal(copy.sharedSearches[0].id, share.id);
+assert.ok(!JSON.stringify(copy.activity).includes("@"), "The activity log names nobody");
+for (const event of ["account.created", "email.verified", "password.changed", "sign_in", "data.exported"]) {
+    assert.ok(
+        copy.activity.some(entry => entry.event === event),
+        event,
+    );
+}
+
+// The owner's tools (scripts/admin.mjs), always against the emulators here
+const admin = async (...args) =>
+    (
+        await promisify(execFile)(process.execPath, ["scripts/admin.mjs", ...args], {
+            env: {
+                ...process.env,
+                FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099",
+                FIRESTORE_EMULATOR_HOST: "127.0.0.1:8080",
+            },
+        })
+    ).stdout;
+assert.match(await admin("find", email), /verified: true/);
+await admin("lock", email);
+await call("GET", "/account", { token: again.idToken, expect: 401 });
+await call("POST", "/auth/sign-in", { body: { email, password: "a new password" }, expect: 403, headers: ip });
+await admin("unlock", email);
+({ data: again } = await call("POST", "/auth/sign-in", { body: { email, password: "a new password" }, headers: ip }));
+assert.match(await admin("log", email), /account\.disabled.*owner/);
+assert.match(await admin("report"), /sign_in\.failed/);
+await admin("delete", `flood-0-${email}`, "--yes");
+await assert.rejects(admin("find", `flood-0-${email}`), /no user record/i);
+
+// Deleting the account removes it, its synced data and its share links, and confirms it by email
 await call("DELETE", "/account", { token: again.idToken, expect: 204 });
+assert.equal(sentTo(email, "Your Extra Domain Filters account was deleted").length, 1);
 await call("GET", `/shares/${share.id}`, { expect: 404 });
 await call("POST", "/auth/sign-in", { body: { email, password: "a new password" }, expect: 401, headers: ip });
 

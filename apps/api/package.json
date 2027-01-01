@@ -9,6 +9,7 @@
     "scripts": {
         "build": "tsc",
         "typecheck": "tsc --noEmit",
+        "admin": "tsc && node scripts/admin.mjs",
         "smoke": "node scripts/smoke.mjs"
     },
     "dependencies": {

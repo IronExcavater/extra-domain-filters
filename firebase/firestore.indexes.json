@@ -2,6 +2,12 @@
     "indexes": [],
     "fieldOverrides": [
         {
+            "collectionGroup": "auditLog",
+            "fieldPath": "expiresAt",
+            "indexes": [],
+            "ttl": true
+        },
+        {
             "collectionGroup": "authFlows",
             "fieldPath": "expiresAt",
             "indexes": [],

@@ -7,7 +7,7 @@ Every sign-in method ends in one Firebase Authentication account, but the extens
 | Email/password             | The popup posts to `/auth/sign-up`, `/auth/sign-in` or `/auth/reset`; the API creates the account (Admin SDK) or checks the password (Identity Toolkit) and returns the session.                                                                                     |
 | Google, Apple and Facebook | The extension opens a tab at `/auth/start`, which redirects to the provider. The provider returns to `/auth/callback`; the extension sees the tab reach `/auth/done` and trades its secret verifier, plus a one-time code from that page's address, for the session. |
 
-The extension keeps the ID and refresh tokens in its local storage and refreshes through `/auth/refresh`. Sign-out revokes every session for the account, and the API refuses revoked tokens. Preferences > Account > Delete account deletes the account and everything stored for it; it needs a sign-in from the last 15 minutes.
+The extension keeps the ID and refresh tokens in its local storage and refreshes through `/auth/refresh`. Sign-out revokes every session for the account, and the API refuses revoked tokens. Preferences > Account > Delete account deletes the account and everything stored for it; it needs a sign-in from the last 15 minutes. Changing a password logs out every browser. New email accounts get a verification email, and can ask for another there (`/auth/verify-email`) until the address is verified; everything works in the meantime. [Privacy and security](privacy-and-security.md) covers the security log, data requests and the owner tools.
 
 ## Why the API isn't behind Hosting
 
@@ -36,7 +36,7 @@ The emulator reads its secrets from `apps/api/.secret.local` (placeholders; the 
     | What             | Limit                                                                               |
     | ---------------- | ----------------------------------------------------------------------------------- |
     | Sign-up          | 5 an hour and 10 a day per address, 300 an hour overall                                          |
-    | Emails           | 3 of each kind an hour and 10 a day per inbox; 60 resets and 40 verifications a day |
+    | Emails           | 3 of each kind an hour and 10 a day per inbox; 45 resets, 30 verifications, 15 password notices and 10 deletion notices a day |
     | Sign-in          | 20 every 10 minutes per address, plus Identity Toolkit's own brute-force protection |
     | Password reset   | 5 a day per address, 300 an hour overall                     |
     | Provider sign-in | 10 an hour per address, 100 an hour overall (Identity Toolkit allows 120)           |
@@ -82,7 +82,7 @@ The emulator reads its secrets from `apps/api/.secret.local` (placeholders; the 
 
     should answer `{"error":{"code":"UNAUTHENTICATED",…}}`. If the deploy printed a different URL, put it in `packages/shared/src/config/api.ts` and as `PUBLIC_API_URL` in `apps/api/.env`, then rebuild and redeploy.
 
-6. **TTL policies.** `pnpm deploy:api` sets them from `firebase/firestore.indexes.json`: Firestore deletes `authFlows`, `rateLimits`, `locks`, `telemetry` and `sharedSearches` documents once their `expiresAt` passes. Check them under **Firestore > Time-to-live**.
+6. **TTL policies.** `pnpm deploy:api` sets them from `firebase/firestore.indexes.json`: Firestore deletes `auditLog`, `authFlows`, `rateLimits`, `locks`, `telemetry` and `sharedSearches` documents once their `expiresAt` passes. Check them under **Firestore > Time-to-live**.
 7. **The old key.** No published version uses the old browser key. Once no emailed link from Firebase is still in use, delete it in **APIs & Services > Credentials**.
 
 ## Firebase Authentication

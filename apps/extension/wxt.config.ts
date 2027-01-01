@@ -9,7 +9,8 @@ const appRoot = fileURLToPath(new URL(".", import.meta.url));
 const repositoryRoot = resolve(appRoot, "../..");
 
 const name = "Extra Domain Filters";
-const description = "Extra filters, a blacklist and better saved searches for house hunting on domain.com.au.";
+const description =
+    "Hide the listings you don't want and spot the ones you do. Extra filters, a blacklist and better saved searches for domain.com.au.";
 // Auto Icons draws each size from the brand SVG into icons/<size>.png (grey in dev builds).
 const iconSizes = [16, 32, 48, 128];
 const icons = Object.fromEntries(iconSizes.map(size => [size, `icons/${size}.png`]));

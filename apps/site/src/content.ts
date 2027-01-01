@@ -104,7 +104,7 @@ export interface LegalPage {
     title: string;
 }
 
-export const EFFECTIVE_DATE = "28 December 2026";
+export const EFFECTIVE_DATE = "1 January 2027";
 
 export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = {
     "/support/": {
@@ -210,7 +210,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                     },
                     {
                         question: "Where is my data kept?",
-                        answer: 'In your browser. If you sign in, it\'s also synced to your account so your other browsers can load it. The <a href="/privacy/">privacy policy</a> has the details, and <a href="/data-deletion/">data deletion</a> explains how to have it deleted.',
+                        answer: 'In your browser. If you sign in, it\'s also synced to your account so your other browsers can load it. You can download or delete what\'s in your account from the extension\'s preferences. The <a href="/privacy/">privacy policy</a> has the details, and <a href="/data-deletion/">data deletion</a> explains how to have it deleted.',
                     },
                 ],
             },
@@ -251,7 +251,8 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                     "The extension stores settings, saved searches, blacklist records, sync/device metadata and queued telemetry locally in your browser's extension storage. Saved searches can include search URLs, filter parameters, titles, alert preferences and timestamps. Blacklist records can include listing URLs and timestamps.",
                     "If you sign in and enable sync, the extension stores your settings, saved-search records and blacklist records in Firebase Firestore under your Firebase user ID. If you create a shared search link, its search parameters, owner identifier, creation time and expiry are stored so that the link can be opened.",
                     "Sign-in, sign-up and password-reset requests pass through our server. To limit abuse, it keeps a keyed one-way hash of your IP address (for IPv6, of your network block) and, for the emails we send, of your email address, with a request count. It deletes these once the limit window (up to a day) has passed, usually within another day, and never stores the address itself.",
-                    "We send verification and password-reset emails through an email provider, which handles your email address to deliver them.",
+                    "We keep a security log of what happens to an account: when it was created, logged in to, verified, locked, exported or deleted, and when its password was reset or changed. Each entry holds the time and your account's random ID, never your name, email address, IP address or password. We also count failed logins, without recording whose.",
+                    "We email you to verify your address, to reset your password, and to tell you when your password was changed or your account was deleted. These emails go through Cloudflare, our email provider, which handles your email address to deliver them. They show when something was done and which kind of browser was used.",
                     "If usage analytics or diagnostics are enabled in the extension, we may process an installation/device identifier and the configured event data. We do not ask you to send passwords, recovery codes or OAuth tokens to us by email.",
                 ],
             },
@@ -277,7 +278,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 title: "Retention",
                 body: [
                     "Local extension data remains on your device until you change it, clear extension data or remove the extension. Synced account data remains while your account and sync data are retained, unless you ask us to delete it or a longer period is required by law.",
-                    "Shared-search records expire after seven days. Eligible analytics and diagnostic records are configured to expire within 30 days. Some technical records may remain temporarily in backups or service-provider systems before being overwritten under their normal retention processes.",
+                    "Shared-search records expire after seven days. Security log entries expire after 90 days, including after you delete your account. Eligible analytics and diagnostic records are configured to expire within 30 days. Some technical records may remain temporarily in backups or service-provider systems before being overwritten under their normal retention processes.",
                 ],
             },
             {
@@ -285,6 +286,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 title: "Your choices, access and correction",
                 body: [
                     "You can change many preferences in the extension, disable optional analytics or diagnostics in its settings, and remove local data by uninstalling the extension or using your browser's extension-data controls.",
+                    "If you have an account, you can download everything stored in it, or delete it, under Account in the extension's preferences.",
                     'To request access to, correction of or deletion of personal information we hold, <a href="/support/#contact">contact us</a>. For deletion, follow the <a href="/data-deletion/">data deletion instructions</a>. We may need to verify that a request relates to your account before acting on it.',
                     'If you believe we have mishandled personal information, please <a href="/support/#contact">contact us</a> first so we can investigate. Privacy rights and complaint options may vary based on where you live.',
                 ],
@@ -293,7 +295,7 @@ export const legalPages: Readonly<Record<Exclude<SiteRoute, "/">, LegalPage>> = 
                 id: "security",
                 title: "Security",
                 body: [
-                    "We use reasonable measures designed to limit access to personal information, including authenticated Firestore access rules and the security controls provided by the services we use. No internet-based service can guarantee absolute security, so please keep your account credentials secure and do not share them.",
+                    "We use reasonable measures designed to limit access to personal information, including encrypted connections, a database that only our own server can reach, limits on repeated login attempts, and the security controls provided by the services we use. If a data breach is likely to seriously harm you, we will tell you promptly. No internet-based service can guarantee absolute security, so please keep your account credentials secure and do not share them.",
                 ],
             },
             {

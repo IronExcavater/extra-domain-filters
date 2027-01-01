@@ -51,7 +51,7 @@
             "codebase": "api",
             "runtime": "nodejs24",
             "predeploy": ["pnpm --dir apps/api build"],
-            "ignore": ["node_modules", "src", "tsconfig.json", ".env.local", ".secret.local"]
+            "ignore": ["node_modules", "scripts", "src", "tsconfig.json", ".env.local", ".secret.local"]
         }
     ],
     "emulators": {
