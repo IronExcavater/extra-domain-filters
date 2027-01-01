@@ -121,6 +121,8 @@ export async function resendVerification(request: Request, mail: MailSettings): 
     // With the one from signing up, this stays under the 3 an hour per inbox (mail.ts), which
     // drops emails without saying so.
     await rateLimit(`verify:${user.uid}`, 2, HOUR);
+    // And one address with many accounts can't use up everyone's.
+    await rateLimit(`verify-day:${clientIp(request)}`, 5, 24 * HOUR);
     if (!(await sendAccountEmail("verifyEmail", user.email, mail, request))) {
         throw new ApiError(503, "MAIL_FAILED", "The email couldn't be sent. Try again later.");
     }
@@ -172,9 +174,10 @@ export async function deleteAccount(request: Request, mail: MailSettings): Promi
     if (Date.now() / 1000 - token.auth_time > RECENT_SIGN_IN_S) {
         throw new ApiError(403, "REAUTH_REQUIRED", "For your safety, log out and back in, then delete your account.");
     }
-    const { email } = await getAuth().getUser(token.uid);
+    const { email, emailVerified } = await getAuth().getUser(token.uid);
     await eraseAccount(token.uid);
-    if (email) await sendAccountEmail("accountDeleted", email, mail, request);
+    // Not to an address nobody confirmed: it may be a stranger's, and throwaway accounts could use up the day's.
+    if (email && emailVerified) await sendAccountEmail("accountDeleted", email, mail, request);
 }
 
 /** A copy of everything stored for the signed-in person, for them to keep or take elsewhere. */

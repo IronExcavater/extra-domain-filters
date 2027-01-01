@@ -36,7 +36,7 @@ The emulator reads its secrets from `apps/api/.secret.local` (placeholders; the 
     | What             | Limit                                                                               |
     | ---------------- | ----------------------------------------------------------------------------------- |
     | Sign-up          | 5 an hour and 10 a day per address, 300 an hour overall                                          |
-    | Emails           | 3 of each kind an hour and 10 a day per inbox; 45 resets, 30 verifications, 15 password notices and 10 deletion notices a day |
+    | Emails           | 3 of each kind an hour and 10 a day per inbox; 45 resets, 30 verifications and 25 deletion notices a day. Verifications sent again: 2 an hour per account, 5 a day per address |
     | Sign-in          | 20 every 10 minutes per address, plus Identity Toolkit's own brute-force protection |
     | Password reset   | 5 a day per address, 300 an hour overall                     |
     | Provider sign-in | 10 an hour per address, 100 an hour overall (Identity Toolkit allows 120)           |
@@ -65,7 +65,7 @@ The emulator reads its secrets from `apps/api/.secret.local` (placeholders; the 
     pnpm exec firebase functions:secrets:set SMTP_URL
     ```
 
-    [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/api/send-emails/smtp/) sends them, on the Workers Paid plan. Create an account API token with only the **Email Sending: Edit** permission, and enter `smtps://api_token:TOKEN@smtp.mx.cloudflare.net:465`. The sender is `noreply@extradomainfilters.com`, or the login when that is an address. The API stops at 100 emails a day, to keep to the 3,000 a month the plan includes. A failed send only shows in the function's logs, as "Account email failed".
+    [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/api/send-emails/smtp/) sends them, on the Workers Paid plan. Create an account API token with only the **Email Sending: Edit** permission, and enter `smtps://api_token:TOKEN@smtp.mx.cloudflare.net:465`. The sender is `noreply@extradomainfilters.com`, or the login when that is an address. The plan includes 3,000 emails a month and allows 200 a day; the API's own limits keep it under 145 a day. A failed send only shows in the function's logs, as "Account email failed".
 
 4. **Deploy** the API and the Firestore rules, then the website:
 

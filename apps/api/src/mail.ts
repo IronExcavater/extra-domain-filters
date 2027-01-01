@@ -18,8 +18,8 @@ const TIMEOUT_MS = 10_000; // the function itself stops after 30 seconds
 const SITE = "https://extradomainfilters.com";
 
 interface Email {
-    /** The daily limits add up to 100, which keeps to the 3,000 a month in Cloudflare's plan. */
-    dailyLimit: number;
+    /** For everyone together: with a notice for every reset, at most 145 of the 200 a day Cloudflare allows. */
+    dailyLimit?: number;
     subject: string;
     /** The line an inbox shows after the subject. */
     preview: string;
@@ -67,7 +67,7 @@ const EMAILS = {
         picture: true,
     },
     passwordChanged: {
-        dailyLimit: 15,
+        // No daily limit, which others could use up to hide a break-in: each one takes a reset link.
         subject: "Your Extra Domain Filters password was changed",
         preview: "If this was you, there's nothing to do.",
         heading: "Your password was changed",
@@ -80,7 +80,7 @@ const EMAILS = {
         },
     },
     accountDeleted: {
-        dailyLimit: 10,
+        dailyLimit: 25,
         subject: "Your Extra Domain Filters account was deleted",
         preview: "Your account and everything synced to it are gone.",
         heading: "Your account was deleted",
@@ -241,7 +241,7 @@ async function send(
     await rateLimit(`mail:${mode}:${to}`, 3, HOUR);
     await rateLimit(`mail-day:${mode}:${to}`, 10, DAY);
     // Counted apart, so a flood of sign-ups can't use up the password resets.
-    await rateLimit(`mail:${mode}`, email.dailyLimit, DAY);
+    if (email.dailyLimit) await rateLimit(`mail:${mode}`, email.dailyLimit, DAY);
     let link: string | undefined;
     if (email.action) {
         const oobCode = new URL(await email.action.link(to)).searchParams.get("oobCode");
