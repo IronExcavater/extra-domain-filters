@@ -1,17 +1,13 @@
 import { createCollectionController } from "../../collections/controller";
 import type { SavedSearch } from "../../domain/searches/savedSearches";
-import { createEmptyState } from "../../ui/collection";
+import { createEmptyState, createSearchAction } from "../../ui/collection";
 import { createCollectionFrame } from "../../ui/collectionView";
-import { renderSelectionControls, replaceSelection } from "../../ui/selection";
+import { replaceWithSavedSearchBellIcon } from "../../ui/icons";
+import { renderSelectionControls, replaceSelection, setSelectionCheckboxState } from "../../ui/selection";
 import { createSortControl } from "../../ui/sort";
 import { createTabs } from "../../ui/tabs";
 import { createSavedSearchCard } from "./card";
-import {
-    getSavedSearchType,
-    sortSavedSearches,
-    type SavedSearchSort,
-    type SavedSearchType,
-} from "./sort";
+import { getSavedSearchType, sortSavedSearches, type SavedSearchSort, type SavedSearchType } from "./sort";
 
 export interface SavedSearchCollection {
     element: HTMLElement;
@@ -23,26 +19,44 @@ export interface SavedSearchCollectionOptions {
     cardsClassName: string;
     className?: string;
     density?: "comfortable" | "compact";
-    emptyMessage?: string;
     items: readonly SavedSearch[];
     onNotify(message: string): void;
     onRemove(search: SavedSearch): Promise<void>;
     onSave(search: SavedSearch): Promise<void>;
     openLinksInNewTab?: boolean;
     selectedIds: Set<string>;
+    title?: string;
     signal: AbortSignal;
 }
 
-export function createSavedSearchCollection(
-    options: SavedSearchCollectionOptions,
-): SavedSearchCollection {
+// Worded for the tab in view, like the shortlist's.
+const EMPTY_COPY: Record<SavedSearchType, { description: string; title: string }> = {
+    all: {
+        title: "No saved searches yet",
+        description: "Save a search on Domain to get alerts for new listings and find it here.",
+    },
+    buy: {
+        title: "No saved searches for buying",
+        description: "Save a search for properties for sale and it will show up here.",
+    },
+    rent: {
+        title: "No saved rental searches",
+        description: "Save a search for rentals and it will show up here.",
+    },
+};
+
+export function createSavedSearchCollection(options: SavedSearchCollectionOptions): SavedSearchCollection {
+    const selectionTransitionMs = 160;
     let items = [...options.items];
     let animateNext = options.animate ?? false;
+    let activeType: SavedSearchType = "all";
     let cardsController = new AbortController();
+    let selectionCommitTimer: number | undefined;
     const controls = document.createElement("div");
     const frame = createCollectionFrame({
         cardsClassName: options.cardsClassName,
         className: options.className,
+        title: options.title,
     });
     const controller = createCollectionController<SavedSearchType, SavedSearch, SavedSearchSort>({
         filter: (search, type) => type === "all" || getSavedSearchType(search) === type,
@@ -61,7 +75,7 @@ export function createSavedSearchCollection(
     };
     const saveAlert = async (search: SavedSearch): Promise<void> => {
         await options.onSave(search);
-        items = items.map(candidate => candidate.id === search.id ? search : candidate);
+        items = items.map(candidate => (candidate.id === search.id ? search : candidate));
         controller.replaceItems(items);
     };
     const sort = createSortControl({
@@ -81,6 +95,7 @@ export function createSavedSearchCollection(
         active: "all",
         onChange: type => {
             animateNext = true;
+            activeType = type;
             controller.setFilter(type);
         },
         options: [
@@ -104,40 +119,74 @@ export function createSavedSearchCollection(
 
         replaceSelection(options.selectedIds, [...selection]);
         controls.className = "edf-page-actions";
-        renderSelectionControls({
-            buttonClassName: "edf-selection-action",
-            clearLabel: "Remove selected",
-            controls,
-            onClear: ids => void removeSelected(ids),
-            onSelectionChange: ids => controller.replaceSelection(ids),
-            selectedIds: [...selection],
-            visibleIds: visible.map(search => search.id),
-        });
-        frame.replaceCards(visible.map(search => createSavedSearchCard(search, {
-            density: options.density,
-            onRemove: removeSearch,
-            onSave: saveAlert,
-            onNotify: options.onNotify,
-            onSelectionChange: selected => {
-                if (selected !== controller.getSelection().has(search.id)) {
-                    controller.toggleSelection(search.id);
-                }
-            },
-            openLinksInNewTab: options.openLinksInNewTab,
-            selected: selection.has(search.id),
-            signal: cardsController.signal,
-        })), animateNext);
-        frame.setEmptyState(visible.length === 0 ? createEmptyState(
-            items.length === 0 ? "No saved searches yet" : "No matching saved searches",
-            items.length === 0
-                ? options.emptyMessage ?? "Save a search on domain.com.au to see it here."
-                : "Try another search category.",
-        ) : undefined);
+        const visibleIds = visible.map(search => search.id);
+        // The toolbar follows a selection straight away; the cards are rebuilt (by the
+        // controller) once their checkboxes have finished animating.
+        const renderControls = (selectedIds: readonly string[]): void =>
+            renderSelectionControls({
+                buttonClassName: "edf-selection-action",
+                clearLabel: "Remove selected",
+                controls,
+                onClear: ids => void removeSelected(ids),
+                onSelectionChange: ids => {
+                    const next = new Set(ids);
+                    for (const card of frame.cards.querySelectorAll<HTMLElement>("[data-savedsearch-id]")) {
+                        const input = card.querySelector<HTMLInputElement>(".edf-selection-checkbox input");
+                        if (input) setSelectionCheckboxState(input, next.has(card.dataset.savedsearchId ?? ""));
+                    }
+                    renderControls(ids);
+                    if (selectionCommitTimer !== undefined) window.clearTimeout(selectionCommitTimer);
+                    selectionCommitTimer = window.setTimeout(() => {
+                        selectionCommitTimer = undefined;
+                        controller.replaceSelection(ids);
+                    }, selectionTransitionMs);
+                },
+                selectedIds,
+                visibleIds,
+            });
+        renderControls([...selection]);
+        frame.replaceCards(
+            visible.map(search =>
+                createSavedSearchCard(search, {
+                    density: options.density,
+                    onRemove: removeSearch,
+                    onSave: saveAlert,
+                    onNotify: options.onNotify,
+                    onSelectionChange: selected => {
+                        if (selected === controller.getSelection().has(search.id)) return;
+                        controller.toggleSelection(search.id);
+                    },
+                    openLinksInNewTab: options.openLinksInNewTab,
+                    selected: selection.has(search.id),
+                    signal: cardsController.signal,
+                }),
+            ),
+            animateNext,
+        );
+        const empty = EMPTY_COPY[activeType];
+        frame.setEmptyState(
+            visible.length === 0
+                ? createEmptyState(
+                      empty.title,
+                      empty.description,
+                      replaceWithSavedSearchBellIcon,
+                      createSearchAction(activeType === "rent" ? "rent" : "buy", options.openLinksInNewTab),
+                  )
+                : undefined,
+        );
         animateNext = false;
     };
 
-    options.signal.addEventListener("abort", () => cardsController.abort(), { once: true });
-    frame.setToolbar([tabs, controls, sort.element]);
+    options.signal.addEventListener(
+        "abort",
+        () => {
+            cardsController.abort();
+            if (selectionCommitTimer !== undefined) window.clearTimeout(selectionCommitTimer);
+        },
+        { once: true },
+    );
+    frame.setTabs(tabs);
+    frame.setToolbar([controls, sort.element]);
     controller.subscribe(render, options.signal);
     render();
 

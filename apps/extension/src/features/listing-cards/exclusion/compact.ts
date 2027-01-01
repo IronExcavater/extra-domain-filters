@@ -1,272 +1,331 @@
+import { markOwned } from "../../../dom/ownership";
 import type { ExclusionReason } from "../../../domain/matching";
+import { createSvgIcon } from "../../../ui/elements";
 import { replaceWithChevronIcon, replaceWithEyeIcon, replaceWithUnbinIcon } from "../../../ui/icons";
-import { setTooltipText } from "../../../ui/tooltip";
-import { getBlacklistCardKind, getTitle, TOP_LEVEL_CARD_SELECTOR } from "../dom/card";
+import { removeTooltip } from "../../../ui/tooltip";
+import {
+    findListingAnchor,
+    getBlacklistCardKind,
+    getThumbnailUrl,
+    getTitle,
+    TOP_LEVEL_CARD_SELECTOR,
+} from "../dom/card";
+import { reveal } from "./reveal";
 import { resolveExclusionAction, ROW_SELECTOR } from "./row";
 
 const GROUP_SELECTOR = '[data-testid="listing-card-exclusion-group"]';
 const GROUPED_CARD_CLASS = "edf-exclusion-group-member";
-const COLLAPSE_DELAY_MS = 180;
-const pinnedGroupUrls = new Set<string>();
-const expandedItemUrls = new Set<string>();
-let previousSignature = "";
+const PREVIEW_COUNT = 3;
+// One summary per page; remember the user's choice across re-renders and pages.
+let summaryExpanded = false;
 
 type ActiveReason = Exclude<ExclusionReason, "none">;
 
 interface ExcludedCard {
     card: HTMLElement;
+    details: string[];
+    price?: string;
     reason: ActiveReason;
+    thumbnail?: string;
+    title: string;
+    href?: string;
     urls: string[];
+}
+
+/** Summary section → the hidden cards it stands in for. */
+const groupMembers = new WeakMap<HTMLElement, HTMLElement[]>();
+
+function readJsonList(value: string | undefined): string[] {
+    try {
+        const list = JSON.parse(value ?? "[]");
+        return Array.isArray(list) ? list.filter((item): item is string => typeof item === "string") : [];
+    } catch {
+        return [];
+    }
 }
 
 function getExcludedCard(element: Element): ExcludedCard | undefined {
     if (!(element instanceof HTMLElement) || !element.matches(TOP_LEVEL_CARD_SELECTOR)) return undefined;
-    if (getBlacklistCardKind(element) === "project-child" || getBlacklistCardKind(element) === "carousel-child") {
-        return undefined;
-    }
+    const kind = getBlacklistCardKind(element);
+    if (kind === "project-child" || kind === "carousel-child") return undefined;
     if (!element.classList.contains("edf-listing-card-excluded")) return undefined;
 
-    const row = element.querySelector<HTMLElement>(ROW_SELECTOR);
+    // Only a row owned by this card (not a child listing's) describes the whole card.
+    const row =
+        element.querySelector<HTMLElement>(`:scope > ${ROW_SELECTOR}`) ??
+        element.querySelector<HTMLElement>(ROW_SELECTOR);
     const reason = row?.dataset.exclusionReason as ActiveReason | undefined;
-    const rawUrls = row?.dataset.exclusionUrls;
-    if ((reason !== "blacklisted" && reason !== "filtered") || !rawUrls) return undefined;
+    const urls = readJsonList(row?.dataset.exclusionUrls);
+    if ((reason !== "blacklisted" && reason !== "filtered") || urls.length === 0) return undefined;
 
-    try {
-        const urls = JSON.parse(rawUrls);
-        return Array.isArray(urls) && urls.every(url => typeof url === "string")
-            ? { card: element, reason, urls }
-            : undefined;
-    } catch {
-        return undefined;
-    }
+    return {
+        card: element,
+        details: readJsonList(row?.dataset.exclusionDetails),
+        href: findListingAnchor(element)?.href,
+        price: element.querySelector('[data-testid="listing-card-price"]')?.textContent?.trim() || undefined,
+        reason,
+        thumbnail: getThumbnailUrl(element),
+        // The card's own row title already reads well for projects ("… (8 properties)").
+        title: row?.querySelector(".edf-exclusion-row-title")?.textContent?.trim() || getTitle(element),
+        urls,
+    };
 }
 
-function unwrapGroups(): void {
-    document.querySelectorAll<HTMLElement>(GROUP_SELECTOR).forEach(group => group.remove());
-    document.querySelectorAll<HTMLElement>(`.${GROUPED_CARD_CLASS}`)
-        .forEach(card => card.classList.remove(GROUPED_CARD_CLASS));
-}
+function setExpanded(section: HTMLElement, expanded: boolean, animate = true): void {
+    const body = section.querySelector<HTMLElement>('[data-testid="listing-card-exclusion-group-body"]');
+    const header = section.querySelector<HTMLButtonElement>('[data-testid="listing-card-exclusion-group-toggle"]');
+    const label = section.querySelector(".edf-hidden-summary-toggle-label");
+    if (!body || !header) return;
 
-function setExpanded(group: HTMLElement, expanded: boolean): void {
-    const body = group.querySelector<HTMLElement>('[data-testid="listing-card-exclusion-group-body"]');
-    const button = group.querySelector<HTMLButtonElement>('[data-testid="listing-card-exclusion-group-toggle"]');
-    if (!body || !button) return;
-
-    group.dataset.expanded = String(expanded);
-    body.style.maxHeight = expanded ? `${body.scrollHeight}px` : "0px";
-    const label = expanded ? "Collapse hidden listings" : "Expand hidden listings";
-    button.ariaLabel = label;
-    setTooltipText(button, label);
-}
-
-function setItemExpanded(row: HTMLElement, expanded: boolean): void {
-    const details = row.querySelector<HTMLElement>(".edf-exclusion-group-item-details");
-    const button = row.querySelector<HTMLButtonElement>(".edf-exclusion-group-item-toggle");
-    if (!details || !button) return;
-
-    row.dataset.expanded = String(expanded);
-    button.dataset.expanded = String(expanded);
-    details.style.maxHeight = expanded ? `${details.scrollHeight}px` : "0px";
-    const label = expanded ? "Collapse listing details" : "Expand listing details";
-    button.ariaLabel = label;
-    setTooltipText(button, label);
-
-    const body = row.closest<HTMLElement>('[data-testid="listing-card-exclusion-group-body"]');
-    if (body?.closest<HTMLElement>(GROUP_SELECTOR)?.dataset.expanded === "true") {
-        requestAnimationFrame(() => {
-            body.style.maxHeight = `${body.scrollHeight}px`;
+    const from = body.getBoundingClientRect().height;
+    section.dataset.expanded = String(expanded);
+    body.hidden = !expanded;
+    header.setAttribute("aria-expanded", String(expanded));
+    if (label) label.textContent = expanded ? "Hide" : "Show";
+    if (!animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = expanded ? body.getBoundingClientRect().height : 0;
+    if (!expanded) body.hidden = false;
+    const animation = body.animate(
+        [
+            { height: `${from}px`, opacity: expanded ? 0 : 1 },
+            { height: `${to}px`, opacity: expanded ? 1 : 0 },
+        ],
+        { duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+    );
+    if (!expanded)
+        animation.addEventListener("finish", () => {
+            if (section.dataset.expanded === "false") body.hidden = true;
         });
-    }
 }
 
-function createGroupItem(item: ExcludedCard): HTMLElement {
-    const row = document.createElement("div");
-    const reasonIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const summary = document.createElement("span");
-    const toggle = document.createElement("button");
-    const toggleIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const details = document.createElement("div");
-    const reason = document.createElement("span");
+function createThumbnail(url: string | undefined, className: string): HTMLElement {
+    const frame = document.createElement("span");
+    frame.className = className;
+    frame.ariaHidden = "true";
+    if (url) {
+        const image = document.createElement("img");
+        image.alt = "";
+        image.loading = "lazy";
+        image.src = url;
+        frame.append(image);
+    }
+    return frame;
+}
+
+/** One hidden listing: photo, address, price, why it's hidden, and the way back. */
+function createItem(item: ExcludedCard): HTMLElement {
+    const row = document.createElement("li");
+    const text = document.createElement("div");
+    const title = document.createElement(item.href ? "a" : "span");
     const action = document.createElement("button");
-    const key = item.urls[0]?.replace(/\/+$/, "") ?? "";
+    const blacklisted = item.reason === "blacklisted";
 
-    row.className = "edf-exclusion-group-item";
-    summary.className = "edf-exclusion-group-item-text";
-    summary.textContent = getTitle(item.card);
-
-    reasonIcon.setAttribute("aria-hidden", "true");
-    reasonIcon.setAttribute("width", "16");
-    reasonIcon.setAttribute("height", "16");
-    (item.reason === "blacklisted" ? replaceWithUnbinIcon : replaceWithEyeIcon)(reasonIcon);
-
-    toggleIcon.setAttribute("aria-hidden", "true");
-    toggleIcon.setAttribute("width", "18");
-    toggleIcon.setAttribute("height", "18");
-    replaceWithChevronIcon(toggleIcon);
-
-    toggle.type = "button";
-    toggle.className = "edf-exclusion-row-button edf-exclusion-group-item-toggle";
-    toggle.append(toggleIcon);
-    toggle.addEventListener("click", event => {
-        event.preventDefault();
-        event.stopPropagation();
-        const expanded = row.dataset.expanded !== "true";
-        if (expanded) expandedItemUrls.add(key);
-        else expandedItemUrls.delete(key);
-        setItemExpanded(row, expanded);
-    });
-
-    details.className = "edf-exclusion-group-item-details";
-    reason.textContent = item.reason === "blacklisted"
-        ? "Blacklisted"
-        : "Filtered by your preferences";
+    row.className = "edf-hidden-item";
+    text.className = "edf-hidden-item-text";
+    title.className = "edf-hidden-item-title";
+    title.textContent = item.title;
+    if (title instanceof HTMLAnchorElement && item.href) title.href = item.href;
+    text.append(title);
+    if (item.price) {
+        const price = document.createElement("span");
+        price.className = "edf-hidden-item-price";
+        price.textContent = item.price;
+        text.append(price);
+    }
+    if (item.details.length > 0) {
+        const reasons = document.createElement("span");
+        reasons.className = "edf-hidden-item-reasons";
+        for (const detail of item.details) {
+            const chip = document.createElement("span");
+            chip.className = "edf-hidden-item-reason";
+            chip.textContent = detail;
+            reasons.append(chip);
+        }
+        text.append(reasons);
+    }
     action.type = "button";
-    action.className = "edf-exclusion-group-item-action";
-    action.textContent = item.reason === "blacklisted" ? "Unblacklist" : "Show anyway";
+    action.className = "edf-hidden-item-action";
+    action.ariaLabel = `${blacklisted ? "Unblacklist" : "Show"} ${item.title}`;
+    action.append(
+        createSvgIcon(blacklisted ? replaceWithUnbinIcon : replaceWithEyeIcon),
+        blacklisted ? "Unblacklist" : "Show",
+    );
     action.addEventListener("click", async event => {
         event.preventDefault();
         event.stopPropagation();
-        await resolveExclusionAction(item.urls, item.reason);
+        action.disabled = true;
+        row.dataset.leaving = "true";
+        try {
+            await resolveExclusionAction(item.urls, item.reason);
+        } finally {
+            action.disabled = false;
+        }
     });
-    details.append(reason, action);
-
-    row.append(reasonIcon, summary, toggle, details);
-    row.dataset.expanded = String(expandedItemUrls.has(key));
-    if (expandedItemUrls.has(key)) requestAnimationFrame(() => setItemExpanded(row, true));
-    else setItemExpanded(row, false);
+    row.append(createThumbnail(item.thumbnail, "edf-hidden-item-photo"), text, action);
     return row;
 }
 
-function createGroup(group: ExcludedCard[]): HTMLElement {
-    const section = document.createElement("section");
-    const header = document.createElement("div");
+function createGroup(title: string, items: ExcludedCard[], action?: HTMLButtonElement): HTMLElement {
+    const group = document.createElement("section");
+    const head = document.createElement("div");
+    const heading = document.createElement("h3");
+    const count = document.createElement("span");
+    const list = document.createElement("ul");
+    group.className = "edf-hidden-group";
+    head.className = "edf-hidden-group-head";
+    heading.className = "edf-hidden-group-title";
+    count.className = "edf-hidden-group-count";
+    count.textContent = String(items.length);
+    heading.append(title, count);
+    head.append(heading, ...(action ? [action] : []));
+    list.className = "edf-hidden-group-list";
+    list.append(...items.map(createItem));
+    group.append(head, list);
+    return group;
+}
+
+function createSummary(): HTMLElement {
+    const section = markOwned(document.createElement("section"), "hidden-listings-summary");
+    const header = document.createElement("button");
+    const previews = document.createElement("span");
     const text = document.createElement("span");
-    const button = document.createElement("button");
-    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const title = document.createElement("span");
+    const breakdown = document.createElement("span");
+    const toggle = document.createElement("span");
+    const toggleLabel = document.createElement("span");
     const body = document.createElement("div");
-    const urls = group.flatMap(item => item.urls);
-    const expanded = urls.some(url => pinnedGroupUrls.has(url));
-    let collapseTimer: number | undefined;
 
-    section.className = "edf-exclusion-group";
+    section.className = "edf-exclusion-group edf-hidden-summary";
     section.setAttribute("data-testid", "listing-card-exclusion-group");
-    header.className = "edf-exclusion-group-header";
-    text.className = "edf-exclusion-group-text";
-    const reasons = new Set(group.map(item => item.reason));
-    const reasonText = reasons.size > 1
-        ? "Blacklisted and filtered"
-        : reasons.has("blacklisted") ? "Blacklisted" : "Filtered";
-    text.textContent = `${group.length} listings hidden · ${reasonText}`;
-
-    button.type = "button";
-    button.className = "edf-exclusion-row-button";
-    button.setAttribute("data-testid", "listing-card-exclusion-group-toggle");
-    icon.setAttribute("aria-hidden", "true");
-    icon.setAttribute("width", "18");
-    icon.setAttribute("height", "18");
-    replaceWithChevronIcon(icon);
-    button.append(icon);
-
-    body.className = "edf-exclusion-group-body";
+    header.type = "button";
+    header.className = "edf-hidden-summary-header";
+    header.setAttribute("data-testid", "listing-card-exclusion-group-toggle");
+    previews.className = "edf-hidden-summary-previews";
+    text.className = "edf-hidden-summary-text";
+    title.className = "edf-hidden-summary-title";
+    breakdown.className = "edf-hidden-summary-breakdown";
+    text.append(title, breakdown);
+    toggle.className = "edf-hidden-summary-toggle";
+    toggleLabel.className = "edf-hidden-summary-toggle-label";
+    toggle.append(toggleLabel, createSvgIcon(replaceWithChevronIcon, "edf-hidden-summary-chevron"));
+    header.append(previews, text, toggle);
+    body.className = "edf-hidden-summary-body";
     body.setAttribute("data-testid", "listing-card-exclusion-group-body");
-    body.append(...group.map(createGroupItem));
-    header.append(text, button);
     section.append(header, body);
 
-    button.addEventListener("click", event => {
+    header.addEventListener("click", event => {
         event.preventDefault();
         event.stopPropagation();
-        const nextExpanded = section.dataset.expanded !== "true";
-        for (const url of urls) {
-            if (nextExpanded) pinnedGroupUrls.add(url);
-            else pinnedGroupUrls.delete(url);
-        }
-        setExpanded(section, nextExpanded);
+        summaryExpanded = section.dataset.expanded !== "true";
+        setExpanded(section, summaryExpanded);
     });
-    section.addEventListener("mouseenter", () => {
-        if (collapseTimer !== undefined) window.clearTimeout(collapseTimer);
-        setExpanded(section, true);
-    });
-    section.addEventListener("mouseleave", () => {
-        collapseTimer = window.setTimeout(() => {
-            if (!urls.some(url => pinnedGroupUrls.has(url))) setExpanded(section, false);
-        }, COLLAPSE_DELAY_MS);
-    });
-    section.addEventListener("focusin", () => {
-        if (collapseTimer !== undefined) window.clearTimeout(collapseTimer);
-        setExpanded(section, true);
-    });
-    section.addEventListener("focusout", () => {
-        collapseTimer = window.setTimeout(() => {
-            if (!section.matches(":focus-within") && !urls.some(url => pinnedGroupUrls.has(url))) {
-                setExpanded(section, false);
-            }
-        }, COLLAPSE_DELAY_MS);
-    });
-
-    section.dataset.expanded = String(expanded);
-    if (!expanded) setExpanded(section, false);
+    setExpanded(section, summaryExpanded, false);
     return section;
 }
 
-function groupRun(run: ExcludedCard[]): void {
-    if (run.length < 2) return;
-    for (const item of run) item.card.classList.add(GROUPED_CARD_CLASS);
-    const section = createGroup(run);
-    run[0].card.before(section);
-    if (section.dataset.expanded === "true") {
-        requestAnimationFrame(() => setExpanded(section, true));
-    }
-}
+function renderSummary(section: HTMLElement, items: ExcludedCard[]): void {
+    const signature = items.map(item => `${item.reason}:${item.urls.join(",")}:${item.details.join("|")}`).join(";");
+    if (section.dataset.signature === signature) return;
+    section.dataset.signature = signature;
 
-function getCompactionSignature(): string {
-    // Only excluded-card runs affect grouping output, so collapse any number of consecutive
-    // non-excluded cards into a single gap marker. Otherwise every card that infinite scroll
-    // appends changes the signature and forces a full unwrap+rebuild for no reason.
-    const parts: string[] = [];
-    let inGap = false;
-
-    for (const card of document.querySelectorAll<HTMLElement>(TOP_LEVEL_CARD_SELECTOR)) {
-        const excluded = getExcludedCard(card);
-        if (excluded) {
-            parts.push(`${excluded.reason}:${excluded.urls.join(",")}`);
-            inGap = false;
-            continue;
-        }
-
-        if (!inGap) parts.push("gap");
-        inGap = true;
-    }
-
-    return parts.join("|");
-}
-
-export function compactExcludedListingCards(): void {
-    const signature = getCompactionSignature();
-    if (signature === previousSignature) return;
-    previousSignature = signature;
-
-    unwrapGroups();
-
-    const parents = new Set(
-        [...document.querySelectorAll(TOP_LEVEL_CARD_SELECTOR)]
-            .map(card => card.parentElement)
-            .filter((parent): parent is HTMLElement => parent !== null),
+    const blacklisted = items.filter(item => item.reason === "blacklisted");
+    const filtered = items.filter(item => item.reason === "filtered");
+    const label = `${items.length} ${items.length === 1 ? "listing" : "listings"} hidden`;
+    section.dataset.exclusionReason = blacklisted.length > 0 && filtered.length > 0 ? "mixed" : items[0].reason;
+    section.querySelector(".edf-hidden-summary-title")!.textContent = label;
+    section.querySelector(".edf-hidden-summary-breakdown")!.replaceChildren(
+        ...[
+            blacklisted.length > 0 && `${blacklisted.length} blacklisted`,
+            filtered.length > 0 && `${filtered.length} by your filters`,
+        ]
+            .filter((part): part is string => typeof part === "string")
+            .map(part => {
+                const chip = document.createElement("span");
+                chip.className = "edf-hidden-summary-chip";
+                chip.textContent = part;
+                return chip;
+            }),
     );
+    section
+        .querySelector(".edf-hidden-summary-previews")!
+        .replaceChildren(
+            ...items.slice(0, PREVIEW_COUNT).map(item => createThumbnail(item.thumbnail, "edf-hidden-summary-preview")),
+        );
+    section.querySelector("button")!.setAttribute("aria-label", label);
 
-    for (const parent of parents) {
-        let run: ExcludedCard[] = [];
-        // oxlint-disable-next-line unicorn/no-useless-spread -- snapshot; parent.children is a live HTMLCollection
-        for (const child of [...parent.children]) {
-            const excluded = getExcludedCard(child);
-            if (excluded) {
-                run.push(excluded);
-                continue;
-            }
-
-            groupRun(run);
-            run = [];
-        }
-        groupRun(run);
+    const body = section.querySelector<HTMLElement>('[data-testid="listing-card-exclusion-group-body"]')!;
+    body.querySelectorAll<HTMLElement>("[aria-describedby]").forEach(removeTooltip);
+    const groups: HTMLElement[] = [];
+    if (blacklisted.length > 0) groups.push(createGroup("Blacklisted", blacklisted));
+    if (filtered.length > 0) {
+        const showAll = document.createElement("button");
+        showAll.type = "button";
+        showAll.className = "edf-hidden-group-action";
+        showAll.textContent = filtered.length === 1 ? "Show it" : `Show all ${filtered.length}`;
+        showAll.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            for (const item of filtered) item.urls.forEach(reveal);
+        });
+        groups.push(createGroup("Hidden by your filters", filtered, showAll));
     }
+    body.replaceChildren(...groups);
+}
+
+function removeSummary(section: HTMLElement): void {
+    for (const card of groupMembers.get(section) ?? []) card.classList.remove(GROUPED_CARD_CLASS);
+    section.querySelectorAll<HTMLElement>("[aria-describedby]").forEach(removeTooltip);
+    section.remove();
+}
+
+/** The page's main results list: the parent holding the most top-level cards. */
+function findResultsList(): HTMLElement | undefined {
+    const counts = new Map<HTMLElement, number>();
+    for (const card of document.querySelectorAll(TOP_LEVEL_CARD_SELECTOR)) {
+        const parent = card.parentElement;
+        if (parent) counts.set(parent, (counts.get(parent) ?? 0) + 1);
+    }
+    let best: HTMLElement | undefined;
+    for (const [parent, count] of counts) {
+        if (!best || count > (counts.get(best) ?? 0)) best = parent;
+    }
+    return best;
+}
+
+/**
+ * Collects every hidden listing on the page (properties, projects and featured carousels
+ * alike, from every results list) into one collapsed summary at the end of the main results
+ * list, so hidden listings never break up the results. Updated in place across re-renders.
+ */
+export function compactExcludedListingCards(): void {
+    const items: ExcludedCard[] = [];
+    for (const element of document.querySelectorAll<HTMLElement>(".edf-listing-card-excluded")) {
+        // A hidden card inside another hidden card is already covered by the outer one.
+        if (element.parentElement?.closest(".edf-listing-card-excluded")) continue;
+        const item = getExcludedCard(element);
+        if (item) items.push(item);
+    }
+    const hiddenCards = new Set(items.map(item => item.card));
+    for (const card of document.querySelectorAll<HTMLElement>(`.${GROUPED_CARD_CLASS}`)) {
+        if (!hiddenCards.has(card)) card.classList.remove(GROUPED_CARD_CLASS);
+    }
+
+    const [existing, ...extra] = document.querySelectorAll<HTMLElement>(GROUP_SELECTOR);
+    extra.forEach(removeSummary);
+    const host = findResultsList();
+    if (items.length === 0 || !host) {
+        if (existing) removeSummary(existing);
+        return;
+    }
+    for (const card of hiddenCards) {
+        if (!card.classList.contains(GROUPED_CARD_CLASS)) card.classList.add(GROUPED_CARD_CLASS);
+    }
+    const section = existing ?? createSummary();
+    renderSummary(section, items);
+    groupMembers.set(
+        section,
+        items.map(item => item.card),
+    );
+    // Domain appends further results after it; keep the summary last.
+    if (host.lastElementChild !== section) host.append(section);
 }

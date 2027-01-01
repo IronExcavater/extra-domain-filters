@@ -104,8 +104,8 @@ export function getFilterSummary(search: SavedSearch): SearchFilterSummary {
     const categoryKind = url.pathname.includes("/rent")
         ? "For Rent"
         : url.pathname.includes("/sale")
-            ? "For Sale"
-            : "Search";
+          ? "For Sale"
+          : "Search";
     const price = formatPriceRange(getFirstParam(params, ["price", "priceRange"]));
     const chips: string[] = [];
     const inlineDetails: string[] = [];
@@ -118,7 +118,7 @@ export function getFilterSummary(search: SavedSearch): SearchFilterSummary {
         4,
     );
     const excludedKeywords = formatList(getListParams(params, ["exclude", "edf-exclude"]), 4);
-    const preferences = formatList(getListParams(params, ["could", "edf-could"]), 4);
+    const preferences = formatList(getListParams(params, ["could", "edf-could", "could-other", "edf-could-other"]), 4);
     const propertyTypeSummary = formatList(propertyTypes);
 
     if (propertyTypeSummary) inlineDetails.push(propertyTypeSummary);

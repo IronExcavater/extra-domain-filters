@@ -29,16 +29,8 @@ function setPath(target: Record<string, unknown>, path: string, value: unknown):
     parent[keys.at(-1)!] = structuredClone(value);
 }
 
-export function clockSettings(
-    settings: Settings,
-    clock: LogicalClock,
-): ClockedFields {
-    return Object.fromEntries(
-        Object.entries(flatten(settings)).map(([field, value]) => [
-            field,
-            { clock, value },
-        ]),
-    );
+export function clockSettings(settings: Settings, clock: LogicalClock): ClockedFields {
+    return Object.fromEntries(Object.entries(flatten(settings)).map(([field, value]) => [field, { clock, value }]));
 }
 
 export function recordSettingsChanges(
@@ -59,10 +51,7 @@ export function recordSettingsChanges(
     return mergeClockedFields(fields, updates);
 }
 
-export function materializeSettings(
-    fields: ClockedFields,
-    fallback: Settings,
-): Settings {
+export function materializeSettings(fields: ClockedFields, fallback: Settings): Settings {
     const settings = structuredClone(fallback) as unknown as Record<string, unknown>;
 
     for (const [field, entry] of Object.entries(fields)) {

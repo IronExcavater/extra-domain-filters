@@ -7,10 +7,7 @@ import { removeFromShortlist } from "../../../site-dom/shortlist";
 import { setBlacklistActionState } from "../actions/blacklistAction";
 import { getListingSnapshot } from "../dom/card";
 
-async function refreshBlacklistSnapshot(
-    listing: ListingSnapshot,
-    context: PageContext,
-): Promise<void> {
+async function refreshBlacklistSnapshot(listing: ListingSnapshot, context: PageContext): Promise<void> {
     const detailedListing = await resolveListingSnapshot(listing, {
         signal: context.signal,
         includeDetail: true,
@@ -27,7 +24,7 @@ export async function toggleBlacklist(
     url: string,
     context: PageContext,
     shortlistButton?: HTMLButtonElement,
-    button?: HTMLButtonElement
+    button?: HTMLButtonElement,
 ): Promise<void> {
     const blacklist = await getBlacklist();
     const active = isBlacklisted(blacklist, url);
@@ -41,7 +38,7 @@ export async function toggleBlacklist(
 
     if (adding) {
         void refreshBlacklistSnapshot(listing, context).catch(error =>
-            context.logger.warn("Failed to refresh blacklist listing details", error)
+            context.logger.warn("Failed to refresh blacklist listing details", error),
         );
     }
 }

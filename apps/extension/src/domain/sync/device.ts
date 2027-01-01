@@ -17,13 +17,11 @@ const deviceRepository = createStorageRepository<DeviceState | undefined>({
         if (!isPlainObject(value)) return undefined;
         return typeof value.id === "string" && typeof value.createdAt === "number"
             ? {
-                id: value.id,
-                createdAt: value.createdAt,
-                counter: typeof value.counter === "number" ? value.counter : 0,
-                lastTimestamp: typeof value.lastTimestamp === "number"
-                    ? value.lastTimestamp
-                    : value.createdAt,
-            }
+                  id: value.id,
+                  createdAt: value.createdAt,
+                  counter: typeof value.counter === "number" ? value.counter : 0,
+                  lastTimestamp: typeof value.lastTimestamp === "number" ? value.lastTimestamp : value.createdAt,
+              }
             : undefined;
     },
 });
@@ -32,16 +30,18 @@ let clockQueue = Promise.resolve();
 let deviceIdPromise: Promise<string> | undefined;
 
 export function getDeviceId(): Promise<string> {
-    deviceIdPromise ??= deviceRepository.update(current => {
-        if (current) return current;
-        const now = Date.now();
-        return {
-            counter: 0,
-            id: crypto.randomUUID(),
-            createdAt: now,
-            lastTimestamp: now,
-        };
-    }).then(state => state?.id ?? Promise.reject(new Error("Could not create a device ID")));
+    deviceIdPromise ??= deviceRepository
+        .update(current => {
+            if (current) return current;
+            const now = Date.now();
+            return {
+                counter: 0,
+                id: crypto.randomUUID(),
+                createdAt: now,
+                lastTimestamp: now,
+            };
+        })
+        .then(state => state?.id ?? Promise.reject(new Error("Could not create a device ID")));
     return deviceIdPromise;
 }
 
@@ -66,7 +66,10 @@ export function nextLogicalClock(): Promise<LogicalClock> {
         if (!result) throw new Error("Could not create a synchronization clock");
         return result;
     });
-    clockQueue = operation.then(() => undefined, () => undefined);
+    clockQueue = operation.then(
+        () => undefined,
+        () => undefined,
+    );
     return operation;
 }
 
@@ -87,13 +90,17 @@ export function observeLogicalClocks(clocks: readonly LogicalClock[]): Promise<v
             }
             return {
                 ...current,
-                counter: latest.timestamp === current.lastTimestamp
-                    ? Math.max(current.counter, latest.counter)
-                    : latest.counter,
+                counter:
+                    latest.timestamp === current.lastTimestamp
+                        ? Math.max(current.counter, latest.counter)
+                        : latest.counter,
                 lastTimestamp: latest.timestamp,
             };
         });
     });
-    clockQueue = operation.then(() => undefined, () => undefined);
+    clockQueue = operation.then(
+        () => undefined,
+        () => undefined,
+    );
     return operation;
 }

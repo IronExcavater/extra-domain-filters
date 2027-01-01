@@ -8,7 +8,7 @@ interface MatchOptions {
 }
 
 function normalizePath(path: string): string {
-    return path === '/' ? path : path.replace(/\/+$/, '');
+    return path === "/" ? path : path.replace(/\/+$/, "");
 }
 
 function matchOne(options: MatchOptions): (url: URL) => boolean {
@@ -28,11 +28,11 @@ function matchOne(options: MatchOptions): (url: URL) => boolean {
             if (!options.pattern?.test(url.pathname)) return false;
         }
 
-        if (options.search &&
-            !Object.entries(options.search).every(
-                ([key, value]) => url.searchParams.get(key) === value
-            )
-        ) return false;
+        if (
+            options.search &&
+            !Object.entries(options.search).every(([key, value]) => url.searchParams.get(key) === value)
+        )
+            return false;
 
         return true;
     };

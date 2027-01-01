@@ -3,7 +3,7 @@ import { hasExternalMutation, onBodyMutations } from "./bodyMutations";
 import { markOwned } from "./ownership";
 import { createFrameReconciler } from "./reconcile";
 
-export interface ReplacementTarget {
+interface ReplacementTarget {
     host: HTMLElement;
     native?: HTMLElement;
 }
@@ -49,10 +49,7 @@ function restoreNative(state?: NativeState): void {
     else state.element.setAttribute("aria-hidden", state.ariaHidden);
 }
 
-export function createReplacementSlot(
-    scope: LifecycleScope,
-    options: ReplacementSlotOptions,
-): ReplacementSlot {
+export function createReplacementSlot(scope: LifecycleScope, options: ReplacementSlotOptions): ReplacementSlot {
     let current: ReplacementTarget | undefined;
     let nativeState: NativeState | undefined;
     let root: HTMLElement | undefined;
@@ -64,23 +61,27 @@ export function createReplacementSlot(
         nativeState = undefined;
         current = undefined;
     };
-    const reconciler = createFrameReconciler(scope, async () => {
-        const target = options.resolve();
-        if (!target) {
-            unmount();
-            return;
-        }
+    const reconciler = createFrameReconciler(
+        scope,
+        async () => {
+            const target = options.resolve();
+            if (!target) {
+                unmount();
+                return;
+            }
 
-        if (!root || current?.host !== target.host || current.native !== target.native) {
-            unmount();
-            current = target;
-            nativeState = target.native ? hideNative(target.native) : undefined;
-            root = markOwned(document.createElement("div"), options.owner);
-            options.mount(target, root);
-        }
+            if (!root || current?.host !== target.host || current.native !== target.native) {
+                unmount();
+                current = target;
+                nativeState = target.native ? hideNative(target.native) : undefined;
+                root = markOwned(document.createElement("div"), options.owner);
+                options.mount(target, root);
+            }
 
-        await options.render(root, target);
-    }, options.onError);
+            await options.render(root, target);
+        },
+        options.onError,
+    );
 
     onBodyMutations(mutations => {
         if (hasExternalMutation(mutations)) reconciler.schedule();

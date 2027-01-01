@@ -61,8 +61,12 @@ export function onBodyMutations(listener: BodyMutationListener, signal: AbortSig
     }
 
     listeners.add(listener);
-    signal.addEventListener("abort", () => {
-        listeners.delete(listener);
-        teardownIfIdle();
-    }, { once: true });
+    signal.addEventListener(
+        "abort",
+        () => {
+            listeners.delete(listener);
+            teardownIfIdle();
+        },
+        { once: true },
+    );
 }

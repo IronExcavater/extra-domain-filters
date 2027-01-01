@@ -4,7 +4,7 @@
     border-radius: 6px;
     box-shadow: var(--edf-shadow-popover);
     color: #fff;
-    font-family: "F37 Bolton", Helvetica, Arial, sans-serif;
+    font-family: var(--type-body-family, inherit);
     font-size: 12px;
     line-height: 16px;
     max-width: 240px;
@@ -18,7 +18,7 @@
 .edf-tooltip::after {
     border: 6px solid transparent;
     content: "";
-    left: 50%;
+    left: var(--edf-tooltip-arrow-left, 50%);
     position: absolute;
     transform: translateX(-50%);
 }

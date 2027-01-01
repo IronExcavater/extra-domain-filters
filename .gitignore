@@ -10,6 +10,15 @@ hosting
 .env
 .env.*
 !.env.example
+.firebase
 firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*
+web-ext.config.ts
+
+# People's data, saved by `pnpm admin export`.
+edf-export-*.json
+
+# The API settings files hold no secrets.
+!apps/api/.env.local
+!apps/api/.env.extra-domain-filters

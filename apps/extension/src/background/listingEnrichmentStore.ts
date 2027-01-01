@@ -1,7 +1,4 @@
-import {
-    ENRICHMENT_BLOCKLIST_CAPACITY,
-    ENRICHMENT_QUEUE_CAPACITY,
-} from "../domain/listings/enrichmentPolicy";
+import { ENRICHMENT_BLOCKLIST_CAPACITY, ENRICHMENT_QUEUE_CAPACITY } from "../domain/listings/enrichmentPolicy";
 import { parseListingSnapshot } from "../domain/listings/snapshot";
 import type { ListingSnapshot } from "../domain/matching";
 import { createStorageRepository } from "../platform/repository";
@@ -88,22 +85,19 @@ async function migrateLegacyStore(): Promise<void> {
     if (queue === undefined && state === undefined) return;
 
     const legacyState = isPlainObject(state) ? state : {};
-    await repository.set(normalizeStore({
-        blockedUntil: legacyState.blockedUntil,
-        pausedUntil: legacyState.pausedUntil,
-        queue,
-    }));
+    await repository.set(
+        normalizeStore({
+            blockedUntil: legacyState.blockedUntil,
+            pausedUntil: legacyState.pausedUntil,
+            queue,
+        }),
+    );
     await removeLocalStorage([LEGACY_QUEUE_KEY, LEGACY_STATE_KEY]);
 }
 
 async function ensureMigration(): Promise<void> {
     legacyMigration ??= migrateLegacyStore();
     await legacyMigration;
-}
-
-export async function getEnrichmentStore(): Promise<EnrichmentStore> {
-    await ensureMigration();
-    return repository.get();
 }
 
 export async function updateEnrichmentStore(

@@ -10,11 +10,6 @@ export interface LifecycleScope {
     dispose(): void;
 }
 
-export interface LifecycleSnapshot {
-    label: string;
-    resourceCount: number;
-}
-
 const activeScopes = new Set<LifecycleScope>();
 
 function once(disposer: Disposer): Disposer {
@@ -27,10 +22,7 @@ function once(disposer: Disposer): Disposer {
     };
 }
 
-export function createLifecycleScope(
-    parentSignal?: AbortSignal,
-    label = "scope",
-): LifecycleScope {
+export function createLifecycleScope(parentSignal?: AbortSignal, label = "scope"): LifecycleScope {
     const controller = new AbortController();
     const disposers: Disposer[] = [];
 
@@ -81,10 +73,11 @@ export function createLifecycleScope(
             disposers.length = 0;
             activeScopes.delete(scope);
 
-            if (errors.length > 0) console.error(
-                `[Extra Domain Filters] Failed to dispose lifecycle scope "${label}"`,
-                new AggregateError(errors),
-            );
+            if (errors.length > 0)
+                console.error(
+                    `[Extra Domain Filters] Failed to dispose lifecycle scope "${label}"`,
+                    new AggregateError(errors),
+                );
         },
     };
 
@@ -101,11 +94,4 @@ export function createLifecycleScope(
     }
 
     return scope;
-}
-
-export function getLifecycleSnapshot(): LifecycleSnapshot[] {
-    return [...activeScopes].map(scope => ({
-        label: scope.label,
-        resourceCount: scope.resourceCount,
-    }));
 }

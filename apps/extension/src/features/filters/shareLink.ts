@@ -1,17 +1,10 @@
 import { createSharedSearch } from "../../domain/searches/client";
 import { createLogger } from "../../platform/logging";
-import {
-    HOSTED_SHARE_PARAM,
-    LEGACY_HOSTED_SHARE_PARAM,
-    removeSharedFilterParams,
-} from "./searchParams";
+import { HOSTED_SHARE_PARAM, LEGACY_HOSTED_SHARE_PARAM, removeSharedFilterParams } from "./searchParams";
 
 const logger = createLogger("Share Link");
 
-export async function createSearchShareUrl(
-    baseUrl: string,
-    filterParams: URLSearchParams,
-): Promise<string> {
+export async function createSearchShareUrl(baseUrl: string, filterParams: URLSearchParams): Promise<string> {
     const selfContained = new URL(baseUrl);
     selfContained.searchParams.delete(HOSTED_SHARE_PARAM);
     selfContained.searchParams.delete(LEGACY_HOSTED_SHARE_PARAM);

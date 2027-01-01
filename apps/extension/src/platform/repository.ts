@@ -1,10 +1,5 @@
 import type { Disposer } from "./lifecycle";
-import {
-    onStorageChange,
-    readLocalStorage,
-    removeLocalStorage,
-    writeLocalStorage,
-} from "./storage";
+import { onStorageChange, readLocalStorage, removeLocalStorage, writeLocalStorage } from "./storage";
 
 export interface StorageRepositoryOptions<T> {
     key: string;
@@ -28,9 +23,7 @@ function clone<T>(value: T): T {
     return structuredClone(value);
 }
 
-export function createStorageRepository<T>(
-    options: StorageRepositoryOptions<T>,
-): StorageRepository<T> {
+export function createStorageRepository<T>(options: StorageRepositoryOptions<T>): StorageRepository<T> {
     const versionKey = `${options.key}${VERSION_SUFFIX}`;
     let updateQueue = Promise.resolve();
 
@@ -38,12 +31,11 @@ export function createStorageRepository<T>(
         const stored = await readLocalStorage([options.key, versionKey]);
         if (!(options.key in stored)) return options.createDefault();
 
-        const fromVersion = typeof stored[versionKey] === "number"
-            ? stored[versionKey]
-            : 0;
-        const value = fromVersion === options.version
-            ? options.normalize(stored[options.key])
-            : (options.migrate ?? options.normalize)(stored[options.key], fromVersion);
+        const fromVersion = typeof stored[versionKey] === "number" ? stored[versionKey] : 0;
+        const value =
+            fromVersion === options.version
+                ? options.normalize(stored[options.key])
+                : (options.migrate ?? options.normalize)(stored[options.key], fromVersion);
 
         if (fromVersion !== options.version) {
             await writeLocalStorage({
@@ -64,7 +56,10 @@ export function createStorageRepository<T>(
 
     const enqueue = <R>(operation: () => Promise<R>): Promise<R> => {
         const result = updateQueue.then(operation);
-        updateQueue = result.then(() => undefined, () => undefined);
+        updateQueue = result.then(
+            () => undefined,
+            () => undefined,
+        );
         return result;
     };
 
